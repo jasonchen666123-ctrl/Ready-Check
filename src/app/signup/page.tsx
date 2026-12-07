@@ -131,7 +131,7 @@ function Signup() {
       <label className="field"><span>昵称</span><input className="input" required minLength={2} maxLength={40} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} /><small>会显示在团长和队友看到的信用主页上</small></label>
       <label className="field"><span>大区</span>
         <select className="input" required value={region} onChange={(e) => setRegion(e.target.value)}>
-          <option value="" disabled>选择你玩的大区</option>
+          <option value="" disabled>{dict ? "选择你玩的大区" : "正在加载大区…（一直没有就刷新页面）"}</option>
           {regions.map((r) => <option key={r.id} value={r.id}>{r.name_zh}（{r.id.toUpperCase()}）</option>)}
         </select>
         <small>大厅只显示这个大区的团，之后可以在「我的」里更换</small>
