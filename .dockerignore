@@ -11,3 +11,5 @@ dist-claude
 claude-demo/generated
 supabase/.env
 supabase/.temp
+claude-demo
+dist-claude
