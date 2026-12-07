@@ -1,0 +1,75 @@
+"use client";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { RegionBadge } from "./region";
+import { NotificationBell, useNotify } from "./notifications";
+import { BetaBadge } from "./beta";
+import { useSession } from "./session";
+import { LOGO_SVG } from "@/lib/art-data";
+
+const I = {
+  find: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>,
+  mine: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>,
+  chat: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 5h14v10H10l-4 4v-4H5Z" /><path d="M9 9h6M9 12h4" /></svg>,
+  me: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>,
+};
+
+const ITEMS = [
+  { href: "/raids", label: "找团", icon: I.find, match: ["/raids"] },
+  { href: "/my/events", label: "我的活动", icon: I.mine, match: ["/my/events", "/leader"] },
+  { href: "/chats", label: "聊天", icon: I.chat, match: ["/chats"] },
+  { href: "/notifications", label: "消息", icon: null, match: ["/notifications", "/messages"] },
+  { href: "/me", label: "我的", icon: I.me, match: ["/me", "/my/characters", "/login", "/signup", "/admin"] },
+];
+
+export function Logo() {
+  return <span className="logo-mark" dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />;
+}
+
+/** 与演示版一致：桌面顶部导航（铃铛在右），手机顶部品牌条 + 底部 5 项标签栏 */
+export function Nav() {
+  const path = usePathname();
+  const session = useSession();
+  const { dmUnread } = useNotify();
+  const isActive = (m: string[]) => m.some((x) => path === x || path.startsWith(x + "/"));
+  const badge = (href: string) => href === "/chats" && dmUnread > 0 ? <span className="nbd num">{dmUnread > 99 ? "99+" : dmUnread}</span> : null;
+  return (
+    <>
+      <header className="top">
+        <Link href="/raids" className="logo" aria-label="Ready Check 首页">
+          <Logo />
+          <span><b>Ready Check <BetaBadge /></b><small>魔兽无限组团助手</small></span>
+        </Link>
+        <nav className="tnav" aria-label="主导航">
+          {ITEMS.filter((it) => it.icon).map((it) => (
+            <Link key={it.href} href={it.href} aria-current={isActive(it.match) ? "page" : undefined}>
+              {it.label}{badge(it.href)}
+            </Link>
+          ))}
+        </nav>
+        <div className="me">
+          <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />
+          <RegionBadge compact />
+          {session ? (
+            <Link href="/me" className="me-link"><i aria-hidden>{session.displayName.slice(0, 1)}</i><span>{session.displayName}</span></Link>
+          ) : (
+            <Link href="/login" className="btn btn-sm">登录</Link>
+          )}
+        </div>
+      </header>
+      <nav className="tabbar" aria-label="主导航">
+        {ITEMS.map((it) => {
+          const active = isActive(it.match);
+          if (!it.icon) return <NotificationBell key={it.href} active={active} />;
+          return (
+            <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined}>
+              {it.icon}
+              <span>{it.label}</span>
+              {badge(it.href)}
+            </Link>
+          );
+        })}
+      </nav>
+    </>
+  );
+}

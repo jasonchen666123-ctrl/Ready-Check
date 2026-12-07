@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Upper Blackrock Spire">
+<g fill="none" stroke="#8292a7" stroke-width="10">
+<rect x="45" y="24" width="19" height="38" rx="9" transform="rotate(-29 54 43)"/>
+<rect x="63" y="55" width="19" height="38" rx="9" transform="rotate(-29 72 74)"/>
+<rect x="192" y="24" width="19" height="38" rx="9" transform="rotate(29 201 43)"/>
+<rect x="174" y="55" width="19" height="38" rx="9" transform="rotate(29 183 74)"/>
+</g>
+<path fill="#253043" stroke="#8292a7" stroke-width="7" stroke-linejoin="round" d="M128 71 224 123v43l-96 54-96-54v-43z"/>
+<path fill="#435168" stroke="#8292a7" stroke-width="7" stroke-linejoin="round" d="m32 123 96-52 96 52-96 55z"/>
+<path fill="#e37d46" stroke="#20283a" stroke-width="7" stroke-linejoin="round" d="m128 92 57 31-57 32-57-32z"/>
+<path fill="none" stroke="#253043" stroke-width="7" d="m107 104 57 32m-77-21 58 32m4-43-57 32m77-21-58 32m17 30v43"/>
+</svg>

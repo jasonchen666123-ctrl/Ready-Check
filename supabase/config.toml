@@ -1,0 +1,81 @@
+# Ready Check 的 Supabase 配置（Supabase CLI 读取）。
+# 用法见仓库根目录 SUPABASE.md：supabase link → supabase config push → supabase functions deploy send-sms。
+# 数据库表由本仓库 db/migrations 管理（npm run db:migrate），不使用 supabase/migrations。
+project_id = "ready-check"
+
+[api]
+enabled = true
+# 应用不通过 Supabase 自动生成的 REST 接口读写业务数据；public 表已开启 RLS 并收回 anon / authenticated 权限（0011 迁移）
+schemas = ["public"]
+
+[auth]
+enabled = true
+site_url = "env(SITE_URL)"
+additional_redirect_urls = ["env(SITE_URL)/auth/callback"]
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+enable_signup = true
+enable_anonymous_sign_ins = false
+minimum_password_length = 8
+
+[auth.rate_limit]
+# 每小时上限（全项目）。测试阶段够用，正式上线按用户量调大
+email_sent = 60
+sms_sent = 60
+token_verifications = 60
+sign_in_sign_ups = 60
+
+# ───────── 邮箱：注册、验证码登录、找回密码 ─────────
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+double_confirm_changes = true
+secure_password_change = true
+max_frequency = "1m0s"
+otp_length = 6
+otp_expiry = 600
+
+[auth.email.template.confirmation]
+subject = "Ready Check 注册验证码：{{ .Token }}"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Ready Check 登录验证码：{{ .Token }}"
+content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Ready Check 重置密码"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Ready Check 更换邮箱验证码：{{ .Token }}"
+content_path = "./supabase/templates/email_change.html"
+
+# Supabase 自带的发信服务每小时只能发几封，只适合自己测试；对外测试必须接自己的发信服务（Resend、SendGrid、阿里云邮件推送等）
+[auth.email.smtp]
+enabled = true
+host = "env(SMTP_HOST)"
+port = 465
+user = "env(SMTP_USER)"
+pass = "env(SMTP_PASS)"
+admin_email = "env(SMTP_SENDER)"
+sender_name = "Ready Check"
+
+# ───────── 短信：手机号注册、验证码登录 ─────────
+[auth.sms]
+enable_signup = true
+enable_confirmations = true
+template = "【Ready Check】你的验证码是 {{ .Code }}，10 分钟内有效。不是你本人操作请忽略。"
+max_frequency = "1m0s"
+
+# 短信统一由 send-sms 边缘函数发出（见 supabase/functions/send-sms）：
+# +86 号码走阿里云短信，其他国家和地区走 Twilio。启用这个钩子后，下面的内置短信服务商不会被使用。
+[auth.hook.send_sms]
+enabled = true
+uri = "env(SEND_SMS_HOOK_URI)"
+secrets = "env(SEND_SMS_HOOK_SECRET)"
+
+[functions.send-sms]
+# 由 Supabase Auth 调用，用钩子签名鉴权，不需要用户 JWT
+verify_jwt = false

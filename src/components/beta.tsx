@@ -1,0 +1,49 @@
+"use client";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { api, toast } from "@/lib/client";
+import { useSession } from "./session";
+
+/** 测试版标识与反馈入口：设置 NEXT_PUBLIC_BETA_LABEL（如「测试版」）后出现 */
+export const BETA_LABEL = process.env.NEXT_PUBLIC_BETA_LABEL ?? "";
+export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "";
+
+export function BetaBadge() {
+  if (!BETA_LABEL) return null;
+  return <span className="beta-badge" title={APP_VERSION ? `版本 ${APP_VERSION}` : undefined}>{BETA_LABEL}</span>;
+}
+
+export function FeedbackButton() {
+  const session = useSession();
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [cat, setCat] = useState("bug");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (open) ref.current?.showModal?.(); }, [open]);
+  if (!BETA_LABEL || !session) return null;
+  const send = async () => {
+    setBusy(true);
+    try {
+      await api("/api/feedback", { body: { category: cat, body: text, page: path, user_agent: navigator.userAgent.slice(0, 300), app_version: APP_VERSION } });
+      toast("收到了，谢谢！"); setText(""); setOpen(false);
+    } catch (e) { toast((e as Error).message, true); } finally { setBusy(false); }
+  };
+  return (
+    <>
+      <button className="fb-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">反馈</button>
+      {open && (
+        <dialog ref={ref} className="dm-dialog" onClose={() => setOpen(false)} aria-labelledby="fb-h">
+          <div className="spread"><h2 id="fb-h">反馈问题或建议</h2><button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>关闭</button></div>
+          <div className="row">{[["bug", "遇到问题"], ["suggestion", "建议"], ["other", "其他"]].map(([k, l]) => <button key={k} className="chip" aria-pressed={cat === k} onClick={() => setCat(k)}>{l}</button>)}</div>
+          <label className="field"><span>{cat === "bug" ? "发生了什么？你当时在做什么？" : "想说的话"}</span>
+            <textarea className="input" rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)}
+              placeholder={cat === "bug" ? "比如：在团长工具里点「发布名单」后页面没有反应，用的是 iPhone Safari。" : ""} /></label>
+          <p className="small faint" style={{ margin: 0 }}>会一起记下当前页面（{path}）、浏览器和版本号，方便定位问题。</p>
+          <button className="btn btn-primary btn-block" disabled={busy || text.trim().length < 5} onClick={send}>{busy ? "提交中…" : "提交反馈"}</button>
+        </dialog>
+      )}
+    </>
+  );
+}

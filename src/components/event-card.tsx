@@ -1,0 +1,87 @@
+"use client";
+import Link from "next/link";
+import type { Dictionary, Role, SignupStatus } from "@/lib/constants";
+import { ROLE_LABEL } from "@/lib/constants";
+import { lookup, useTimeZone } from "@/lib/client";
+import { formatDate, formatLocal, tzAbbr } from "@/lib/time";
+import { FactionTag, PhaseTag, StatusTag } from "./ui";
+import { RealmTag } from "./realm-select";
+import { PlayerLink, RepLine, type RepSummary, type ReviewTag } from "./reputation";
+import { RaidIcon, Scene, hasArt } from "./art";
+import { useSession } from "./session";
+
+export type EventRow = {
+  id: string; title: string; instance_id: string; realm_id: string; faction: "alliance" | "horde";
+  style_id: string; loot_id: string; leader_name: string; start_at: string; gather_at: string; signup_deadline: string;
+  status: string; max_size: number; quota_tank: number; quota_healer: number; quota_dps: number;
+  accepted_tank: number; accepted_healer: number; accepted_dps: number; candidate_count: number;
+  my_status?: SignupStatus | null; cancel_reason?: string; visibility?: string;
+  leader_id?: string; commander_id?: string; commander_name?: string; review_enabled?: boolean; started_at?: string | null;
+  leader_rep?: RepSummary | null;
+};
+
+/** 团队配置框：团长要的坦克 / 治疗 / 输出人数（不显示报名进度） */
+export function Gaps({ ev, head = true, state }: { ev: { quota_tank: number; quota_healer: number; quota_dps: number }; head?: boolean; state?: React.ReactNode }) {
+  const rows: [Role, number][] = [["tank", ev.quota_tank], ["healer", ev.quota_healer], ["dps", ev.quota_dps]];
+  return (
+    <div className={`gaps setup ${head ? "" : "plain"}`} aria-label="团队配置">
+      {head && <div className="gh"><span>团队配置</span>{state}</div>}
+      {rows.filter(([, q]) => q > 0).map(([r, q]) => (
+        <div key={r} className={`gap r-${r}`}><span className="k"><i className="pip" />{ROLE_LABEL[r]}</span><span className="n num"><em>{q}</em></span></div>
+      ))}
+    </div>
+  );
+}
+
+/** 找团列表卡：与演示版一致，左侧信息、右侧团本场景 + 团队配置 */
+export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: EventRow; dict: Dictionary | null; showSignup?: boolean; tags?: Record<string, ReviewTag> }) {
+  const tz = useTimeZone();
+  const session = useSession();
+  const L = lookup(dict);
+  const inst = L.inst[ev.instance_id];
+  const open = ev.status === "published" && Date.now() < Date.parse(ev.signup_deadline);
+  const href = `/raids/${ev.id}`;
+  return (
+    <article className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`}>
+      <div className="scene-wrap"><Scene instanceId={ev.instance_id} /></div>
+      <Link href={href} className="cover" aria-label={`${inst?.name_zh ?? ev.instance_id} · ${ev.title}`} />
+      <div className="body">
+        <div className="lft">
+          <div className="row">
+            <RaidIcon instanceId={ev.instance_id} />
+            <div className="rname">{inst?.name_zh ?? ev.instance_id}<small>{[inst?.name_en, `${ev.max_size} 人`].filter(Boolean).join(" · ")}</small></div>
+          </div>
+          <div className="time">
+            {tz ? formatLocal(ev.start_at, tz, { withDate: false }) : "…"}
+            <small>{tz ? `${formatDate(ev.start_at, tz)} (${tzAbbr(new Date(ev.start_at), tz)})` : ""}</small>
+          </div>
+          <div className="meta">
+            <RealmTag dict={dict} realmId={ev.realm_id} />
+            <FactionTag faction={ev.faction} />
+            <span>团风格 <b>{L.style[ev.style_id]?.name_zh}</b></span>
+            <span>分配 <b>{L.loot[ev.loot_id]?.name_zh}</b></span>
+          </div>
+          <div className="small muted">{ev.title}</div>
+          <div className="small muted orgcmd">
+            创建者 <PlayerLink id={ev.leader_id} name={ev.leader_name} />
+            {ev.commander_id && <> · 实际指挥 <PlayerLink id={ev.commander_id} name={ev.commander_name} /></>}
+            {ev.review_enabled !== undefined && <span className={`revb ${ev.review_enabled ? "on" : ""}`}>{ev.review_enabled ? "开启评价" : "不评价"}</span>}
+          </div>
+          {ev.leader_rep !== undefined && <RepLine rep={ev.leader_rep} kind="leader" tags={tags} />}
+        </div>
+        <div className="rgt">
+          <Gaps ev={ev} state={<PhaseTag ev={ev} />} />
+          {session && session.id === ev.leader_id ? (
+            <Link className="btn btn-sm" href={`/leader/raids/${ev.id}`}>管理</Link>
+          ) : ev.my_status ? (
+            <StatusTag status={ev.my_status} />
+          ) : showSignup && open ? (
+            <Link className="btn btn-primary btn-sm" href={`${href}?signup=1`}>报名</Link>
+          ) : (
+            <Link className="btn btn-sm" href={href}>查看详情</Link>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}

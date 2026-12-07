@@ -1,0 +1,63 @@
+# Ready Check 测试版：一台服务器上跑数据库 + 应用 + 自动 HTTPS
+#   1. 复制 .env.beta.example 为 .env.beta 并填写
+#   2. docker compose --env-file .env.beta up -d --build
+# 详见 DEPLOY-BETA.md
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: readycheck
+      POSTGRES_USER: readycheck
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env.beta 里设置 POSTGRES_PASSWORD}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U readycheck -d readycheck"]
+      interval: 5s
+      retries: 20
+
+  # 每次启动先跑数据库迁移；库是空的时写入示例数据（已有数据不会动）
+  migrate:
+    build: { context: ., target: tools, args: { NEXT_PUBLIC_BETA_LABEL: "${BETA_LABEL:-测试版}", NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-}", NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}" } }
+    environment: &appenv
+      # 默认用本机的 db 服务；改用 Supabase 的数据库时，在 .env.beta 里填 DATABASE_URL 等（见 SUPABASE.md）
+      DATABASE_URL: ${DATABASE_URL:-postgres://readycheck:${POSTGRES_PASSWORD}@db:5432/readycheck}
+      DATABASE_LISTEN_URL: ${DATABASE_LISTEN_URL:-}
+      DATABASE_SSL: ${DATABASE_SSL:-false}
+      AUTH_MODE: ${AUTH_MODE:-demo}
+      DEMO_AUTH_ALLOW_PRODUCTION: ${DEMO_AUTH_ALLOW_PRODUCTION:-false}
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL:-}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-}
+      DEMO_AUTH_SECRET: ${DEMO_AUTH_SECRET:?请在 .env.beta 里设置 DEMO_AUTH_SECRET}
+      BETA_ACCESS_CODE: ${BETA_ACCESS_CODE:-}
+      CRON_SECRET: ${CRON_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:admin@example.com}
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  app:
+    build: { context: ., target: app, args: { NEXT_PUBLIC_BETA_LABEL: "${BETA_LABEL:-测试版}", NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-}", NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}" } }
+    restart: unless-stopped
+    environment: *appenv
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    expose: ["3000"]
+
+  # 自动申请 HTTPS 证书（Let's Encrypt）。DOMAIN 填你的域名，并把域名解析到这台服务器
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?请在 .env.beta 里设置 DOMAIN} --to app:3000
+    ports: ["80:80", "443:443"]
+    volumes:
+      - caddydata:/data
+    depends_on: [app]
+
+volumes:
+  dbdata:
+  caddydata:

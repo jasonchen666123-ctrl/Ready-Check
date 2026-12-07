@@ -1,0 +1,13 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+*.zip
+tests
+coverage
+.git
+dist-claude
+claude-demo/generated
+supabase/.env
+supabase/.temp

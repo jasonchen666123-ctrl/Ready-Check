@@ -1,0 +1,9 @@
+{
+  "name": "Ready Check · 魔兽无限组团助手",
+  "short_name": "Ready Check",
+  "start_url": "/raids",
+  "display": "standalone",
+  "background_color": "#141a24",
+  "theme_color": "#141a24",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
