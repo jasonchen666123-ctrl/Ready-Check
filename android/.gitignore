@@ -5,3 +5,5 @@
 build/
 app/build/
 local.properties
+
+# 构建说明见 .github/workflows/android.yml
