@@ -746,10 +746,10 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .mon-kv dd { text-align: right; }
 
 /* 页面切换：顶部进度条 + 新页面淡入 + 加载占位 */
-.nav-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 2000; pointer-events: none;
+.nav-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 2000; pointer-events: none;
   background: linear-gradient(90deg, rgba(77,148,255,0), var(--lava, #4d94ff) 30%, #9cc4ff);
   box-shadow: 0 0 8px rgba(77,148,255,.7); opacity: 0; }
-.nav-progress.is-loading { opacity: 1; width: 82%; transition: width 2.4s cubic-bezier(.1,.7,.2,1), opacity .1s; }
+.nav-progress.is-loading { opacity: 1; width: 85%; transition: width 1.6s cubic-bezier(.08,.8,.2,1), opacity .08s; }
 .nav-progress.is-done { opacity: 0; width: 100%; transition: width .18s ease-out, opacity .25s .12s; }
 .page-enter { animation: page-in .26s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

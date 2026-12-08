@@ -9,7 +9,25 @@ export class ApiError extends Error {
   }
 }
 
+/** 正在进行的请求数：页面切换的进度条会等新页面的数据都回来再收起 */
+let inflight = 0;
+const netListeners = new Set<() => void>();
+const netChanged = () => netListeners.forEach((f) => f());
+export const net = {
+  count: () => inflight,
+  subscribe(f: () => void) { netListeners.add(f); return () => { netListeners.delete(f); }; },
+};
+
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown } = {}): Promise<T> {
+  inflight++; netChanged();
+  try {
+    return await apiInner<T>(path, opts);
+  } finally {
+    inflight--; netChanged();
+  }
+}
+
+async function apiInner<T>(path: string, opts: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(path, {
     method: opts.method ?? (opts.body ? "POST" : "GET"),
     headers: opts.body !== undefined ? { "Content-Type": "application/json" } : undefined,

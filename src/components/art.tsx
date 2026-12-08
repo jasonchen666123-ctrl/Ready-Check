@@ -3,7 +3,7 @@ import { useId } from "react";
 import { ART, GENERIC_ICON, GENERIC_SCENE, ICONS, ICON_ART, SCENES } from "@/lib/art-data";
 
 /** 图片版本号：换了图标或团本图就改这里，浏览器缓存会立刻失效（图片本身缓存一天） */
-const ASSET_V = "20261208b";
+const ASSET_V = "20261208c";
 const v = (src: string) => `${src}?v=${ASSET_V}`;
 
 /** 团本场景：有正式插画用图片（详情页桌面 / 手机两种裁切），否则用矢量场景 */
