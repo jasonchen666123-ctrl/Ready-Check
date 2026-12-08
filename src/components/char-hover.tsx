@@ -143,7 +143,7 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
                     <li key={i}>
                       <span className="slot">{it.slot}</span>
                       <span className="item" style={{ color: QUALITY[it.quality ?? ""] ?? undefined }}>{it.name}</span>
-                      {it.item_level ? <span className="il num">{it.item_level}</span> : <span />}
+                      {it.item_level ? <span className="il num" title={tt("物品等级")}>{tt("装等 {0}", it.item_level)}</span> : <span className="il faint" title={tt("暂时查不到这件装备的装等")}>—</span>}
                       {it.enchants.length > 0 && <span className="ench">{it.enchants.join(" · ")}</span>}
                     </li>
                   ))}

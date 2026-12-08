@@ -715,7 +715,7 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .char-card .cc-raids .nm { font-weight: 600; }
 .char-card .cc-gear li { display: grid; grid-template-columns: 64px 1fr auto; column-gap: 8px; padding: 2px 0; align-items: baseline; }
 .char-card .cc-gear .slot { color: var(--faint, var(--muted)); font-size: 11.5px; }
-.char-card .cc-gear .il { color: var(--muted); font-size: 12px; }
+.char-card .cc-gear .il { color: var(--muted); font-size: 12px; text-align: right; white-space: nowrap; }
 .char-card .cc-gear .ench { grid-column: 2 / 4; color: #7fd4a0; font-size: 11.5px; }
 .char-card .cc-foot { margin-top: 10px; }
 

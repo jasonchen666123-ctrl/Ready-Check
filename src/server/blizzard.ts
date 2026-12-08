@@ -267,21 +267,38 @@ export function parseEquipment(j: any, lang: "en" | "zh" = "en"): ArmoryItem[] {
   })).filter((x: ArmoryItem) => x.name);
 }
 
-/** 装备数据里没有物品等级：按物品编号查物品资料（物品等级不会变，永久缓存） */
+/** 本站装备表里没有的物品：按编号问暴雪物品资料（物品等级不会变，内存永久缓存），查到的顺手存进装备表 */
 const itemLevels = new Map<string, number | null>();
 async function itemLevel(region: BRegion, id: number): Promise<number | null> {
   const k = `${region}:${id}`;
   if (itemLevels.has(k)) return itemLevels.get(k)!;
   try {
     const r = await bget(region, `/data/wow/item/${id}`, "static", "en_US");
-    const lv = r.ok ? Number(((await r.json()) as any)?.level) : NaN;
-    const v = Number.isFinite(lv) && lv > 0 ? lv : null;
+    const j = r.ok ? ((await r.json()) as any) : null;
+    const lv = Number(j?.level);
+    const v = Number.isFinite(lv) && lv > 0 && lv <= 1000 ? lv : null;
     if (r.ok || r.status === 404) itemLevels.set(k, v); // 别的错误下次再试
     if (itemLevels.size > 50_000) itemLevels.delete(itemLevels.keys().next().value!);
+    if (v != null) void rememberItem(id, j, v);
     return v;
   } catch {
     return null;
   }
+}
+
+/** 把暴雪查到的物品存进装备表（只补缺，不覆盖导入的资料） */
+async function rememberItem(id: number, j: any, level: number) {
+  if (!process.env.DATABASE_URL) return;
+  const str = (x: unknown, d: string) => (typeof x === "string" && x ? x : d);
+  try {
+    await getPool().query(
+      `insert into items (id, name_en, item_level, required_level, quality, category, type, slot, obtainable)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, true) on conflict (id) do nothing`,
+      [id, str(j?.name, `#${id}`), level, Number.isFinite(j?.required_level) ? j.required_level : 0,
+       str(j?.quality?.type, "").toLowerCase() || "unknown", str(j?.item_class?.name, "Unknown"),
+       str(j?.item_subclass?.name, "Unknown"), str(j?.inventory_type?.type, "").toLowerCase() || "unknown"],
+    );
+  } catch { /* 表还没建好时忽略 */ }
 }
 
 /** 本站装备资料里的装等（db/data/forever-items.csv 导入）；表不存在或查询失败时返回空 */
@@ -328,11 +345,11 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
   const [enc, eq] = await Promise.all([get("/encounters/raids"), get("/equipment")]);
   if (!enc && !eq) throw new AppError("UPSTREAM", tt("暴雪服务器暂时没有响应，请稍后再试或手动填写。"));
   const equipment = eq ? parseEquipment(eq, lang) : [];
-  // 装备没带物品等级：先查本站的装备资料（items 表，一次查完），查不到的再问暴雪
+  // 每件装备的装等：先查本站装备资料（items 表，一次查完），再用暴雪装备数据自带的，最后问暴雪物品资料
   const ids = equipment.map((it: any) => it._id).filter(Boolean) as number[];
   const local = await localItemLevels(ids);
   await Promise.all(equipment.map(async (it: any) => {
-    if (it.item_level == null && it._id) it.item_level = local.get(it._id) ?? (await itemLevel(region, it._id));
+    if (it._id) it.item_level = local.get(it._id) ?? it.item_level ?? (await itemLevel(region, it._id));
     delete it._id;
   }));
   const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
