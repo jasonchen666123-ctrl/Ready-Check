@@ -210,7 +210,18 @@ export async function blizzardSelfCheck() {
 // ───────────── 角色详情：副本击杀 + 装备（悬浮卡片用） ─────────────
 
 export type ArmoryRaid = { name: string; bosses_killed: number; bosses_total: number; full_clears: number; boss_kills: number; last_kill: string | null };
-export type ArmoryItem = { slot: string; slot_type: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
+/** 点开装备时显示的详细资料（类似游戏里的鼠标提示），文字都按界面语言 */
+export type ArmoryItemDetail = {
+  binding: string | null; unique: string | null; inventory_type: string | null; subclass: string | null;
+  armor: string | null; damage: string | null; speed: string | null; dps: string | null;
+  stats: { text: string; bonus: boolean; negative: boolean }[];
+  spells: string[]; requirements: string[]; durability: string | null; description: string | null;
+  set: { name: string; items: { name: string; equipped: boolean }[]; effects: { text: string; active: boolean }[] } | null;
+};
+export type ArmoryItem = {
+  id: number | null; slot: string; slot_type: string; name: string; quality: string | null; item_level: number | null;
+  enchants: string[]; icon: string | null; detail: ArmoryItemDetail;
+};
 export type Armory = { raids: ArmoryRaid[]; equipment: ArmoryItem[]; item_level: number | null; item_level_known: number; item_level_slots: number; fetched_at: string; partial: boolean };
 
 const armoryCache = new Map<string, { at: number; data: Armory }>();
@@ -255,16 +266,74 @@ export function pickName(v: unknown, lang: "en" | "zh"): string {
   return Object.values(o).find((x) => typeof x === "string") ?? "";
 }
 
+export function parseItemDetail(it: any, lang: "en" | "zh"): ArmoryItemDetail {
+  const ds = (x: any) => { const v = pickName(x?.display_string ?? x, lang); return v ? v : null; };
+  const arr = (x: any) => (Array.isArray(x) ? x : []);
+  const req = it?.requirements ?? {};
+  return {
+    binding: ds(it?.binding?.name),
+    unique: ds(it?.unique_equipped),
+    inventory_type: ds(it?.inventory_type?.name),
+    subclass: it?.is_subclass_hidden ? null : ds(it?.item_subclass?.name),
+    armor: ds(it?.armor?.display),
+    damage: ds(it?.weapon?.damage),
+    speed: ds(it?.weapon?.attack_speed),
+    dps: ds(it?.weapon?.dps),
+    stats: arr(it?.stats).map((st: any) => ({
+      text: pickName(st?.display?.display_string ?? st?.display_string, lang),
+      bonus: !!(st?.is_equip_bonus || (st?.display?.color && st.display.color.g > 200 && st.display.color.r < 100)),
+      negative: !!st?.is_negated,
+    })).filter((x: { text: string }) => x.text),
+    spells: arr(it?.spells).map((sp: any) => pickName(sp?.description, lang)).filter(Boolean),
+    requirements: [ds(req?.level), ds(req?.playable_classes), ds(req?.skill), ds(req?.reputation)].filter((x): x is string => !!x),
+    durability: ds(it?.durability),
+    description: ds(it?.description),
+    set: it?.set ? {
+      name: pickName(it.set.display_string ?? it.set.item_set?.name, lang),
+      items: arr(it.set.items).map((x: any) => ({ name: pickName(x?.item?.name, lang), equipped: !!x?.is_equipped })).filter((x: { name: string }) => x.name),
+      effects: arr(it.set.effects).map((x: any) => ({ text: pickName(x?.display_string, lang), active: !!x?.is_active })).filter((x: { text: string }) => x.text),
+    } : null,
+  };
+}
+
 export function parseEquipment(j: any, lang: "en" | "zh" = "en"): ArmoryItem[] {
   return (j?.equipped_items ?? []).map((it: any) => ({
+    id: Number(it?.item?.id) || null,
     slot: pickName(it?.slot?.name, lang) || String(it?.slot?.type ?? ""),
     slot_type: String(it?.slot?.type ?? ""),
     name: pickName(it?.name ?? it?.item?.name, lang),
     quality: it?.quality?.type ? String(it.quality.type) : null,
     item_level: Number.isFinite(it?.level?.value) ? it.level.value : Number.isFinite(it?.item_level) ? it.item_level : null,
     enchants: (it?.enchantments ?? []).map((e: any) => pickName(e?.display_string ?? e?.source_item?.name, lang)).filter(Boolean),
-    _id: Number(it?.item?.id) || null,
+    icon: null,
+    detail: parseItemDetail(it, lang),
   })).filter((x: ArmoryItem) => x.name);
+}
+
+/** 装备图标：先读本站缓存表，没有的向暴雪物品图标接口要，要到就存表 */
+const iconMem = new Map<number, string | null>();
+async function itemIcons(region: BRegion, ids: number[]): Promise<Map<number, string>> {
+  const out = new Map<number, string>();
+  const need = ids.filter((id) => { const v = iconMem.get(id); if (v) out.set(id, v); return v === undefined; });
+  if (need.length && process.env.DATABASE_URL) {
+    try {
+      const { rows } = await getPool().query<{ id: number; icon: string }>("select id, icon from item_icons where id = any($1::int[])", [need]);
+      for (const r of rows) { out.set(r.id, r.icon); iconMem.set(r.id, r.icon); }
+    } catch { /* 表还没建好 */ }
+  }
+  await Promise.all(need.filter((id) => !out.has(id)).map(async (id) => {
+    try {
+      const r = await bget(region, `/data/wow/media/item/${id}`, "static", "en_US");
+      if (!r.ok) { if (r.status === 404) iconMem.set(id, null); return; }
+      const j = (await r.json()) as any;
+      const url = (j?.assets ?? []).find((a: any) => a?.key === "icon")?.value;
+      if (typeof url !== "string" || !url.startsWith("https://")) { iconMem.set(id, null); return; }
+      out.set(id, url); iconMem.set(id, url);
+      if (process.env.DATABASE_URL) await getPool().query("insert into item_icons (id, icon) values ($1, $2) on conflict (id) do update set icon = excluded.icon, updated_at = now()", [id, url]).catch(() => {});
+    } catch { /* 下次再试 */ }
+  }));
+  if (iconMem.size > 50_000) iconMem.delete(iconMem.keys().next().value!);
+  return out;
 }
 
 /** 本站装备表里没有的物品：按编号问暴雪物品资料（物品等级不会变，内存永久缓存），查到的顺手存进装备表 */
@@ -346,11 +415,13 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
   if (!enc && !eq) throw new AppError("UPSTREAM", tt("暴雪服务器暂时没有响应，请稍后再试或手动填写。"));
   const equipment = eq ? parseEquipment(eq, lang) : [];
   // 每件装备的装等：先查本站装备资料（items 表，一次查完），再用暴雪装备数据自带的，最后问暴雪物品资料
-  const ids = equipment.map((it: any) => it._id).filter(Boolean) as number[];
-  const local = await localItemLevels(ids);
-  await Promise.all(equipment.map(async (it: any) => {
-    if (it._id) it.item_level = local.get(it._id) ?? it.item_level ?? (await itemLevel(region, it._id));
-    delete it._id;
+  const ids = equipment.map((it) => it.id).filter(Boolean) as number[];
+  const [local, icons] = await Promise.all([localItemLevels(ids), itemIcons(region, ids)]);
+  await Promise.all(equipment.map(async (it) => {
+    if (it.id) {
+      it.item_level = local.get(it.id) ?? it.item_level ?? (await itemLevel(region, it.id));
+      it.icon = icons.get(it.id) ?? null;
+    }
   }));
   const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
   const data: Armory = { raids, equipment, ...averageItemLevel(equipment), fetched_at: new Date().toISOString(), partial: !enc || !eq };

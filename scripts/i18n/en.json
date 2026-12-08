@@ -1333,5 +1333,8 @@
   "🚩 集合地点：{0}": "🚩 Meeting place: {0}",
   "暂时查不到这件装备的装等": "Item level not available for this item yet",
   "物品等级": "Item level",
-  "装等 {0}": "ilvl {0}"
+  "装等 {0}": "ilvl {0}",
+  "点开看装备资料": "Click to see item details",
+  "物品等级 {0}": "Item Level {0}",
+  "暂时没有这件装备的详细资料。": "No details for this item yet."
 }

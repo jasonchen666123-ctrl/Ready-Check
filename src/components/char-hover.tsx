@@ -5,7 +5,14 @@ import { api, useDictionary } from "@/lib/client";
 import { intlLocale, nm, tt } from "@/lib/i18n";
 
 type Raid = { name: string; bosses_killed: number; bosses_total: number; full_clears: number; boss_kills: number; last_kill: string | null };
-type Item = { slot: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
+type Detail = {
+  binding: string | null; unique: string | null; inventory_type: string | null; subclass: string | null;
+  armor: string | null; damage: string | null; speed: string | null; dps: string | null;
+  stats: { text: string; bonus: boolean; negative: boolean }[];
+  spells: string[]; requirements: string[]; durability: string | null; description: string | null;
+  set: { name: string; items: { name: string; equipped: boolean }[]; effects: { text: string; active: boolean }[] } | null;
+};
+type Item = { id?: number | null; slot: string; name: string; quality: string | null; item_level: number | null; enchants: string[]; icon?: string | null; detail?: Detail };
 type Data = {
   name: string; surname: string | null; level: number; item_level: number | null; synced_at: string | null;
   source: "self" | "blizzard"; raids?: Raid[]; equipment?: Item[]; fetched_at?: string; partial?: boolean;
@@ -56,6 +63,7 @@ export function CharHover({ characterId, children, synced, inButton = false }: {
 function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: HTMLElement | null; onEnter: () => void; onLeave: () => void; onClose: () => void }) {
   const dict = useDictionary();
   const [data, setData] = useState<Data | null>(null);
+  const [openItem, setOpenItem] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
@@ -75,7 +83,7 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
     const below = a.bottom + 6;
     const top = below + b.height > window.innerHeight - 8 ? Math.max(8, a.top - b.height - 6) : below;
     setPos({ left, top });
-  }, [anchor, data, error]);
+  }, [anchor, data, error, openItem]);
 
   useEffect(() => {
     const off = () => onClose();
@@ -139,14 +147,22 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
               <div className="cc-sec">{tt("当前装备")}</div>
               {data.equipment?.length ? (
                 <ul className="cc-gear">
-                  {data.equipment.map((it, i) => (
-                    <li key={i}>
-                      <span className="slot">{it.slot}</span>
-                      <span className="item" style={{ color: QUALITY[it.quality ?? ""] ?? undefined }}>{it.name}</span>
-                      {it.item_level ? <span className="il num" title={tt("物品等级")}>{tt("装等 {0}", it.item_level)}</span> : <span className="il faint" title={tt("暂时查不到这件装备的装等")}>—</span>}
-                      {it.enchants.length > 0 && <span className="ench">{it.enchants.join(" · ")}</span>}
-                    </li>
-                  ))}
+                  {data.equipment.map((it, i) => {
+                    const on = openItem === i;
+                    return (
+                      <li key={i} className={on ? "on" : ""}>
+                        <button type="button" className="cc-gear-row" aria-expanded={on} title={tt("点开看装备资料")}
+                          onClick={() => setOpenItem(on ? null : i)}>
+                          <ItemIcon src={it.icon} quality={it.quality} size={20} />
+                          <span className="slot">{it.slot}</span>
+                          <span className="item" style={{ color: QUALITY[it.quality ?? ""] ?? undefined }}>{it.name}</span>
+                          {it.item_level ? <span className="il num" title={tt("物品等级")}>{tt("装等 {0}", it.item_level)}</span> : <span className="il faint" title={tt("暂时查不到这件装备的装等")}>—</span>}
+                          {it.enchants.length > 0 && <span className="ench">{it.enchants.join(" · ")}</span>}
+                        </button>
+                        {on && <ItemTip it={it} />}
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : (
                 <p className="small muted">{tt("暂时读不到装备。")}</p>
@@ -162,4 +178,52 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
     </div>
   );
   return typeof document !== "undefined" ? createPortal(body, document.body) : null;
+}
+
+function ItemIcon({ src, quality, size }: { src?: string | null; quality: string | null; size: number }) {
+  const [bad, setBad] = useState(false);
+  const border = QUALITY[quality ?? ""] ?? "rgba(255,255,255,.25)";
+  return (
+    <span className="cc-icon" style={{ width: size, height: size, borderColor: border }} aria-hidden>
+      {src && !bad ? <img src={src} alt="" width={size} height={size} loading="lazy" referrerPolicy="no-referrer" onError={() => setBad(true)} /> : null}
+    </span>
+  );
+}
+
+/** 点开一件装备：像游戏里的鼠标提示那样列出这件装备的资料 */
+function ItemTip({ it }: { it: Item }) {
+  const d = it.detail;
+  const line = (t: string | null | undefined, cls = "") => (t ? <div className={cls}>{t}</div> : null);
+  return (
+    <div className="cc-tip">
+      <ItemIcon src={it.icon} quality={it.quality} size={44} />
+      <div className="cc-tip-body">
+        <div className="cc-tip-name" style={{ color: QUALITY[it.quality ?? ""] ?? undefined }}>{it.name}</div>
+        {it.item_level ? <div className="gold">{tt("物品等级 {0}", it.item_level)}</div> : null}
+        {d ? (
+          <>
+            {line(d.binding)}
+            {line(d.unique)}
+            {(d.inventory_type || d.subclass) && <div className="two"><span>{d.inventory_type}</span><span>{d.subclass}</span></div>}
+            {(d.damage || d.speed) && <div className="two"><span>{d.damage}</span><span>{d.speed}</span></div>}
+            {line(d.dps)}
+            {line(d.armor)}
+            {d.stats.map((st, k) => <div key={k} className={st.bonus ? "green" : st.negative ? "red" : ""}>{st.text}</div>)}
+            {it.enchants.map((e, k) => <div key={`e${k}`} className="green">{e}</div>)}
+            {line(d.durability)}
+            {d.requirements.map((r, k) => <div key={`r${k}`}>{r}</div>)}
+            {d.spells.map((sp, k) => <div key={`s${k}`} className="green">{sp}</div>)}
+            {d.set && (
+              <div className="cc-tip-set">
+                <div className="gold">{d.set.name}</div>
+                {d.set.items.map((x, k) => <div key={k} className={x.equipped ? "set-on" : "faint"}>{x.name}</div>)}
+                {d.set.effects.map((x, k) => <div key={`f${k}`} className={x.active ? "green" : "faint"}>{x.text}</div>)}
+              </div>
+            )}
+            {line(d.description, "gold")}
+          </>
+        ) : <div className="faint">{tt("暂时没有这件装备的详细资料。")}</div>}
+      </div>
+    </div>
+  );
 }

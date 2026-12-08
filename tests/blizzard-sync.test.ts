@@ -7,7 +7,7 @@ vi.mock("@/server/blizzard", async (orig) => {
   return { ...real, lookupCharacter: vi.fn(async () => fake.data), fetchArmory: vi.fn(async () => ({ raids: [], equipment: [], fetched_at: new Date().toISOString(), partial: false })) };
 });
 
-import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment, pickName, averageItemLevel } from "@/server/blizzard";
+import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment, parseItemDetail, pickName, averageItemLevel } from "@/server/blizzard";
 import { createCharacter, updateCharacter, previewBlizzard, characterArmory } from "@/server/characters";
 import { makePool, reset } from "./helpers";
 import type { Pool } from "pg";
@@ -94,12 +94,34 @@ describe("悬浮卡片：副本经验和装备", () => {
         quality: { type: "EPIC" }, enchantments: [{ display_string: { en_US: "+8 Intellect", zh_CN: "+8 智力" } }] },
       { slot: { type: "NECK", name: "Neck" }, name: "", quality: { type: "RARE" } },
     ] }, "zh");
-    expect(eq).toEqual([{ slot: "头部", slot_type: "HEAD", name: "灵风头冠", quality: "EPIC", item_level: null, enchants: ["+8 智力"], _id: 16914 }]);
+    expect(eq).toMatchObject([{ id: 16914, slot: "头部", slot_type: "HEAD", name: "灵风头冠", quality: "EPIC", item_level: null, enchants: ["+8 智力"], icon: null }]);
+    expect(eq).toHaveLength(1);
+  });
+  it("点开装备的详细资料：绑定、护甲、武器伤害、属性、效果、需求、套装", () => {
+    const L = (en: string, zh: string) => ({ en_US: en, zh_CN: zh });
+    const [w] = parseEquipment({ equipped_items: [{
+      item: { id: 19019 }, slot: { type: "MAIN_HAND", name: "Main Hand" }, name: L("Thunderfury", "雷霆之怒"), quality: { type: "LEGENDARY" },
+      binding: { name: L("Binds when picked up", "拾取后绑定") }, inventory_type: { name: L("One-Hand", "单手") }, item_subclass: { name: L("Sword", "剑") },
+      armor: { display: { display_string: L("10 Armor", "10点护甲") } },
+      weapon: { damage: { display_string: L("44 - 115 Damage", "44 - 115 伤害") }, attack_speed: { display_string: L("Speed 1.90", "速度 1.90") }, dps: { display_string: L("(41.8 damage per second)", "（每秒伤害41.8）") } },
+      stats: [{ display: { display_string: L("+5 Agility", "+5 敏捷"), color: { r: 255, g: 255, b: 255 } } }, { is_negated: true, display: { display_string: L("-3 Spirit", "-3 精神") } }],
+      spells: [{ description: L("Chance on hit: Blasts your enemy with lightning", "击中时可能：用闪电攻击敌人") }],
+      requirements: { level: { display_string: L("Requires Level 60", "需要等级 60") } },
+      durability: { display_string: L("Durability 125 / 125", "耐久度 125 / 125") },
+      set: { display_string: L("Netherwind Regalia (1/8)", "灵风套装 (1/8)"), items: [{ item: { name: L("Netherwind Crown", "灵风头冠") }, is_equipped: true }], effects: [{ display_string: L("(3) Set: +10 Spell", "(3) 套装：+10 法术"), is_active: false }] },
+    }] }, "zh");
+    expect(w.detail).toEqual({
+      binding: "拾取后绑定", unique: null, inventory_type: "单手", subclass: "剑", armor: "10点护甲",
+      damage: "44 - 115 伤害", speed: "速度 1.90", dps: "（每秒伤害41.8）",
+      stats: [{ text: "+5 敏捷", bonus: false, negative: false }, { text: "-3 精神", bonus: false, negative: true }],
+      spells: ["击中时可能：用闪电攻击敌人"], requirements: ["需要等级 60"], durability: "耐久度 125 / 125", description: null,
+      set: { name: "灵风套装 (1/8)", items: [{ name: "灵风头冠", equipped: true }], effects: [{ text: "(3) 套装：+10 法术", active: false }] },
+    });
     expect(pickName({ en_US: "Ring", zh_TW: "戒指" }, "zh")).toBe("戒指");
     expect(pickName({ en_US: "Ring", zh_TW: "戒指" }, "en")).toBe("Ring");
   });
   it("平均装等不算衬衣和战袍，查不到装等的件数会标出来", () => {
-    const it = (slot_type: string, item_level: number | null) => ({ slot: slot_type, slot_type, name: "x", quality: null, item_level, enchants: [] });
+    const it = (slot_type: string, item_level: number | null) => ({ id: null, slot: slot_type, slot_type, name: "x", quality: null, item_level, enchants: [], icon: null, detail: parseItemDetail({}, "en") });
     expect(averageItemLevel([it("HEAD", 70), it("CHEST", 66), it("SHIRT", 1), it("LEGS", null)]))
       .toEqual({ item_level: 68, item_level_known: 2, item_level_slots: 3 });
   });
