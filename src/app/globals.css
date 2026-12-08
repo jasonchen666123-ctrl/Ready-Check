@@ -764,3 +764,5 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
   .page-enter, .skeleton .sk { animation: none; }
   .nav-progress.is-loading { transition: opacity .1s; }
 }
+.char-card .cc-ilvl { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 4px; }
+.char-card .cc-ilvl .num { font: 600 26px/1 "Barlow Condensed", Inter, sans-serif; color: #b872ff; }

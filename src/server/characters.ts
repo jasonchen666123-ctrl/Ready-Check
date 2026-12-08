@@ -66,6 +66,11 @@ const COLS = `c.id, c.name, c.surname, c.realm_id, r.region_id, c.race_id, c.fac
 async function applyBlizzard(regionId: string, c: CharacterInput): Promise<{ c: CharacterInput; b: BlizzardCharacter }> {
   const b = await lookupCharacter(regionId, c.name, c.surname);
   if (!b) throw new AppError("VALIDATION", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
+  // 角色资料里没有装等：按身上装备算平均装等（查不到不影响保存）
+  if (b.item_level == null) {
+    const a = await fetchArmory(regionId, b.name || c.name, b.surname ?? c.surname, "en").catch(() => null);
+    if (a?.item_level != null) b.item_level = Math.round(a.item_level);
+  }
   const out = { ...c };
   if (b.level) out.level = b.level;
   if (b.race_id) out.race_id = b.race_id;
@@ -206,8 +211,10 @@ export async function characterArmory(db: Queryable, viewerId: string, id: strin
   if (!c || !c.allowed) throw new AppError("NOT_FOUND", tt("角色不存在"));
   const base = { name: c.name, surname: c.surname, level: c.level, item_level: c.bnet_item_level, synced_at: c.bnet_synced_at };
   if (!c.bnet_synced_at) return { ...base, source: "self" as const };
-  // 台服用繁体中文的装备名，其余大区用英文（美服、欧服接口没有中文）
-  const locale = uiLang === "zh" && c.region_id === "tw" ? "zh_TW" : "en_US";
-  const armory = await fetchArmory(c.region_id, c.name, c.surname, locale);
-  return { ...base, source: "blizzard" as const, ...armory };
+  const armory = await fetchArmory(c.region_id, c.name, c.surname, uiLang);
+  // 算出了平均装等就记到角色上，报名表和角色列表也能直接显示
+  if (armory.item_level != null && Math.round(armory.item_level) !== c.bnet_item_level) {
+    await db.query("update characters set bnet_item_level = $2 where id = $1", [id, Math.round(armory.item_level)]);
+  }
+  return { ...base, source: "blizzard" as const, ...armory, item_level: armory.item_level ?? base.item_level };
 }

@@ -9,6 +9,7 @@ type Item = { slot: string; name: string; quality: string | null; item_level: nu
 type Data = {
   name: string; surname: string | null; level: number; item_level: number | null; synced_at: string | null;
   source: "self" | "blizzard"; raids?: Raid[]; equipment?: Item[]; fetched_at?: string; partial?: boolean;
+  item_level_known?: number; item_level_slots?: number;
 };
 
 // 同一页面里多次悬停同一个角色只请求一次
@@ -102,11 +103,18 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
         <>
           <div className="cc-head">
             <b>{data.surname ? `${data.name} ${data.surname}` : data.name}</b>
-            <span className="small muted">
-              {tt("{0} 级", data.level)}
-              {data.item_level ? tt(" · 装备等级 {0}", data.item_level) : ""}
-            </span>
+            <span className="small muted">{tt("{0} 级", data.level)}</span>
           </div>
+          {data.item_level != null && (
+            <div className="cc-ilvl">
+              <span className="num">{data.item_level}</span>
+              <span className="small muted">
+                {tt("平均装等")}
+                {data.item_level_slots && data.item_level_known != null && data.item_level_known < data.item_level_slots
+                  ? tt("（{0}/{1} 件查到装等）", data.item_level_known, data.item_level_slots) : ""}
+              </span>
+            </div>
+          )}
           {data.source === "self" ? (
             <p className="small muted">{tt("这个角色是自填资料，没有从暴雪同步过，看不到副本经验和装备。")}</p>
           ) : (

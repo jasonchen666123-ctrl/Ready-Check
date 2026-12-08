@@ -43,9 +43,10 @@ async function getToken(): Promise<string> {
   return token.value;
 }
 
-async function bget(region: BRegion, path: string, kind: "profile" | "dynamic" | "static", locale = "en_US") {
+/** locale 传 null：暴雪返回所有语言的名字（{ en_US, zh_CN, zh_TW, … }），美服欧服也能拿到中文 */
+async function bget(region: BRegion, path: string, kind: "profile" | "dynamic" | "static", locale: string | null = "en_US") {
   const t = await getToken();
-  const url = `https://${region}.api.blizzard.com${path}${path.includes("?") ? "&" : "?"}namespace=${kind}-${NS}-${region}&locale=${locale}`;
+  const url = `https://${region}.api.blizzard.com${path}${path.includes("?") ? "&" : "?"}namespace=${kind}-${NS}-${region}${locale ? `&locale=${locale}` : ""}`;
   return fetch(url, { headers: { authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(TIMEOUT) });
 }
 
@@ -208,8 +209,8 @@ export async function blizzardSelfCheck() {
 // ───────────── 角色详情：副本击杀 + 装备（悬浮卡片用） ─────────────
 
 export type ArmoryRaid = { name: string; bosses_killed: number; bosses_total: number; full_clears: number; boss_kills: number; last_kill: string | null };
-export type ArmoryItem = { slot: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
-export type Armory = { raids: ArmoryRaid[]; equipment: ArmoryItem[]; fetched_at: string; partial: boolean };
+export type ArmoryItem = { slot: string; slot_type: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
+export type Armory = { raids: ArmoryRaid[]; equipment: ArmoryItem[]; item_level: number | null; item_level_known: number; item_level_slots: number; fetched_at: string; partial: boolean };
 
 const armoryCache = new Map<string, { at: number; data: Armory }>();
 const ARMORY_TTL = 30 * 60_000;
@@ -220,7 +221,8 @@ export function parseRaids(j: any): ArmoryRaid[] {
   const instances: any[] = (j?.expansions ?? []).flatMap((e: any) => e?.instances ?? []).concat(j?.instances ?? []);
   const out: ArmoryRaid[] = [];
   for (const inst of instances) {
-    const name = String(inst?.instance?.name ?? inst?.name ?? "").trim();
+    const raw = inst?.instance?.name ?? inst?.name;
+    const name = (typeof raw === "string" ? raw : pickName(raw, "en")).trim();
     if (!name) continue;
     let best: ArmoryRaid | null = null;
     for (const m of inst?.modes ?? [inst]) {
@@ -242,30 +244,68 @@ export function parseRaids(j: any): ArmoryRaid[] {
   return out.sort((a, b) => (b.last_kill ?? "").localeCompare(a.last_kill ?? ""));
 }
 
-export function parseEquipment(j: any): ArmoryItem[] {
+/** 多语言名字（不带 locale 请求时是对象）取当前语言：中文优先简体，没有就繁体，再没有用英文 */
+export function pickName(v: unknown, lang: "en" | "zh"): string {
+  if (v == null) return "";
+  if (typeof v === "string") return v;
+  const o = v as Record<string, string>;
+  const order = lang === "zh" ? ["zh_CN", "zh_TW", "en_US", "en_GB"] : ["en_US", "en_GB"];
+  for (const k of order) if (o[k]) return o[k];
+  return Object.values(o).find((x) => typeof x === "string") ?? "";
+}
+
+export function parseEquipment(j: any, lang: "en" | "zh" = "en"): ArmoryItem[] {
   return (j?.equipped_items ?? []).map((it: any) => ({
-    slot: String(it?.slot?.name ?? it?.slot?.type ?? ""),
-    name: String(it?.name ?? it?.item?.name ?? ""),
+    slot: pickName(it?.slot?.name, lang) || String(it?.slot?.type ?? ""),
+    slot_type: String(it?.slot?.type ?? ""),
+    name: pickName(it?.name ?? it?.item?.name, lang),
     quality: it?.quality?.type ? String(it.quality.type) : null,
     item_level: Number.isFinite(it?.level?.value) ? it.level.value : Number.isFinite(it?.item_level) ? it.item_level : null,
-    enchants: (it?.enchantments ?? []).map((e: any) => String(e?.display_string ?? e?.source_item?.name ?? "")).filter(Boolean),
+    enchants: (it?.enchantments ?? []).map((e: any) => pickName(e?.display_string ?? e?.source_item?.name, lang)).filter(Boolean),
+    _id: Number(it?.item?.id) || null,
   })).filter((x: ArmoryItem) => x.name);
 }
 
-/** 读取角色的副本击杀和当前装备；两项各自失败不影响另一项 */
-export async function fetchArmory(regionId: string, name: string, surname: string | null, locale: string): Promise<Armory> {
+/** 装备数据里没有物品等级：按物品编号查物品资料（物品等级不会变，永久缓存） */
+const itemLevels = new Map<string, number | null>();
+async function itemLevel(region: BRegion, id: number): Promise<number | null> {
+  const k = `${region}:${id}`;
+  if (itemLevels.has(k)) return itemLevels.get(k)!;
+  try {
+    const r = await bget(region, `/data/wow/item/${id}`, "static", "en_US");
+    const lv = r.ok ? Number(((await r.json()) as any)?.level) : NaN;
+    const v = Number.isFinite(lv) && lv > 0 ? lv : null;
+    if (r.ok || r.status === 404) itemLevels.set(k, v); // 别的错误下次再试
+    if (itemLevels.size > 50_000) itemLevels.delete(itemLevels.keys().next().value!);
+    return v;
+  } catch {
+    return null;
+  }
+}
+
+/** 平均装等：衬衣、战袍不算 */
+const SKIP_SLOTS = new Set(["SHIRT", "TABARD"]);
+export function averageItemLevel(items: ArmoryItem[]) {
+  const counted = items.filter((i) => !SKIP_SLOTS.has(i.slot_type));
+  const known = counted.filter((i) => i.item_level != null);
+  const avg = known.length ? Math.round((known.reduce((a, i) => a + (i.item_level as number), 0) / known.length) * 10) / 10 : null;
+  return { item_level: avg, item_level_known: known.length, item_level_slots: counted.length };
+}
+
+/** 读取角色的副本击杀和当前装备；两项各自失败不影响另一项。名字按界面语言给（美服欧服也能给中文） */
+export async function fetchArmory(regionId: string, name: string, surname: string | null, lang: "en" | "zh"): Promise<Armory> {
   if (!blizzardConfigured() || !(BLIZZARD_REGIONS as readonly string[]).includes(regionId)) {
     throw new AppError("VALIDATION", tt("暂时不能从暴雪同步，请手动填写。"));
   }
   const region = regionId as BRegion;
   const slug = characterSlug(name, surname);
-  const key = `${region}:${slug}:${locale}`;
+  const key = `${region}:${slug}:${lang}`;
   const hit = armoryCache.get(key);
   if (hit && Date.now() - hit.at < ARMORY_TTL) return hit.data;
   const base = `/profile/wow/character/${encodeURIComponent(slug)}`;
   const get = async (path: string) => {
     try {
-      const r = await bget(region, base + path, "profile", locale);
+      const r = await bget(region, base + path, "profile", null);
       if (!r.ok) { if (r.status !== 404) console.error(`[blizzard] ${path} ${region} status ${r.status}`); return null; }
       return await r.json();
     } catch (e) {
@@ -274,14 +314,15 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
     }
   };
   const [enc, eq] = await Promise.all([get("/encounters/raids"), get("/equipment")]);
-  if (!loggedArmory && (enc || eq)) {
-    loggedArmory = true;
-    console.log("[blizzard] encounters keys:", enc ? Object.keys(enc).join(",") : "none",
-      "first instance:", JSON.stringify((enc?.expansions?.[0]?.instances ?? enc?.instances ?? [])[0] ?? null)?.slice(0, 600),
-      "| equipment item keys:", eq?.equipped_items?.[0] ? Object.keys(eq.equipped_items[0]).join(",") : "none");
-  }
   if (!enc && !eq) throw new AppError("UPSTREAM", tt("暴雪服务器暂时没有响应，请稍后再试或手动填写。"));
-  const data: Armory = { raids: enc ? parseRaids(enc) : [], equipment: eq ? parseEquipment(eq) : [], fetched_at: new Date().toISOString(), partial: !enc || !eq };
+  const equipment = eq ? parseEquipment(eq, lang) : [];
+  // 装备没带物品等级的，按物品编号补上
+  await Promise.all(equipment.map(async (it: any) => {
+    if (it.item_level == null && it._id) it.item_level = await itemLevel(region, it._id);
+    delete it._id;
+  }));
+  const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
+  const data: Armory = { raids, equipment, ...averageItemLevel(equipment), fetched_at: new Date().toISOString(), partial: !enc || !eq };
   armoryCache.set(key, { at: Date.now(), data });
   if (armoryCache.size > 3000) armoryCache.delete(armoryCache.keys().next().value!);
   return data;

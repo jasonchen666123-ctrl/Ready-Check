@@ -7,7 +7,7 @@ vi.mock("@/server/blizzard", async (orig) => {
   return { ...real, lookupCharacter: vi.fn(async () => fake.data), fetchArmory: vi.fn(async () => ({ raids: [], equipment: [], fetched_at: new Date().toISOString(), partial: false })) };
 });
 
-import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment } from "@/server/blizzard";
+import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment, pickName, averageItemLevel } from "@/server/blizzard";
 import { createCharacter, updateCharacter, previewBlizzard, characterArmory } from "@/server/characters";
 import { makePool, reset } from "./helpers";
 import type { Pool } from "pg";
@@ -88,12 +88,20 @@ describe("悬浮卡片：副本经验和装备", () => {
     expect(raids[0]).toMatchObject({ name: "Onyxia's Lair", bosses_killed: 1, bosses_total: 1, full_clears: 3, boss_kills: 3 });
     expect(raids[1]).toMatchObject({ name: "Hyjal Summit", bosses_killed: 2, bosses_total: 5, full_clears: 0, boss_kills: 3 });
   });
-  it("整理装备：部位、名字、品质、装等、附魔", () => {
+  it("整理装备：部位、名字、品质、装等、附魔；多语言名字按界面语言取", () => {
     const eq = parseEquipment({ equipped_items: [
-      { slot: { name: "Head" }, name: "Netherwind Crown", quality: { type: "EPIC" }, level: { value: 76 }, enchantments: [{ display_string: "+8 Intellect" }] },
-      { slot: { name: "Neck" }, name: "", quality: { type: "RARE" } },
-    ] });
-    expect(eq).toEqual([{ slot: "Head", name: "Netherwind Crown", quality: "EPIC", item_level: 76, enchants: ["+8 Intellect"] }]);
+      { item: { id: 16914 }, slot: { type: "HEAD", name: { en_US: "Head", zh_CN: "头部" } }, name: { en_US: "Netherwind Crown", zh_CN: "灵风头冠" },
+        quality: { type: "EPIC" }, enchantments: [{ display_string: { en_US: "+8 Intellect", zh_CN: "+8 智力" } }] },
+      { slot: { type: "NECK", name: "Neck" }, name: "", quality: { type: "RARE" } },
+    ] }, "zh");
+    expect(eq).toEqual([{ slot: "头部", slot_type: "HEAD", name: "灵风头冠", quality: "EPIC", item_level: null, enchants: ["+8 智力"], _id: 16914 }]);
+    expect(pickName({ en_US: "Ring", zh_TW: "戒指" }, "zh")).toBe("戒指");
+    expect(pickName({ en_US: "Ring", zh_TW: "戒指" }, "en")).toBe("Ring");
+  });
+  it("平均装等不算衬衣和战袍，查不到装等的件数会标出来", () => {
+    const it = (slot_type: string, item_level: number | null) => ({ slot: slot_type, slot_type, name: "x", quality: null, item_level, enchants: [] });
+    expect(averageItemLevel([it("HEAD", 70), it("CHEST", 66), it("SHIRT", 1), it("LEGS", null)]))
+      .toEqual({ item_level: 68, item_level_known: 2, item_level_slots: 3 });
   });
   it("只有本人和报过名的活动的团长能看；自填角色不去查暴雪", async () => {
     const self = await createCharacter(pool, U, "us", { name: "Self", surname: "Made", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
