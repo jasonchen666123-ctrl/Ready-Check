@@ -744,3 +744,23 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .warn-text { color: #ffc26b; }
 .mon-kv { grid-template-columns: minmax(150px, 1fr) auto !important; }
 .mon-kv dd { text-align: right; }
+
+/* 页面切换：顶部进度条 + 新页面淡入 + 加载占位 */
+.nav-progress { position: fixed; top: 0; left: 0; height: 2px; width: 0; z-index: 2000; pointer-events: none;
+  background: linear-gradient(90deg, rgba(77,148,255,0), var(--lava, #4d94ff) 30%, #9cc4ff);
+  box-shadow: 0 0 8px rgba(77,148,255,.7); opacity: 0; }
+.nav-progress.is-loading { opacity: 1; width: 82%; transition: width 2.4s cubic-bezier(.1,.7,.2,1), opacity .1s; }
+.nav-progress.is-done { opacity: 0; width: 100%; transition: width .18s ease-out, opacity .25s .12s; }
+.page-enter { animation: page-in .26s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.skeleton { display: grid; gap: 14px; padding-top: 8px; }
+.skeleton .sk { border-radius: 12px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(143,188,255,.09) 50%, rgba(255,255,255,.04) 70%);
+  background-size: 300% 100%; animation: sk-shine 1.3s linear infinite; }
+.skeleton .sk-title { height: 44px; width: min(420px, 70%); }
+.skeleton .sk-line { height: 14px; width: min(560px, 90%); border-radius: 6px; }
+.skeleton .sk-card { height: 150px; }
+@keyframes sk-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-enter, .skeleton .sk { animation: none; }
+  .nav-progress.is-loading { transition: opacity .1s; }
+}

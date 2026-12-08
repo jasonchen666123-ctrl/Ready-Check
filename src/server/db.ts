@@ -12,6 +12,9 @@ export function getPool(): Pool {
       connectionString,
       max: Number(process.env.DATABASE_POOL_MAX ?? 10),
       ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+      // 连接到 Supabase 要握手加密，开一次几百毫秒：空闲连接保留 5 分钟，并保持心跳
+      idleTimeoutMillis: 5 * 60_000,
+      keepAlive: true,
     });
   }
   return globalForPg.__rcPool;

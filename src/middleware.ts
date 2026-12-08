@@ -37,10 +37,12 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  await supabase.auth.getUser();
+  // 只在本地校验登录令牌（快要过期时才去 Supabase 换新），不再每个请求都去 Supabase 查一遍
+  await supabase.auth.getClaims();
   return res;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"],
+  // 图片、图标等静态文件不经过中间件
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|wi/|art/|manifest.webmanifest|sw.js|.*\\.(?:webp|png|jpg|jpeg|svg|ico|woff2?)$).*)"],
 };

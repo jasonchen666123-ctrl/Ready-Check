@@ -1,3 +1,4 @@
+import { cache } from "react";
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
@@ -80,6 +81,9 @@ export async function supabaseServer() {
 /** 首次登录建档：注册时选的大区（存在 user_metadata 里）必须是后台开放的大区才会写入 */
 async function ensureProfile(id: string, displayName: string, regionId?: unknown) {
   const pool = getPool();
+  // 绝大多数请求是老用户：先查，查不到才建档（少一次写库）
+  const hit = await pool.query("select display_name, is_admin, region_id from profiles where id=$1", [id]);
+  if (hit.rows[0]) return hit.rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
   await pool.query(
     `insert into profiles (id, display_name, region_id)
      values ($1, $2, (select r.id from regions r where r.id = $3 and r.active))
@@ -90,8 +94,8 @@ async function ensureProfile(id: string, displayName: string, regionId?: unknown
   return rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
 }
 
-/** 当前登录用户；未登录返回 null。手机和电脑可同时登录，各自持有独立会话。 */
-export async function getSession(): Promise<Session | null> {
+/** 当前登录用户；未登录返回 null。手机和电脑可同时登录，各自持有独立会话。同一个请求里只查一次。 */
+export const getSession = cache(async function getSession(): Promise<Session | null> {
   const mode = authMode();
   if (mode === "demo") {
     const store = await cookies();
@@ -102,25 +106,29 @@ export async function getSession(): Promise<Session | null> {
     return { id: uid, displayName: rows[0].display_name, emailVerified: true, isAdmin: rows[0].is_admin, email: null, mode, regionId: rows[0].region_id };
   }
   const supabase = await supabaseServer();
-  const { data } = await supabase.auth.getUser();
-  const user = data.user;
-  if (!user) return null;
+  // getClaims 用 Supabase 公布的公钥在本地校验登录令牌，不用每次都请求 Supabase
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims as
+    | { sub?: string; email?: string; phone?: string; user_metadata?: Record<string, unknown> }
+    | undefined;
+  if (!c?.sub) return null;
+  const meta = c.user_metadata ?? {};
   const fallback =
-    (user.user_metadata?.display_name as string)?.trim() ||
-    (user.email ? user.email.split("@")[0] : user.phone ? tt("玩家{0}", user.phone.slice(-4)) : tt("玩家"));
-  const p = await ensureProfile(user.id, fallback.slice(0, 40), user.user_metadata?.region_id);
+    (typeof meta.display_name === "string" ? meta.display_name.trim() : "") ||
+    (c.email ? c.email.split("@")[0] : c.phone ? tt("玩家{0}", c.phone.slice(-4)) : tt("玩家"));
+  const p = await ensureProfile(c.sub, fallback.slice(0, 40), meta.region_id);
   return {
-    id: user.id,
+    id: c.sub,
     displayName: p.display_name,
-    // 邮箱或手机号任一完成验证即视为已验证账号
-    emailVerified: Boolean(user.email_confirmed_at || user.phone_confirmed_at),
+    // 开了邮箱确认后，只有验证过邮箱或手机号的账号才能拿到登录令牌
+    emailVerified: meta.email_verified !== false || meta.phone_verified === true,
     isAdmin: p.is_admin,
-    email: user.email || null,
-    phone: user.phone ? `+${user.phone.replace(/^\+/, "")}` : null,
+    email: c.email || null,
+    phone: c.phone ? `+${c.phone.replace(/^\+/, "")}` : null,
     mode,
     regionId: p.region_id,
   };
-}
+});
 
 /** 游客选择的大区（cookie）。登录用户以账号资料为准。 */
 export const GUEST_REGION_COOKIE = "rc_region";

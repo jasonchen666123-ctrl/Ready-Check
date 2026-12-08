@@ -6,6 +6,7 @@
  *   - 页面：按 src/app 的目录结构路由，布局与页面原样渲染
  */
 import "./runtime/polyfills";
+import AppLoading from "../src/app/loading";
 import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode, isValidElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { PAGES, ROOT_LAYOUT, SEGMENT_LAYOUTS, NOT_FOUND } from "./generated/pages";
@@ -94,7 +95,8 @@ function Outlet() {
     const C = L.mod.default;
     content = <C>{content}</C>;
   }
-  return <Signals resetKey={route.key} onRedirect={r.replace}><Suspense fallback={<p className="muted">加载中…</p>}>{content}</Suspense></Signals>;
+  // 与真实网站的 template.tsx / loading.tsx 一致：每次换页淡入，加载中显示占位
+  return <Signals resetKey={route.key} onRedirect={r.replace}><Suspense fallback={<AppLoading />}><div key={route.key} className="page-enter">{content}</div></Suspense></Signals>;
 }
 
 

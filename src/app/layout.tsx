@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { NavProgress } from "@/components/nav-progress";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { ToastHost } from "@/components/ui";
@@ -25,8 +27,11 @@ export const dynamic = "force-dynamic";
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession().catch(() => null);
-  const unread = session ? await unreadCount(getPool(), session.id).catch(() => 0) : 0;
-  const regionId = await currentRegion(session).catch(() => null);
+  // 未读数和大区互不依赖，同时查
+  const [unread, regionId] = await Promise.all([
+    session ? unreadCount(getPool(), session.id).catch(() => 0) : 0,
+    currentRegion(session).catch(() => null),
+  ]);
   return (
     <html lang={lang() === "en" ? "en" : "zh-CN"}>
       <head>
@@ -41,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <SessionProvider session={session} authMode={authMode()} regionId={regionId}>
           <NotificationProvider initialUnread={unread}>
+            <Suspense fallback={null}><NavProgress /></Suspense>
             <div className="app">
               <div dangerouslySetInnerHTML={{ __html: ATMO_HTML }} style={{ display: "contents" }} />
               <Nav />

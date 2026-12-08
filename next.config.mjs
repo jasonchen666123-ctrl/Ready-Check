@@ -8,6 +8,15 @@ const nextConfig = {
   // Docker 部署用独立产物（.next/standalone），镜像里不需要完整 node_modules
   output: "standalone",
   env: { NEXT_PUBLIC_APP_VERSION: pkg.version },
+  // 图标和团本图：浏览器缓存 1 天，过期后先用旧的、后台再更新（一周内）
+  async headers() {
+    const cache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
+    return [
+      { source: "/wi/:path*", headers: cache },
+      { source: "/art/:path*", headers: cache },
+      { source: "/icon.svg", headers: cache },
+    ];
+  },
 };
 
 export default nextConfig;
