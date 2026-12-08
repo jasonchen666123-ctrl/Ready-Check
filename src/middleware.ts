@@ -8,7 +8,7 @@ export async function betaToken(code: string) {
   const buf = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const OPEN = ["/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js"];
+const OPEN = ["/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js", "/.well-known", "/api/assetlinks"];
 
 /** Supabase 模式下刷新会话 cookie；演示模式直接放行。 */
 export async function middleware(req: NextRequest) {
@@ -44,5 +44,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // 图片、图标等静态文件不经过中间件
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|wi/|art/|manifest.webmanifest|sw.js|.*\\.(?:webp|png|jpg|jpeg|svg|ico|woff2?)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|wi/|art/|manifest.webmanifest|sw.js|\\.well-known/|api/assetlinks|.*\\.(?:webp|png|jpg|jpeg|svg|ico|woff2?)$).*)"],
 };

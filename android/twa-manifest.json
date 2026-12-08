@@ -1,0 +1,41 @@
+{
+  "packageId": "com.readycheck.raids",
+  "host": "web-production-745c5197.up.railway.app",
+  "name": "Ready Check · 魔兽无限组团助手",
+  "launcherName": "Ready Check",
+  "display": "standalone",
+  "themeColor": "#141A24",
+  "themeColorDark": "#141A24",
+  "navigationColor": "#141A24",
+  "navigationColorDark": "#141A24",
+  "navigationDividerColor": "#141A24",
+  "navigationDividerColorDark": "#141A24",
+  "backgroundColor": "#141A24",
+  "enableNotifications": true,
+  "startUrl": "/raids",
+  "iconUrl": "https://web-production-745c5197.up.railway.app/icon-512.png",
+  "maskableIconUrl": "https://web-production-745c5197.up.railway.app/icon-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./android.keystore",
+    "alias": "readycheck"
+  },
+  "appVersionCode": 1,
+  "shortcuts": [],
+  "generatorApp": "bubblewrap-core",
+  "webManifestUrl": "https://web-production-745c5197.up.railway.app/manifest.webmanifest",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "portrait",
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "displayOverride": []
+}

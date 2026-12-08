@@ -9,6 +9,10 @@ const nextConfig = {
   output: "standalone",
   env: { NEXT_PUBLIC_APP_VERSION: pkg.version },
   // 图标和团本图：浏览器缓存 1 天，过期后先用旧的、后台再更新（一周内）
+  // 安卓 App 验证网站归属（App 打开时不显示浏览器地址栏）
+  async rewrites() {
+    return [{ source: "/.well-known/assetlinks.json", destination: "/api/assetlinks" }];
+  },
   async headers() {
     const cache = [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }];
     return [
