@@ -85,11 +85,14 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
     setPos({ left, top });
   }, [anchor, data, error, openItem]);
 
+  // 页面滚动时关掉；卡片自己里面滑动（手机上看装备）不关。点卡片和名字以外的地方也关掉（手机上没有“移开鼠标”）
   useEffect(() => {
-    const off = () => onClose();
+    const inside = (t: EventTarget | null) => t instanceof Node && (!!box.current?.contains(t) || !!anchor?.contains(t));
+    const off = (e: Event) => { if (!inside(e.target)) onClose(); };
     window.addEventListener("scroll", off, true);
-    return () => window.removeEventListener("scroll", off, true);
-  }, [onClose]);
+    document.addEventListener("pointerdown", off, true);
+    return () => { window.removeEventListener("scroll", off, true); document.removeEventListener("pointerdown", off, true); };
+  }, [onClose, anchor]);
 
   const instanceName = (raw: string) => {
     const hit = dict?.instances.find((i) => norm(i.name_en) === norm(raw) || norm(raw).includes(norm(i.name_en)));

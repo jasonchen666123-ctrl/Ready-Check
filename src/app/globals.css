@@ -707,7 +707,7 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .char-hover:focus-visible { outline: 2px solid var(--lava, #4d94ff); outline-offset: 2px; }
 .char-card { position: fixed; z-index: 1000; width: min(380px, calc(100vw - 16px)); max-height: min(70vh, 560px); overflow: auto;
   background: #121a29; border: 1px solid rgba(143,188,255,.28); border-radius: 12px; padding: 12px 14px;
-  box-shadow: 0 12px 32px rgba(0,0,0,.45); color: var(--text); font-size: 13px; text-align: left; white-space: normal; }
+  box-shadow: 0 12px 32px rgba(0,0,0,.45); color: var(--text); font-size: 13px; text-align: left; white-space: normal;  overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
 .char-card .cc-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .char-card .cc-sec { margin: 10px 0 4px; font-size: 12px; color: var(--muted); font-weight: 600; }
 .char-card ul { list-style: none; margin: 0; padding: 0; }
