@@ -82,6 +82,7 @@ export function authError(msg: string) {
   if (m.includes("invalid login credentials")) return "账号或密码不正确";
   if (m.includes("email not confirmed")) return "邮箱还没验证：请输入注册邮件里的验证码，或点邮件里的链接";
   if (m.includes("token has expired") || m.includes("invalid otp") || m.includes("otp")) return "验证码不正确或已过期，请重新获取";
+  if (m.includes("email rate limit")) return "网站这一小时发出的验证邮件已经到上限了，请过一会儿再试。不是你操作太快。";
   if (m.includes("rate limit") || m.includes("security purposes")) return "操作太频繁，请稍后再试";
   if (m.includes("signups not allowed") || m.includes("user not found")) return "这个账号还没有注册，请先注册";
   if (m.includes("phone") && m.includes("provider")) return "暂时无法发送短信，请改用邮箱注册";
