@@ -26,7 +26,7 @@ jobs:
     env:
       KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: 检查密码
         run: |
@@ -39,7 +39,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -81,7 +81,13 @@ jobs:
         run: |
           chmod +x gradlew
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          ./gradlew --no-daemon assembleRelease bundleRelease
+          # 出错时把最后的报错行写成公开的注释，方便不登录也能看到原因
+          if ! ./gradlew --no-daemon --stacktrace assembleRelease bundleRelease > "$RUNNER_TEMP/gradle.log" 2>&1; then
+            grep -E "FAILURE|What went wrong|error:|Error|Exception|> " "$RUNNER_TEMP/gradle.log" | grep -v "^\s*at " | head -25 | while IFS= read -r line; do echo "::error::${line:0:300}"; done
+            tail -40 "$RUNNER_TEMP/gradle.log"
+            exit 1
+          fi
+          tail -5 "$RUNNER_TEMP/gradle.log"
           mkdir -p ../out
           cp app/build/outputs/apk/release/app-release.apk ../out/ReadyCheck.apk
           cp app/build/outputs/bundle/release/app-release.aab ../out/ReadyCheck.aab
