@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Barrow Deeps">
+  <defs>
+    <linearGradient id="stone" x2="0%" y2="100%">
+      <stop stop-color="#a699cc"/>
+      <stop offset="1" stop-color="#49446d"/>
+    </linearGradient>
+    <linearGradient id="vault" x2="0%" y2="100%">
+      <stop stop-color="#171b39"/>
+      <stop offset="1" stop-color="#225e9a"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#stone)" stroke="#cbc4e7" stroke-width="5" stroke-linejoin="round" d="M38 207V91L128 42l90 49v116Z"/>
+  <path fill="#dedcf6" d="m23 87 105-58 105 58-9 15-96-50-95 50z"/>
+  <path fill="url(#vault)" stroke="#514971" stroke-width="7" d="M80 205v-63a48 48 0 0 1 96 0v63Z"/>
+  <path fill="none" stroke="#6caeea" stroke-width="5" d="M99 187v-43a29 29 0 0 1 58 0v43"/>
+  <path fill="#c0e4ff" d="m50 95 8 27 9-29 9-2 6 18 7-22zm117-8 7 22 6-18 9 2 9 29 8-27z"/>
+  <path fill="#8586b0" stroke="#d8d3ee" stroke-width="4" stroke-linejoin="round" d="M56 193h144v12h12v12h12v13H32v-13h12v-12h12z"/>
+</svg>

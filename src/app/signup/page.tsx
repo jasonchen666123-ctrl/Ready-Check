@@ -89,16 +89,6 @@ function Signup() {
     cd.start();
   }
 
-  /** 邮箱验证码：注册邮件里同时有 6 位验证码和验证链接，任选其一 */
-  async function verifyEmail(e: React.FormEvent) {
-    e.preventDefault();
-    if (!/^\d{6}$/.test(code)) return setError("请输入 6 位验证码");
-    setBusy(true); setError(null);
-    const { error } = await supabaseBrowser().auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
-    if (error) { setBusy(false); return setError(authError(error.message)); }
-    window.location.href = next;
-  }
-
   async function verify(e: React.FormEvent) {
     e.preventDefault();
     if (!/^\d{6}$/.test(code)) return setError("请输入 6 位验证码");
@@ -111,14 +101,14 @@ function Signup() {
   if (mailSent)
     return (
       <div className="auth-wrap stack">
-        <header className="auth-head"><Logo /><h1>查收验证邮件</h1><p className="muted">我们已向 <b>{email}</b> 发送了 6 位验证码。输入验证码就完成注册，也可以直接点邮件里的链接。</p></header>
+        <header className="auth-head"><Logo /><h1>去邮箱完成验证</h1><p className="muted">验证邮件已发到 <b>{email}</b>。打开邮件，点里面的「验证邮箱」按钮，就完成注册并自动登录。</p></header>
         <ErrorBox error={error} />
-        <form className="panel stack" onSubmit={verifyEmail}>
-          <CodeField value={code} onChange={setCode} />
-          <button className="btn btn-primary btn-block" disabled={busy || code.length !== 6}>{busy ? "验证中…" : "完成注册"}</button>
-        </form>
         <div className="panel stack">
-          <p className="small muted">验证码 10 分钟内有效。没收到？看看垃圾邮件文件夹，或重新发送。</p>
+          <p className="small muted">请用同一个浏览器打开邮件里的链接，这样会直接登录。在别的设备上点也能完成验证，回到这里用邮箱和密码登录即可。</p>
+          <Link className="btn btn-primary btn-block" href={`/login?next=${encodeURIComponent(next)}`}>我已经点了链接，去登录</Link>
+        </div>
+        <div className="panel stack">
+          <p className="small muted">没收到？先看看垃圾邮件文件夹，或者重新发送一封。</p>
           <button className="btn" disabled={busy || cd.left > 0} onClick={resendMail}>{cd.left ? `${cd.left} 秒后可重新发送` : "重新发送验证邮件"}</button>
           <button className="btn btn-ghost" onClick={() => { setMailSent(false); setError(null); }}>换一个邮箱</button>
         </div>
@@ -161,7 +151,7 @@ function Signup() {
             <div className="pw-meter" aria-hidden="true">{strength.map((on, i) => <i key={i} className={on ? "on" : ""} />)}</div>
             <small id="pw-hint">至少 8 位，同时包含字母和数字</small>
           </div>
-          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "注册中…" : "注册并发送验证码"}</button>
+          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "注册中…" : "注册并发送验证邮件"}</button>
           <p className="small muted">已有账号？<Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--gold)" }}>登录</Link></p>
         </form>
       ) : !codeSentTo ? (

@@ -22,7 +22,7 @@ export function LoginForm({ mode, demoUsers }: { mode: "supabase" | "demo"; demo
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
-  const [emailWay, setEmailWay] = useState<"password" | "code">("password");
+  const [emailWay, setEmailWay] = useState<"password" | "link">("password");
   const [mailSentTo, setMailSentTo] = useState<string | null>(null);
   const cd = useCooldown(60);
   const e164 = toE164(dial, phone);
@@ -44,21 +44,18 @@ export function LoginForm({ mode, demoUsers }: { mode: "supabase" | "demo"; demo
     window.location.href = next;
   }
 
-  /** 邮箱验证码登录：只给已注册的邮箱发码（不会顺手创建新账号） */
-  async function sendMailCode() {
+  /** 邮件链接登录：只给已注册的邮箱发登录链接（不会顺手创建新账号） */
+  async function sendMailLink(e: React.FormEvent) {
+    e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError("请填写正确的邮箱");
     setBusy(true); setError(null);
-    const { error } = await supabaseBrowser().auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    const { error } = await supabaseBrowser().auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
+    });
     setBusy(false);
-    if (error) return setError(authError(error.message));
-    setMailSentTo(email.trim()); setCode(""); cd.start();
-  }
-  async function verifyMail(e: React.FormEvent) {
-    e.preventDefault();
-    setBusy(true); setError(null);
-    const { error } = await supabaseBrowser().auth.verifyOtp({ email: mailSentTo!, token: code, type: "email" });
-    if (error) { setBusy(false); return setError(authError(error.message)); }
-    window.location.href = next;
+    if (error) return setError(error.message.includes("Signups not allowed") ? "这个邮箱还没注册，请先注册。" : authError(error.message));
+    setMailSentTo(email.trim()); cd.start();
   }
 
   async function demo(id: string) {
@@ -118,7 +115,7 @@ export function LoginForm({ mode, demoUsers }: { mode: "supabase" | "demo"; demo
         <div className="stack" style={{ gap: 10 }}>
         <div className="chips" role="group" aria-label="邮箱登录方式">
           <button type="button" className="chip" aria-pressed={emailWay === "password"} onClick={() => { setEmailWay("password"); setError(null); }}>密码登录</button>
-          <button type="button" className="chip" aria-pressed={emailWay === "code"} onClick={() => { setEmailWay("code"); setError(null); }}>验证码登录</button>
+          <button type="button" className="chip" aria-pressed={emailWay === "link"} onClick={() => { setEmailWay("link"); setError(null); }}>邮件链接登录</button>
         </div>
         {emailWay === "password" ? (
         <form className="panel stack" onSubmit={submit}>
@@ -131,14 +128,11 @@ export function LoginForm({ mode, demoUsers }: { mode: "supabase" | "demo"; demo
           </div>
         </form>
         ) : (
-        <form className="panel stack" onSubmit={verifyMail}>
+        <form className="panel stack" onSubmit={sendMailLink}>
           <label className="field"><span>邮箱</span><input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); setMailSentTo(null); }} /></label>
-          <div className="code-row">
-            <CodeField value={code} onChange={setCode} />
-            <button type="button" className="btn" disabled={busy || cd.left > 0 || !email.trim()} onClick={sendMailCode}>{cd.left ? `${cd.left}s` : mailSentTo ? "重新发送" : "获取验证码"}</button>
-          </div>
-          <button className="btn btn-primary btn-block" disabled={busy || !mailSentTo || code.length !== 6}>{busy ? "登录中…" : "登录"}</button>
-          <div className="spread small"><span className="faint">验证码 10 分钟内有效</span><Link href={`/signup?next=${encodeURIComponent(next)}`} style={{ color: "var(--gold)" }}>注册新账号</Link></div>
+          {mailSentTo && <p className="small muted">登录链接已发到 <b>{mailSentTo}</b>。用这个浏览器打开邮件，点「登录」按钮就进来了。没收到先看看垃圾邮件文件夹。</p>}
+          <button className="btn btn-primary btn-block" disabled={busy || cd.left > 0}>{busy ? "发送中…" : cd.left ? `${cd.left} 秒后可重新发送` : mailSentTo ? "重新发送登录链接" : "发送登录链接"}</button>
+          <div className="spread small"><span className="faint">不用输入密码</span><Link href={`/signup?next=${encodeURIComponent(next)}`} style={{ color: "var(--gold)" }}>注册新账号</Link></div>
         </form>
         )}
         </div>
