@@ -20,15 +20,34 @@ export type EventRow = {
   leader_rep?: RepSummary | null;
 };
 
-/** 团队配置框：团长要的坦克 / 治疗 / 输出人数（不显示报名进度） */
-export function Gaps({ ev, head = true, state }: { ev: { quota_tank: number; quota_healer: number; quota_dps: number }; head?: boolean; state?: React.ReactNode }) {
-  const rows: [Role, number][] = [["tank", ev.quota_tank], ["healer", ev.quota_healer], ["dps", ev.quota_dps]];
+type GapEv = {
+  quota_tank: number; quota_healer: number; quota_dps: number;
+  accepted_tank?: number; accepted_healer?: number; accepted_dps?: number;
+};
+
+/** 团队配置框：每个职责还缺几人（已录取人数 / 团长要的人数）；没有录取数据时只显示需要人数 */
+export function Gaps({ ev, head = true, state }: { ev: GapEv; head?: boolean; state?: React.ReactNode }) {
+  const rows: [Role, number, number | undefined][] = [
+    ["tank", ev.quota_tank, ev.accepted_tank],
+    ["healer", ev.quota_healer, ev.accepted_healer],
+    ["dps", ev.quota_dps, ev.accepted_dps],
+  ];
+  const known = rows.every(([, , a]) => typeof a === "number");
   return (
     <div className={`gaps setup ${head ? "" : "plain"}`} aria-label="团队配置">
-      {head && <div className="gh"><span>团队配置</span>{state}</div>}
-      {rows.filter(([, q]) => q > 0).map(([r, q]) => (
-        <div key={r} className={`gap r-${r}`}><span className="k"><i className="pip" />{ROLE_LABEL[r]}</span><span className="n num"><em>{q}</em></span></div>
-      ))}
+      {head && <div className="gh"><span>{known ? "还缺" : "团队配置"}</span>{state}</div>}
+      {rows.filter(([, q]) => q > 0).map(([r, q, a]) => {
+        if (!known) return (
+          <div key={r} className={`gap r-${r}`}><span className="k"><i className="pip" />{ROLE_LABEL[r]}</span><span className="n num"><em>{q}</em></span></div>
+        );
+        const miss = Math.max(0, q - (a ?? 0));
+        return (
+          <div key={r} className={`gap r-${r} ${miss === 0 ? "full" : ""}`} title={`${ROLE_LABEL[r]}：已定 ${a} / 需要 ${q}`}>
+            <span className="k"><i className="pip" />{ROLE_LABEL[r]}</span>
+            <span className="n num">{miss === 0 ? <b className="ok">已满</b> : <>缺 <em>{miss}</em></>}<small>/{q}</small></span>
+          </div>
+        );
+      })}
     </div>
   );
 }

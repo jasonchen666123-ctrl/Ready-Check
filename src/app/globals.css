@@ -545,6 +545,10 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .gaps .pip { display: inline-block; width: 8px; height: 8px; border-radius: 2px; background: var(--c); margin-right: 7px; vertical-align: 1px; border: 0; }
 .gaps .n { text-align: right; font-size: 15px; white-space: nowrap; }
 .gaps .n em { font-style: normal; color: var(--c); font-size: 18px; }
+.gaps .n { color: var(--muted); }
+.gaps .n small { font-size: 12px; color: var(--faint, var(--muted)); margin-left: 3px; opacity: .8; }
+.gaps .n .ok { font-weight: 600; font-size: 13px; color: #7fd4a0; }
+.gaps .gap.full .k { opacity: .7; }
 .gaps.plain { background: none; border: 0; padding: 0; width: auto; }
 .r-tank { --c: var(--tank); } .r-healer { --c: var(--healer); } .r-dps { --c: var(--dps); }
 @media (max-width: 720px) {
