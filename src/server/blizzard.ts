@@ -8,6 +8,7 @@
  * 接口随时可能变，所以解析尽量宽松，读不出的字段留给玩家手填。
  */
 import { AppError } from "./errors";
+import { getPool } from "./db";
 import { tt } from "@/lib/i18n";
 
 export const BLIZZARD_REGIONS = ["us", "eu", "kr", "tw"] as const;
@@ -283,6 +284,17 @@ async function itemLevel(region: BRegion, id: number): Promise<number | null> {
   }
 }
 
+/** 本站装备资料里的装等（db/data/forever-items.csv 导入）；表不存在或查询失败时返回空 */
+async function localItemLevels(ids: number[]): Promise<Map<number, number>> {
+  if (!ids.length || !process.env.DATABASE_URL) return new Map();
+  try {
+    const { rows } = await getPool().query<{ id: number; item_level: number }>("select id, item_level from items where id = any($1::int[])", [ids]);
+    return new Map(rows.map((r) => [r.id, r.item_level]));
+  } catch {
+    return new Map();
+  }
+}
+
 /** 平均装等：衬衣、战袍不算 */
 const SKIP_SLOTS = new Set(["SHIRT", "TABARD"]);
 export function averageItemLevel(items: ArmoryItem[]) {
@@ -316,9 +328,11 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
   const [enc, eq] = await Promise.all([get("/encounters/raids"), get("/equipment")]);
   if (!enc && !eq) throw new AppError("UPSTREAM", tt("暴雪服务器暂时没有响应，请稍后再试或手动填写。"));
   const equipment = eq ? parseEquipment(eq, lang) : [];
-  // 装备没带物品等级的，按物品编号补上
+  // 装备没带物品等级：先查本站的装备资料（items 表，一次查完），查不到的再问暴雪
+  const ids = equipment.map((it: any) => it._id).filter(Boolean) as number[];
+  const local = await localItemLevels(ids);
   await Promise.all(equipment.map(async (it: any) => {
-    if (it.item_level == null && it._id) it.item_level = await itemLevel(region, it._id);
+    if (it.item_level == null && it._id) it.item_level = local.get(it._id) ?? (await itemLevel(region, it._id));
     delete it._id;
   }));
   const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];

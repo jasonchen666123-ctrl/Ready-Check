@@ -771,3 +771,15 @@ html[data-nav="entering"] main.page > * { animation: page-in .38s cubic-bezier(.
 }
 .char-card .cc-ilvl { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 4px; }
 .char-card .cc-ilvl .num { font: 600 26px/1 "Barlow Condensed", Inter, sans-serif; color: #b872ff; }
+
+/* 点开团：卡片场景图放大成详情页大图 */
+.hero[data-raid] > .scene { view-transition-name: raid-scene; }
+::view-transition-group(raid-scene) { animation-duration: .48s; animation-timing-function: cubic-bezier(.2,.75,.15,1); z-index: 2; }
+::view-transition-old(raid-scene), ::view-transition-new(raid-scene) { height: 100%; width: 100%; object-fit: cover; }
+::view-transition-old(raid-scene) { animation: vt-fade-out .3s ease-out both; }
+::view-transition-new(raid-scene) { animation: vt-fade-in .3s ease-in both; }
+html[data-vt="raid"]::view-transition-old(root) { animation: vt-fade-out .22s ease-out both; }
+html[data-vt="raid"]::view-transition-new(root) { animation: vt-rise-in .42s cubic-bezier(.2,.7,.2,1) .12s both; }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(18px); } }

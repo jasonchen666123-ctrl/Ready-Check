@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "e2e": "tsx scripts/e2e-smoke.ts",
     "db:seed:if-empty": "tsx scripts/seed.ts --if-empty",
-    "build:claude": "node claude-demo/build.mjs"
+    "build:claude": "node claude-demo/build.mjs",
+    "db:items": "tsx scripts/import-items.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

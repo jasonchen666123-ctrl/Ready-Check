@@ -27,4 +27,6 @@ void blizzardSelfCheck();
 if (process.env.DATABASE_URL) {
   const pool = getPool();
   void Promise.all(Array.from({ length: 4 }, () => pool.query("select 1"))).catch(() => {});
+  // 装备资料（算平均装等用）：数据库里少了就补齐
+  void import("./server/items").then((m) => m.ensureItems(pool)).catch((e) => console.error("[items] 导入失败:", (e as Error).message));
 }

@@ -10,6 +10,8 @@ import { PlayerLink, RepLine, type RepSummary, type ReviewTag } from "./reputati
 import { RaidIcon, Scene, hasArt } from "./art";
 import { useSession } from "./session";
 import { nm, tt } from "@/lib/i18n";
+import { useRouter } from "next/navigation";
+import { openRaid } from "@/lib/raid-transition";
 import { alt } from "@/lib/i18n";
 
 export type EventRow = {
@@ -62,10 +64,12 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
   const inst = L.inst[ev.instance_id];
   const open = ev.status === "published" && Date.now() < Date.parse(ev.signup_deadline);
   const href = `/raids/${ev.id}`;
+  const router = useRouter();
+  const enter = (e: React.MouseEvent) => openRaid(e, ev.id, href, router);
   return (
     <article className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`}>
       <div className="scene-wrap"><Scene instanceId={ev.instance_id} /></div>
-      <Link href={href} className="cover" aria-label={`${nm(inst) ?? ev.instance_id} · ${ev.title}`} />
+      <Link href={href} className="cover" data-raid-open onClick={enter} aria-label={`${nm(inst) ?? ev.instance_id} · ${ev.title}`} />
       <div className="body">
         <div className="lft">
           <div className="row">
@@ -98,7 +102,7 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
           ) : showSignup && open ? (
             <Link className="btn btn-primary btn-sm" href={`${href}?signup=1`}>{tt("报名")}</Link>
           ) : (
-            <Link className="btn btn-sm" href={href}>{tt("查看详情")}</Link>
+            <Link className="btn btn-sm" href={href} data-raid-open onClick={enter}>{tt("查看详情")}</Link>
           )}
         </div>
       </div>

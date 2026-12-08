@@ -104,7 +104,7 @@ export function EventDetail({ initial }: { initial: Data }) {
 
   return (
     <>
-      <header className="hero">
+      <header className="hero" data-raid={ev.id}>
         <Scene instanceId={ev.instance_id} kind="detail" />
         <Link href="/raids" className="btn btn-sm back">{tt("← 返回找团")}</Link>
         <div className="in">

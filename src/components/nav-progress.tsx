@@ -20,8 +20,8 @@ export function NavProgress() {
     if (!loading.current) return;
     loading.current = false;
     setState("done");
-    // 新页面内容到齐：淡入
-    document.documentElement.dataset.nav = "entering";
+    // 新页面内容到齐：淡入（点开团的放大过渡期间不叠加）
+    if (document.documentElement.dataset.vt) { delete document.documentElement.dataset.nav; } else document.documentElement.dataset.nav = "entering";
     setTimeout(() => { if (document.documentElement.dataset.nav === "entering") delete document.documentElement.dataset.nav; }, 420);
     setTimeout(() => setState((s) => (s === "done" ? "idle" : s)), 380);
   };
@@ -50,8 +50,8 @@ export function NavProgress() {
       loading.current = true;
       arrived.current = false;
       setState("loading");
-      // 旧页面立刻变暗下沉，告诉玩家「正在换页」
-      document.documentElement.dataset.nav = "leaving";
+      // 旧页面立刻变暗下沉，告诉玩家「正在换页」；点开团有自己的放大过渡，不变暗
+      if (!a.hasAttribute("data-raid-open")) document.documentElement.dataset.nav = "leaving";
     };
     document.addEventListener("click", onClick, true);
     const off = net.subscribe(trySettle);
