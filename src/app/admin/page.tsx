@@ -23,7 +23,7 @@ export default function AdminPage() {
   }
   return (
     <>
-      <header className="page-head"><div><h1>{tt("举报与评价审核")}</h1><p>{tt("隐藏的活动不会出现在列表和公开链接中，团长仍可看到。")}</p></div><Link className="btn btn-sm" href="/admin/feedback">{tt("测试反馈")}</Link></header>
+      <header className="page-head"><div><h1>{tt("举报与评价审核")}</h1><p>{tt("隐藏的活动不会出现在列表和公开链接中，团长仍可看到。")}</p></div><div className="row"><Link className="btn btn-sm btn-primary" href="/admin/monitor">{tt("运行数据")}</Link><Link className="btn btn-sm" href="/admin/feedback">{tt("测试反馈")}</Link></div></header>
       <ErrorBox error={error} />
       <div className="section-title">{tt("活动举报")}</div>
       {list?.length === 0 && <p className="small muted">{tt("没有活动举报。")}</p>}

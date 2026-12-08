@@ -62,6 +62,7 @@ export default function MePage() {
           <Link href="/my/events" className="spread"><span>{tt("我的活动")}</span><span className="muted">{tt("查看")}</span></Link>
           <Link href="/leader/raids/new" className="spread"><span>{tt("建团")}</span><span className="muted">{session.emailVerified ? tt("新建") : tt("需验证账号")}</span></Link>
           {mode === "supabase" && <Link href="/update-password" className="spread"><span>{tt("修改密码")}</span><span className="muted">{tt("设置")}</span></Link>}
+          {session.isAdmin && <Link href="/admin/monitor" className="spread"><span>{tt("运行数据")}</span><span className="muted">{tt("管理员")}</span></Link>}
           {session.isAdmin && <Link href="/admin" className="spread"><span>{tt("举报与评价审核")}</span><span className="muted">{tt("管理员")}</span></Link>}
         </div>
         <div id="region" className="panel"><RegionChooser /></div>
