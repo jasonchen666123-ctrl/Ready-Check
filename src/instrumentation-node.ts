@@ -22,3 +22,9 @@ if (process.env.NOTIFY_SCHEDULER !== "off" && process.env.DATABASE_URL) {
 
 // 启动后检查暴雪接口账号，结果写进日志
 void blizzardSelfCheck();
+
+// 启动后先建好几条数据库连接，部署后的第一个访问者不用等握手
+if (process.env.DATABASE_URL) {
+  const pool = getPool();
+  void Promise.all(Array.from({ length: 4 }, () => pool.query("select 1"))).catch(() => {});
+}

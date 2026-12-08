@@ -69,6 +69,15 @@ function beep() {
   } catch { /* 浏览器不允许自动播放时忽略 */ }
 }
 
+/** 两个时区名在冬令时和夏令时的时差都一样，就当作同一个时区（比如 America/Vancouver 和 America/Cambridge_Bay） */
+function sameOffset(a: string, b: string) {
+  try {
+    const off = (tz: string, d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" }).formatToParts(d).find((x) => x.type === "timeZoneName")?.value;
+    const y = new Date().getFullYear();
+    return [new Date(y, 0, 15), new Date(y, 6, 15)].every((d) => off(a, d) === off(b, d));
+  } catch { return false; }
+}
+
 export function NotificationProvider({ initialUnread, children }: { initialUnread: number; children: ReactNode }) {
   const session = useSession();
   const [unread, setUnread] = useState<Counts>(() => ({ ...zero(), total: initialUnread }));
@@ -92,7 +101,7 @@ export function NotificationProvider({ initialUnread, children }: { initialUnrea
       setSettings(s);
       // 记住设备时区，推送文案和免打扰按玩家所在时区计算
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tz && s.timezone !== tz) api("/api/me/notification-settings", { method: "PUT", body: { timezone: tz } }).then(setSettings).catch(() => {});
+      if (tz && s.timezone !== tz && !sameOffset(s.timezone, tz)) api("/api/me/notification-settings", { method: "PUT", body: { timezone: tz } }).then(setSettings).catch(() => {});
     }).catch(() => {});
   }, [session]);
 

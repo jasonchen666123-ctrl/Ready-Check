@@ -64,7 +64,7 @@ export function Nav() {
         </Link>
         <nav className="tnav" aria-label={tt("主导航")}>
           {ITEMS.filter((it) => it.icon).map((it) => (
-            <Link key={it.href} href={it.href} aria-current={isActive(it.match) ? "page" : undefined}>
+            <Link key={it.href} href={it.href} prefetch={false} aria-current={isActive(it.match) ? "page" : undefined}>
               {it.label}{badge(it.href)}
             </Link>
           ))}
@@ -74,7 +74,7 @@ export function Nav() {
           <LangSwitch />
           <RegionBadge compact />
           {session ? (
-            <Link href="/me" className="me-link"><i aria-hidden>{session.displayName.slice(0, 1)}</i><span>{session.displayName}</span></Link>
+            <Link href="/me" prefetch={false} className="me-link"><i aria-hidden>{session.displayName.slice(0, 1)}</i><span>{session.displayName}</span></Link>
           ) : (
             <Link href="/login" className="btn btn-sm">{tt("登录")}</Link>
           )}
@@ -85,7 +85,7 @@ export function Nav() {
           const active = isActive(it.match);
           if (!it.icon) return <NotificationBell key={it.href} active={active} />;
           return (
-            <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined}>
+            <Link key={it.href} href={it.href} prefetch={false} aria-current={active ? "page" : undefined}>
               {it.icon}
               <span>{it.label}</span>
               {badge(it.href)}

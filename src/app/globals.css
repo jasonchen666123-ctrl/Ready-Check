@@ -751,8 +751,12 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
   box-shadow: 0 0 8px rgba(77,148,255,.7); opacity: 0; }
 .nav-progress.is-loading { opacity: 1; width: 85%; transition: width 1.6s cubic-bezier(.08,.8,.2,1), opacity .08s; }
 .nav-progress.is-done { opacity: 0; width: 100%; transition: width .18s ease-out, opacity .25s .12s; }
-.page-enter { animation: page-in .26s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.page-enter, .page-view { animation: page-in .32s cubic-bezier(.2,.7,.2,1) both; }
+/* 换页：旧页面变暗下沉 → 新页面数据到齐后上浮淡入 */
+html[data-nav="leaving"] main.page > * { opacity: .25; transform: translateY(10px) scale(.995); filter: saturate(.6);
+  transition: opacity .18s ease-out, transform .18s ease-out, filter .18s; pointer-events: none; }
+html[data-nav="entering"] main.page > * { animation: page-in .38s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 .skeleton { display: grid; gap: 14px; padding-top: 8px; }
 .skeleton .sk { border-radius: 12px; background: linear-gradient(100deg, rgba(255,255,255,.04) 30%, rgba(143,188,255,.09) 50%, rgba(255,255,255,.04) 70%);
   background-size: 300% 100%; animation: sk-shine 1.3s linear infinite; }
@@ -761,7 +765,8 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .skeleton .sk-card { height: 150px; }
 @keyframes sk-shine { from { background-position: 100% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .page-enter, .skeleton .sk { animation: none; }
+  .page-enter, .page-view, .skeleton .sk, html[data-nav="entering"] main.page > * { animation: none; }
+  html[data-nav="leaving"] main.page > * { transform: none; }
   .nav-progress.is-loading { transition: opacity .1s; }
 }
 .char-card .cc-ilvl { display: flex; align-items: baseline; gap: 8px; margin: 2px 0 4px; }

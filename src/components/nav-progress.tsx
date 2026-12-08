@@ -20,13 +20,16 @@ export function NavProgress() {
     if (!loading.current) return;
     loading.current = false;
     setState("done");
+    // 新页面内容到齐：淡入
+    document.documentElement.dataset.nav = "entering";
+    setTimeout(() => { if (document.documentElement.dataset.nav === "entering") delete document.documentElement.dataset.nav; }, 420);
     setTimeout(() => setState((s) => (s === "done" ? "idle" : s)), 380);
   };
   // 新页面到了、并且没有进行中的请求，再等一小会儿（新页面挂载后才发请求）仍然空闲，就算加载完
   const trySettle = () => {
     if (settleTimer.current) clearTimeout(settleTimer.current);
     if (!loading.current || !arrived.current || net.count() > 0) return;
-    settleTimer.current = setTimeout(() => { if (net.count() === 0) finish(); }, 140);
+    settleTimer.current = setTimeout(() => { if (net.count() === 0) finish(); }, 200);
   };
 
   useEffect(() => {
@@ -47,6 +50,8 @@ export function NavProgress() {
       loading.current = true;
       arrived.current = false;
       setState("loading");
+      // 旧页面立刻变暗下沉，告诉玩家「正在换页」
+      document.documentElement.dataset.nav = "leaving";
     };
     document.addEventListener("click", onClick, true);
     const off = net.subscribe(trySettle);
