@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { api, lookup, useDictionary } from "@/lib/client";
 import { ROLE_LABEL, eventPhase } from "@/lib/constants";
 import { AttendanceTag, ClassName, Empty, ErrorBox, LocalTime, PhaseTag, StatusTag } from "@/components/ui";
@@ -11,7 +12,8 @@ export default function MyEventsPage() {
   const session = useSession();
   const dict = useDictionary();
   const L = lookup(dict);
-  const [tab, setTab] = useState<"joined" | "led">("joined");
+  const params = useSearchParams();
+  const [tab, setTab] = useState<"joined" | "led">(params?.get("tab") === "led" ? "led" : "joined");
   const [signups, setSignups] = useState<any[] | null>(null);
   const [led, setLed] = useState<any[] | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -41,6 +41,14 @@ export function Lobby() {
   const dict = useDictionary();
   const tz = useTimeZone();
   const session = useSession();
+  // 我组织的、还没结束的团：团长工具的入口不受大区筛选影响
+  const [led, setLed] = useState<{ id: string }[] | null>(null);
+  useEffect(() => {
+    if (!session) { setLed(null); return; }
+    api("/api/me/events")
+      .then((rows: any[]) => setLed(rows.filter((e) => e.status !== "cancelled" && e.status !== "completed" && new Date(e.start_at).getTime() > Date.now() - 6 * 3600_000)))
+      .catch(() => setLed(null));
+  }, [session]);
   const regionId = useRegionId();
   const L = lookup(dict);
   const region = dict?.regions.find((g) => g.id === regionId);
@@ -148,7 +156,16 @@ export function Lobby() {
             {tzName && <>时间按你的时区 {tzName} 显示。</>}
           </p>
         </div>
-        {session && <Link className="btn btn-primary" href="/leader/raids/new">建团</Link>}
+        {session && (
+          <div className="row" style={{ gap: 8, flex: "none" }}>
+            {led && led.length > 0 && (
+              <Link className="btn" href={led.length === 1 ? `/leader/raids/${led[0].id}` : "/my/events?tab=led"}>
+                团长工具 <span className="num">{led.length}</span>
+              </Link>
+            )}
+            <Link className="btn btn-primary" href="/leader/raids/new">建团</Link>
+          </div>
+        )}
       </header>
 
       <div className="stack" style={{ marginBottom: 18, gap: 10 }}>
