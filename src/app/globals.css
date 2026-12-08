@@ -797,3 +797,10 @@ html[data-vt="raid"]::view-transition-new(root) { animation: vt-rise-in .42s cub
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
 @keyframes vt-rise-in { from { opacity: 0; transform: translateY(18px); } }
+
+/* 暴雪账号认证 */
+.bnet-ok { display: inline-flex; vertical-align: -1px; margin-left: 4px; }
+.bnet-box { margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(77,148,255,.35); border-radius: 10px; background: rgba(77,148,255,.06); display: grid; gap: 8px; }
+.bnet-box .spread { gap: 10px; flex-wrap: wrap; }
+.bnet-chars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.bnet-chars li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.06); }

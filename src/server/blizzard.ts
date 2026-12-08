@@ -429,3 +429,71 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
   if (armoryCache.size > 3000) armoryCache.delete(armoryCache.keys().next().value!);
   return data;
 }
+
+// ───────────── 战网账号授权（玩家本人登录战网，证明角色归属） ─────────────
+
+export type AccountCharacter = { character_id: number; slug: string; name: string; level: number | null; class_id: string | null; race_id: string | null; faction: "alliance" | "horde" | null };
+
+/** 战网账号角色列表里的一项 → 本站格式；slug 取自角色链接最后一段（「名字-姓氏」小写） */
+export function parseAccountCharacter(c: any): AccountCharacter | null {
+  const id = Number(c?.id);
+  const href = String(c?.character?.href ?? c?.key?.href ?? "");
+  const last = href.split("?")[0].split("/").filter(Boolean).pop() ?? "";
+  let slug = "";
+  try { slug = decodeURIComponent(last).toLowerCase(); } catch { slug = last.toLowerCase(); }
+  const name = typeof c?.name === "string" ? c.name : pickName(c?.name, "en");
+  if (!Number.isFinite(id) || !name) return null;
+  if (!slug || slug === "character") slug = characterSlug(name, typeof c?.surname === "string" ? c.surname : null);
+  const faction = c?.faction?.type === "HORDE" ? "horde" : c?.faction?.type === "ALLIANCE" ? "alliance" : null;
+  return {
+    character_id: id, slug, name,
+    level: Number.isFinite(c?.level) ? c.level : null,
+    class_id: mapClass(c?.playable_class), race_id: mapRace(c?.playable_race, faction), faction,
+  };
+}
+
+/** 战网授权页地址（只要角色资料权限） */
+export function bnetAuthorizeUrl(state: string, redirectUri: string) {
+  const q = new URLSearchParams({ client_id: process.env.BLIZZARD_CLIENT_ID ?? "", scope: "openid wow.profile", state, redirect_uri: redirectUri, response_type: "code" });
+  return `https://oauth.battle.net/authorize?${q}`;
+}
+
+/** 用授权码换玩家的访问令牌，读出战网账号编号、BattleTag 和这个大区「无限」里的角色；令牌用完即丢，不保存 */
+export async function bnetAccountFromCode(regionId: string, code: string, redirectUri: string) {
+  if (!blizzardConfigured() || !(BLIZZARD_REGIONS as readonly string[]).includes(regionId)) {
+    throw new AppError("VALIDATION", tt("这个大区暂时不能用暴雪账号认证。"));
+  }
+  const region = regionId as BRegion;
+  const id = process.env.BLIZZARD_CLIENT_ID!, secret = process.env.BLIZZARD_CLIENT_SECRET!;
+  const tr = await fetch("https://oauth.battle.net/token", {
+    method: "POST",
+    headers: { authorization: "Basic " + Buffer.from(`${id}:${secret}`).toString("base64"), "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "authorization_code", code, redirect_uri: redirectUri }).toString(),
+    signal: AbortSignal.timeout(TIMEOUT),
+  });
+  if (!tr.ok) {
+    console.error(`[bnet] code exchange failed: ${tr.status} ${(await tr.text()).slice(0, 200)}`);
+    throw new AppError("UPSTREAM", tt("暴雪授权没有成功，请再试一次。"));
+  }
+  const userToken = ((await tr.json()) as any).access_token as string;
+  const auth = { authorization: `Bearer ${userToken}` };
+  const ui = await fetch("https://oauth.battle.net/userinfo", { headers: auth, signal: AbortSignal.timeout(TIMEOUT) });
+  if (!ui.ok) throw new AppError("UPSTREAM", tt("暴雪授权没有成功，请再试一次。"));
+  const info = (await ui.json()) as any;
+  const bnetId = Number(info?.id ?? info?.sub);
+  const battletag = String(info?.battletag ?? info?.battle_tag ?? "");
+  if (!Number.isFinite(bnetId)) throw new AppError("UPSTREAM", tt("暴雪授权没有成功，请再试一次。"));
+
+  const r = await fetch(`https://${region}.api.blizzard.com/profile/user/wow?namespace=profile-${NS}-${region}&locale=en_US`, { headers: auth, signal: AbortSignal.timeout(TIMEOUT) });
+  let characters: AccountCharacter[] = [];
+  if (r.ok) {
+    const j = (await r.json()) as any;
+    const raw = (j?.wow_accounts ?? []).flatMap((a: any) => a?.characters ?? []);
+    if (raw.length) console.log(`[bnet] account characters: ${raw.length}; sample keys: ${Object.keys(raw[0]).join(",")}; href: ${String(raw[0]?.character?.href ?? "").split("?")[0]}`);
+    characters = raw.map(parseAccountCharacter).filter(Boolean) as AccountCharacter[];
+  } else if (r.status !== 404) {
+    console.error(`[bnet] /profile/user/wow ${region} status ${r.status}`);
+    throw new AppError("UPSTREAM", tt("暂时读不到你暴雪账号里的角色，请稍后再试。"));
+  }
+  return { bnetId, battletag, characters };
+}

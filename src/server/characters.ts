@@ -5,6 +5,7 @@ import type { Queryable } from "./db";
 import { requireRegion } from "./regions";
 import { tt } from "@/lib/i18n";
 import { fetchArmory, lookupCharacter, type BlizzardCharacter } from "./blizzard";
+import { ownedCharacterKey, verifiedByOther } from "./bnet-account";
 
 const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
 
@@ -15,7 +16,8 @@ const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
 export const characterInput = z.object({
   name: z.string().trim().min(2, "角色名至少 2 个字").max(24, "角色名最多 24 个字"),
   surname: z.string().trim().max(24, "姓氏最多 24 个字").nullish().transform((v) => (v ? v : null)),
-  /** true：保存前由服务器向暴雪核对，并用暴雪的资料覆盖等级、种族、职业（和能认出的规则类型） */
+  /** true：保存前由服务器向暴雪核对，并用暴雪的资料覆盖等级、种族、职业（和能认出的规则类型）。
+   *  只能同步自己战网账号里的角色（先用战网登录授权），同步后标记为「暴雪认证」 */
   sync: z.boolean().optional(),
   realm_id: z.string().min(1, "请选择区服"),
   race_id: z.string().min(1, "请选择种族"),
@@ -57,13 +59,15 @@ async function validateRefs(db: Queryable, regionId: string, c: CharacterInput):
 }
 
 const COLS = `c.id, c.name, c.surname, c.realm_id, r.region_id, c.race_id, c.faction, c.class_id, c.level, c.spec_id,
-  c.off_spec_id, c.roles, c.bnet_synced_at, c.bnet_item_level, c.archived_at, c.created_at`;
+  c.off_spec_id, c.roles, c.bnet_synced_at, c.bnet_item_level, c.bnet_verified_at, c.archived_at, c.created_at`;
 
 /**
  * 用暴雪的资料覆盖玩家填写的字段。规则类型认得出就换成同大区对应的区服；
  * 职业变了就清掉专精和职责（它们属于原职业）。
  */
-async function applyBlizzard(regionId: string, c: CharacterInput): Promise<{ c: CharacterInput; b: BlizzardCharacter }> {
+async function applyBlizzard(db: Queryable, userId: string, regionId: string, c: CharacterInput): Promise<{ c: CharacterInput; b: BlizzardCharacter; key: string }> {
+  const key = await ownedCharacterKey(db, userId, regionId, c.name, c.surname);
+  if (!key) throw new AppError("VALIDATION", tt(NOT_OWNED));
   const b = await lookupCharacter(regionId, c.name, c.surname);
   if (!b) throw new AppError("VALIDATION", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
   // 角色资料里没有装等：按身上装备算平均装等（查不到不影响保存）
@@ -80,7 +84,7 @@ async function applyBlizzard(regionId: string, c: CharacterInput): Promise<{ c: 
   if (b.ruleset_id) out.realm_id = `${regionId}-${b.ruleset_id}`;
   if (b.name) out.name = b.name;
   if (b.surname) out.surname = b.surname;
-  return { c: out, b };
+  return { c: out, b, key };
 }
 
 /** 角色列表；传入大区时只返回该大区下的角色 */
@@ -101,20 +105,35 @@ async function selectOne(db: Queryable, id: string) {
 }
 
 const DUP = "该区服下已有同名角色（不区分大小写）";
+const NOT_OWNED = "只能同步你自己暴雪账号里的角色。请先在「我的角色」里连接暴雪账号。";
+const TAKEN = "这个角色已经由它的主人用暴雪账号认证过，不能再登记。如果这是你的角色，请连接你的暴雪账号。";
+
+/** 保存前：同步就核对归属；手填的名字不能是别人已认证的角色 */
+async function prepare(db: Queryable, userId: string, region: string, raw: unknown) {
+  let c = characterInput.parse(raw);
+  let b: BlizzardCharacter | null = null, key: string | null = null;
+  if (c.sync) ({ c, b, key } = await applyBlizzard(db, userId, region, c));
+  else if (await verifiedByOther(db, userId, region, c.name, c.surname)) throw new AppError("VALIDATION", tt(TAKEN));
+  return { c, b, key };
+}
+
+/** 认证了这个角色：别人对同一个暴雪角色的旧认证作废（归属以最近一次战网授权为准） */
+async function claim(db: Queryable, userId: string, key: string | null) {
+  if (key) await db.query("update characters set bnet_verified_at = null, bnet_character_key = null where bnet_character_key = $1 and user_id <> $2", [key, userId]);
+}
 
 /** 新增角色：每次都是新记录，不会覆盖已有角色 */
 export async function createCharacter(db: Pool, userId: string, regionId: string | null, raw: unknown) {
   const region = requireRegion(regionId);
-  let c = characterInput.parse(raw);
-  let b: BlizzardCharacter | null = null;
-  if (c.sync) ({ c, b } = await applyBlizzard(region, c));
+  const { c, b, key } = await prepare(db, userId, region, raw);
   const faction = await validateRefs(db, region, c);
   try {
+    await claim(db, userId, key);
     const { rows } = await db.query(
       `insert into characters (user_id, name, surname, realm_id, race_id, faction, class_id, level, spec_id, off_spec_id, roles,
-                               bnet_synced_at, bnet_item_level)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, case when $12 then now() end, $13) returning id`,
-      [userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null],
+                               bnet_synced_at, bnet_item_level, bnet_verified_at, bnet_character_key)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, case when $12 then now() end, $13, case when $14::text is not null then now() end, $14) returning id`,
+      [userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null, key],
     );
     return selectOne(db, rows[0].id);
   } catch (e) {
@@ -125,11 +144,10 @@ export async function createCharacter(db: Pool, userId: string, regionId: string
 
 export async function updateCharacter(db: Pool, userId: string, regionId: string | null, id: string, raw: unknown) {
   const region = requireRegion(regionId);
-  let c = characterInput.parse(raw);
-  let b: BlizzardCharacter | null = null;
-  if (c.sync) ({ c, b } = await applyBlizzard(region, c));
+  const { c, b, key } = await prepare(db, userId, region, raw);
   const faction = await validateRefs(db, region, c);
   try {
+    await claim(db, userId, key);
     // 没有重新同步时：名字、姓氏、区服、种族、职业、等级只要改了一项，就不再算「暴雪同步」
     const { rows } = await db.query(
       `update characters set name=$3, surname=$4, realm_id=$5, race_id=$6, faction=$7, class_id=$8, level=$9, spec_id=$10,
@@ -141,9 +159,14 @@ export async function updateCharacter(db: Pool, userId: string, regionId: string
               bnet_item_level = case when $13 then $14
                                      when name is distinct from $3 or surname is distinct from $4 or realm_id is distinct from $5
                                        or race_id is distinct from $6 or class_id is distinct from $8 or level is distinct from $9
-                                     then null else bnet_item_level end
+                                     then null else bnet_item_level end,
+              -- 认证跟着名字走：重新同步就认证；改了名字或姓氏就不再算认证
+              bnet_verified_at = case when $15::text is not null then coalesce(bnet_verified_at, now())
+                                      when name is distinct from $3 or surname is distinct from $4 then null else bnet_verified_at end,
+              bnet_character_key = case when $15::text is not null then $15
+                                        when name is distinct from $3 or surname is distinct from $4 then null else bnet_character_key end
         where id=$1 and user_id=$2 and archived_at is null returning id`,
-      [id, userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null],
+      [id, userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null, key],
     );
     if (!rows[0]) throw new AppError("NOT_FOUND", tt("角色不存在"));
     return selectOne(db, id);
@@ -167,9 +190,10 @@ export async function resyncCharacter(db: Pool, userId: string, regionId: string
 }
 
 /** 只查不存：添加角色前先看暴雪那边的资料 */
-export async function previewBlizzard(regionId: string | null, raw: unknown) {
+export async function previewBlizzard(db: Queryable, userId: string, regionId: string | null, raw: unknown) {
   const region = requireRegion(regionId);
   const q = z.object({ name: z.string().trim().min(1).max(24), surname: z.string().trim().max(24).nullish() }).parse(raw);
+  if (!(await ownedCharacterKey(db, userId, region, q.name, q.surname ?? null))) throw new AppError("VALIDATION", tt(NOT_OWNED));
   const b = await lookupCharacter(region, q.name, q.surname);
   if (!b) throw new AppError("NOT_FOUND", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
   return { ...b, realm_id: b.ruleset_id ? `${region}-${b.ruleset_id}` : null };
@@ -217,4 +241,26 @@ export async function characterArmory(db: Queryable, viewerId: string, id: strin
     await db.query("update characters set bnet_item_level = $2 where id = $1", [id, Math.round(armory.item_level)]);
   }
   return { ...base, source: "blizzard" as const, ...armory, item_level: armory.item_level ?? base.item_level };
+}
+
+/** 从自己战网账号的角色列表里一键添加（自动认证）；规则类型读不出时先按普通，提醒玩家改区服 */
+export async function importFromBnet(db: Pool, userId: string, regionId: string | null, raw: unknown) {
+  const region = requireRegion(regionId);
+  const { character_id } = z.object({ character_id: z.coerce.string().regex(/^\d+$/) }).parse(raw);
+  const { rows } = await db.query(
+    "select name, slug, level, class_id, race_id from bnet_account_characters where user_id = $1 and region_id = $2 and character_id = $3::bigint",
+    [userId, region, character_id],
+  );
+  const a = rows[0];
+  if (!a) throw new AppError("NOT_FOUND", tt(NOT_OWNED));
+  const surname = a.slug.includes("-") ? a.slug.slice(a.slug.indexOf("-") + 1) : null;
+  const b = await lookupCharacter(region, a.name, surname);
+  if (!b) throw new AppError("VALIDATION", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
+  const race = b.race_id ?? a.race_id, cls = b.class_id ?? a.class_id;
+  if (!race || !cls) throw new AppError("VALIDATION", tt("暂时读不到这个角色的种族或职业，请用「添加角色」手动填写后再同步。"));
+  const character = await createCharacter(db, userId, region, {
+    name: b.name || a.name, surname: b.surname ?? surname, realm_id: `${region}-${b.ruleset_id ?? "normal"}`,
+    race_id: race, class_id: cls, level: b.level ?? a.level ?? 60, roles: [], sync: true,
+  });
+  return { character, ruleset_guessed: !b.ruleset_id };
 }

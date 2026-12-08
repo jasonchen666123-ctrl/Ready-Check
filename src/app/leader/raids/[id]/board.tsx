@@ -90,7 +90,7 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
       aria-label={`${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${lang() === "en" ? " " : ""}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
       <SpecMark s={s} />
       <span className="no num">{order.get(s.id)}</span>
-      <span className="nm"><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} inButton>{s.char_snapshot.name}</CharHover></span>
+      <span className="nm"><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} verified={!!s.bnet_verified_at} inButton>{s.char_snapshot.name}</CharHover></span>
       {s.status === "bench" && <span className="at">{tt("替补")}</span>}
       {s.status === "rejected" && <span className="at">{tt("未录取")}</span>}
       {s.status !== "bench" && s.status !== "rejected" && s.attendance !== "confirmed" && <span className="at">{ATTENDANCE_LABEL[s.attendance as "late"]}</span>}
@@ -190,7 +190,7 @@ export function Composer({ ev, signups, dict, act, busy, onBoard, onPublish }: {
 
   const Chip = ({ s }: { s: any }) => (
     <button className={`gch ${pick === s.id ? "picked" : ""}`} disabled={!!busy} onClick={(e) => { e.stopPropagation(); setPick(pick === s.id ? null : s.id); }}>
-      <SpecMark s={s} /><span className="nm" style={{ color: L.cls[s.char_snapshot.class_id]?.color }}><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} inButton>{s.char_snapshot.name}</CharHover></span>
+      <SpecMark s={s} /><span className="nm" style={{ color: L.cls[s.char_snapshot.class_id]?.color }}><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} verified={!!s.bnet_verified_at} inButton>{s.char_snapshot.name}</CharHover></span>
       <span className={`r-${s.role} gr`} aria-label={ROLE_LABEL[s.role as Role]} />
     </button>
   );

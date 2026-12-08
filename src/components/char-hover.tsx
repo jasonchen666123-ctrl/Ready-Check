@@ -47,11 +47,12 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
  * 鼠标悬停在角色名上 0.35 秒后，弹出这个角色的副本经验和装备（来自暴雪）。
  * 键盘聚焦也会弹出；触屏设备上长按名字。characterId 为空时只显示名字。
  */
-export function CharHover({ characterId, children, synced, inButton = false }: { characterId?: string | null; children: ReactNode; synced?: boolean; /** 在按钮里时不单独接收键盘焦点 */ inButton?: boolean }) {
+export function CharHover({ characterId, children, synced, verified, inButton = false }: { characterId?: string | null; children: ReactNode; synced?: boolean; /** 已通过暴雪账号认证：名字后面打勾 */ verified?: boolean; /** 在按钮里时不单独接收键盘焦点 */ inButton?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [open, setOpen] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  if (!characterId) return <>{children}</>;
+  const mark = verified ? <VerifiedMark /> : null;
+  if (!characterId) return <>{children}{mark}</>;
 
   const show = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), 350); };
   // 触屏上手指点一下也会触发“移开/失去焦点”，会把卡片关掉；触屏只靠点外面、滚动页面来关
@@ -62,7 +63,7 @@ export function CharHover({ characterId, children, synced, inButton = false }: {
       onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
       onTouchStart={show} onTouchEnd={() => { if (timer.current) clearTimeout(timer.current); }}
       onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-      {children}
+      {children}{mark}
       {open && <Card id={characterId} anchor={ref.current} onEnter={() => timer.current && clearTimeout(timer.current)} onLeave={hide} onClose={() => setOpen(false)} />}
     </span>
   );
@@ -236,5 +237,14 @@ function ItemTip({ it }: { it: Item }) {
         ) : <div className="faint">{tt("暂时没有这件装备的详细资料。")}</div>}
       </div>
     </div>
+  );
+}
+
+/** 暴雪认证标记：角色归属已通过战网账号证明 */
+export function VerifiedMark() {
+  return (
+    <span className="bnet-ok" title={tt("已通过暴雪账号认证")} aria-label={tt("已通过暴雪账号认证")} role="img">
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden><path d="M8 1l1.8 1.3 2.2-.1.7 2.1 1.8 1.3-.7 2.1.7 2.1-1.8 1.3-.7 2.1-2.2-.1L8 15l-1.8-1.3-2.2.1-.7-2.1-1.8-1.3.7-2.1-.7-2.1 1.8-1.3.7-2.1 2.2.1z" fill="#4d94ff"/><path d="M5.2 8.2l1.9 1.9 3.8-4" stroke="#fff" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    </span>
   );
 }

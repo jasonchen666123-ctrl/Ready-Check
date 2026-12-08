@@ -423,7 +423,7 @@ export async function listSignupsForLeader(
   const { rows } = await db.query(
     `select s.id, s.user_id, p.display_name, s.char_snapshot, s.spec_id, s.role, s.alt_role, s.attendance, s.late_eta,
             s.experience, s.progress, s.private_note, s.status, s.reject_reason, s.bench_order, s.group_no,
-            s.slot_order, s.created_at, s.reviewed_at, s.character_id, ch.bnet_synced_at, ch.bnet_item_level
+            s.slot_order, s.created_at, s.reviewed_at, s.character_id, ch.bnet_synced_at, ch.bnet_item_level, ch.bnet_verified_at
        from signups s join profiles p on p.id = s.user_id left join characters ch on ch.id = s.character_id
       where ${where.join(" and ")}
       order by case s.status when 'pending' then 0 when 'accepted' then 1 when 'bench' then 2 when 'rejected' then 3 else 4 end,

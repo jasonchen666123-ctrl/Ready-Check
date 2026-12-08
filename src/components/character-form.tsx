@@ -114,8 +114,8 @@ export function CharacterForm({
   return (
     <form className="stack" onSubmit={save}>
       <p className="small muted">{canSync
-        ? tt("填好名字和姓氏，点「从暴雪读取」自动带出种族、职业、等级和装备等级；读不到的话可以手动填写。我们不需要战网账号或密码。")
-        : tt("角色资料由你自行填写，会显示为「自填资料」。我们不需要战网账号或密码。")}</p>
+        ? tt("连接暴雪账号后，填好名字和姓氏点「从暴雪读取」，会自动带出资料并标记为「暴雪认证」（只能读你自己账号里的角色）。也可以手动填写，显示为「未认证」。")
+        : tt("角色资料由你自行填写，会显示为「未认证」。")}</p>
 
       <div className="grid2">
         <label className="field"><span>{tt("名字")}</span>
@@ -135,7 +135,7 @@ export function CharacterForm({
               {tt("已从暴雪读到：{0} 级", found.level ?? "?")}
               {found.item_level ? tt("，装备等级 {0}", found.item_level) : ""}
               {found.ruleset_name ? tt("，{0}", found.ruleset_name) : ""}
-              {tt("。保存时会标记为「暴雪同步」。")}
+              {tt("。保存时会标记为「暴雪认证」。")}
             </span>
           ) : (
             <span className="small faint">{tt("角色要 10 级以上，并且下线过一次后才能读到。")}</span>

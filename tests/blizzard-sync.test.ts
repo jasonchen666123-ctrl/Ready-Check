@@ -8,7 +8,9 @@ vi.mock("@/server/blizzard", async (orig) => {
 });
 
 import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment, parseItemDetail, pickName, averageItemLevel } from "@/server/blizzard";
-import { createCharacter, updateCharacter, previewBlizzard, characterArmory } from "@/server/characters";
+import { createCharacter, updateCharacter, previewBlizzard, characterArmory, importFromBnet } from "@/server/characters";
+import { linkBnetAccount, bnetAccountStatus, unlinkBnetAccount } from "@/server/bnet-account";
+import { parseAccountCharacter } from "@/server/blizzard";
 import { makePool, reset } from "./helpers";
 import type { Pool } from "pg";
 
@@ -20,7 +22,16 @@ beforeEach(async () => {
   await reset(pool);
   await pool.query("insert into profiles (id, display_name, region_id) values ($1,'同步测试','us') on conflict do nothing", [U]);
   fake.data = { name: "Thalia", surname: "Brightwind", level: 42, class_id: "mage", race_id: "gnome", faction: "alliance", ruleset_id: "pvp", ruleset_name: "PvP", item_level: 51 };
+  // U 的战网账号里有 Thalia Brightwind
+  await linkBnetAccount(pool, U, "us", { bnetId: 1001, battletag: "Thalia#1234", characters: [
+    { character_id: 555, slug: "thalia-brightwind", name: "Thalia", level: 42, class_id: "mage", race_id: "gnome", faction: "alliance" },
+    { character_id: 556, slug: "nobody-here", name: "Nobody", level: 12, class_id: "mage", race_id: "gnome", faction: "alliance" },
+  ] });
 });
+const V = "00000000-0000-4000-8000-000000000779";
+async function other() {
+  await pool.query("insert into profiles (id, display_name, region_id) values ($1,'别人','us') on conflict do nothing", [V]);
+}
 
 describe("解析暴雪角色资料", () => {
   it("名字和姓氏拼成查询用的小写串", () => {
@@ -51,6 +62,60 @@ describe("保存角色时核对暴雪资料", () => {
     });
     expect(c).toMatchObject({ name: "Thalia", surname: "Brightwind", level: 42, class_id: "mage", race_id: "gnome", realm_id: "us-pvp", bnet_item_level: 51 });
     expect(c.bnet_synced_at).toBeTruthy();
+    expect(c.bnet_verified_at).toBeTruthy();
+  });
+  it("不在自己战网账号里的角色不能同步，也读不到", async () => {
+    await expect(createCharacter(pool, U, "us", { name: "Someone", surname: "Else", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60, sync: true }))
+      .rejects.toThrow(/只能同步你自己暴雪账号里的角色/);
+    await expect(previewBlizzard(pool, U, "us", { name: "Someone", surname: "Else" })).rejects.toThrow(/只能同步你自己暴雪账号里的角色/);
+    await other();
+    await expect(createCharacter(pool, V, "us", { name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60, sync: true }))
+      .rejects.toThrow(/只能同步你自己暴雪账号里的角色/);
+  });
+  it("别人认证过的角色名，手填也登记不了；先手填的冒充者在主人认证后失去资格", async () => {
+    await other();
+    const fake = await createCharacter(pool, V, "us", { name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
+    expect(fake.bnet_verified_at).toBeNull();
+    await createCharacter(pool, U, "us", { name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 42, sync: true });
+    await expect(createCharacter(pool, V, "us", { name: "thalia", surname: "brightwind", realm_id: "us-normal", race_id: "gnome", class_id: "mage", level: 60 }))
+      .rejects.toThrow(/已经由它的主人用暴雪账号认证过/);
+    await expect(updateCharacter(pool, V, "us", fake.id, { name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 59, roles: [] }))
+      .rejects.toThrow(/已经由它的主人用暴雪账号认证过/);
+  });
+  it("一个战网账号只能绑一个本站账号", async () => {
+    await other();
+    await expect(linkBnetAccount(pool, V, "us", { bnetId: 1001, battletag: "Thalia#1234", characters: [] })).rejects.toThrow(/已经绑定了另一个/);
+  });
+  it("连接战网时已登记的同名角色自动认证；改名字就不再认证；解除绑定全部变回未认证", async () => {
+    const c = await createCharacter(pool, U, "us", { name: "Nobody", surname: "Here", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 12 });
+    expect(c.bnet_verified_at).toBeNull();
+    const r = await linkBnetAccount(pool, U, "us", { bnetId: 1001, battletag: "Thalia#1234", characters: [
+      { character_id: 556, slug: "nobody-here", name: "Nobody", level: 12, class_id: "mage", race_id: "gnome", faction: "alliance" },
+    ] });
+    expect(r).toEqual({ characters: 1, verified: 1 });
+    const st = await bnetAccountStatus(pool, U, "us");
+    expect(st.linked?.battletag).toBe("Thalia#1234");
+    expect(st.characters[0]).toMatchObject({ name: "Nobody", added_id: c.id });
+    const renamed = await updateCharacter(pool, U, "us", c.id, { name: "Nobody", surname: "There", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 12, roles: [] });
+    expect(renamed.bnet_verified_at).toBeNull();
+    const back = await updateCharacter(pool, U, "us", c.id, { name: "Nobody", surname: "Here", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 12, roles: [], sync: true });
+    expect(back.bnet_verified_at).toBeTruthy();
+    await unlinkBnetAccount(pool, U);
+    const { rows } = await pool.query("select bnet_verified_at from characters where id = $1", [c.id]);
+    expect(rows[0].bnet_verified_at).toBeNull();
+    expect((await bnetAccountStatus(pool, U, "us")).linked).toBeNull();
+  });
+  it("从战网角色列表一键添加", async () => {
+    const r = await importFromBnet(pool, U, "us", { character_id: "555" });
+    expect(r.character).toMatchObject({ name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", class_id: "mage" });
+    expect(r.character.bnet_verified_at).toBeTruthy();
+    expect(r.ruleset_guessed).toBe(false);
+    await expect(importFromBnet(pool, U, "us", { character_id: "999" })).rejects.toThrow(/只能同步/);
+  });
+  it("战网角色列表的一项：链接里取「名字-姓氏」", () => {
+    expect(parseAccountCharacter({ id: 77, name: "Thalia", level: 30, character: { href: "https://us.api.blizzard.com/profile/wow/character/thalia-brightwind?namespace=profile-forever-us" },
+      playable_class: { id: 8 }, playable_race: { id: 7 }, faction: { type: "ALLIANCE" } }))
+      .toEqual({ character_id: 77, slug: "thalia-brightwind", name: "Thalia", level: 30, class_id: "mage", race_id: "gnome", faction: "alliance" });
   });
   it("不勾同步就是自填；同步过的角色手动改了等级就不再算同步", async () => {
     const self = await createCharacter(pool, U, "us", { name: "Self", surname: "Made", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
@@ -66,7 +131,7 @@ describe("保存角色时核对暴雪资料", () => {
     fake.data = null;
     await expect(createCharacter(pool, U, "us", { name: "Nobody", surname: "Here", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 5, sync: true }))
       .rejects.toThrow(/没找到这个角色/);
-    await expect(previewBlizzard("us", { name: "Nobody", surname: "Here" })).rejects.toThrow(/没找到这个角色/);
+    await expect(previewBlizzard(pool, U, "us", { name: "Nobody", surname: "Here" })).rejects.toThrow(/没找到这个角色/);
   });
   it("同名不同姓可以并存", async () => {
     await createCharacter(pool, U, "us", { name: "Alex", surname: "Storm", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
