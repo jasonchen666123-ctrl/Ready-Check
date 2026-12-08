@@ -31,6 +31,13 @@ function load(id: string) {
   return p;
 }
 
+// 最近一次是手指还是鼠标（触屏上不按“移开鼠标”关卡片）
+let lastPointer: string = "mouse";
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => { lastPointer = e.pointerType; }, true);
+  document.addEventListener("touchstart", () => { lastPointer = "touch"; }, { capture: true, passive: true });
+}
+
 const QUALITY: Record<string, string> = {
   POOR: "#9d9d9d", COMMON: "#e6e6e6", UNCOMMON: "#1eff00", RARE: "#4da3ff", EPIC: "#b872ff", LEGENDARY: "#ff8000", ARTIFACT: "#e6cc80",
 };
@@ -47,7 +54,8 @@ export function CharHover({ characterId, children, synced, inButton = false }: {
   if (!characterId) return <>{children}</>;
 
   const show = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), 350); };
-  const hide = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 150); };
+  // 触屏上手指点一下也会触发“移开/失去焦点”，会把卡片关掉；触屏只靠点外面、滚动页面来关
+  const hide = () => { if (lastPointer === "touch") return; if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 150); };
 
   return (
     <span ref={ref} className={`char-hover ${synced ? "is-synced" : ""}`} tabIndex={inButton ? undefined : 0}
