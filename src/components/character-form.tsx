@@ -5,6 +5,8 @@ import { FACTION_LABEL, ROLE_LABEL, type Faction, type Role } from "@/lib/consta
 import { ErrorBox } from "./ui";
 import { RealmPicker } from "./region";
 import { useRegionId } from "./session";
+import { nm, tt } from "@/lib/i18n";
+import { alt } from "@/lib/i18n";
 
 export type CharacterValue = {
   id?: string; name: string; realm_id: string; race_id: string; class_id: string; level: number;
@@ -75,39 +77,39 @@ export function CharacterForm({
 
   return (
     <form className="stack" onSubmit={save}>
-      <p className="small muted">角色资料由你自行填写，会显示为「自填资料」。我们不需要战网账号或密码。</p>
+      <p className="small muted">{tt("角色资料由你自行填写，会显示为「自填资料」。我们不需要战网账号或密码。")}</p>
       <div className="grid2">
-        <div className="field"><span>大区</span>
-          <div className="readonly-value">{region ? `${region.name_zh}（${region.name_en}）` : "未选择大区"}</div>
+        <div className="field"><span>{tt("大区")}</span>
+          <div className="readonly-value">{region ? tt("{0}（{1}）", nm(region), alt(region)) : tt("未选择大区")}</div>
         </div>
         <RealmPicker dict={dict} regionId={regionId} value={v.realm_id} locked={lockRealm} onChange={(x) => set("realm_id", x)} />
       </div>
 
-      <div className="field"><span>种族{race && <span className={`tag tag-${race.faction}`} style={{ marginLeft: 8 }}>{FACTION_LABEL[race.faction]}</span>}</span>
+      <div className="field"><span>{tt("种族")}{race && <span className={`tag tag-${race.faction}`} style={{ marginLeft: 8 }}>{FACTION_LABEL[race.faction]}</span>}</span>
         {factionGroups.map((f) => (
           <div key={f} className="row small" style={{ alignItems: "flex-start" }}>
             <span className={`tag tag-${f}`} style={{ minWidth: 40, justifyContent: "center" }}>{FACTION_LABEL[f]}</span>
-            <div className="chips" role="radiogroup" aria-label={`${FACTION_LABEL[f]}种族`} style={{ flex: 1 }}>
+            <div className="chips" role="radiogroup" aria-label={tt("{0}种族", FACTION_LABEL[f])} style={{ flex: 1 }}>
               {races.filter((r) => r.faction === f).map((r) => (
                 <button type="button" key={r.id} role="radio" className="chip" aria-checked={v.race_id === r.id} aria-pressed={v.race_id === r.id}
                   onClick={() => pickRace(r.id)}>
-                  {r.name_zh}
+                  {nm(r)}
                 </button>
               ))}
             </div>
           </div>
         ))}
-        {faction && <span className="small faint">这个团是{FACTION_LABEL[faction]}团，只显示{FACTION_LABEL[faction]}种族。</span>}
+        {faction && <span className="small faint">{tt("这个团是{0}团，只显示{0}种族。", FACTION_LABEL[faction])}</span>}
       </div>
 
-      <div className="field"><span>职业</span>
-        {!v.race_id ? <span className="small faint">先选种族，再选职业。</span> : (
+      <div className="field"><span>{tt("职业")}</span>
+        {!v.race_id ? <span className="small faint">{tt("先选种族，再选职业。")}</span> : (
           <div className="chips">
             {classes.map((c) => (
               <button type="button" key={c.id} className="chip" aria-pressed={v.class_id === c.id}
                 style={v.class_id === c.id ? { background: c.color, borderColor: c.color, color: "#111" } : { color: c.color }}
                 onClick={() => setV((x) => ({ ...x, class_id: c.id, spec_id: null, off_spec_id: null, roles: [] }))}>
-                {c.name_zh}
+                {nm(c)}
               </button>
             ))}
           </div>
@@ -115,30 +117,30 @@ export function CharacterForm({
       </div>
 
       <div className="grid2">
-        <label className="field"><span>角色名</span>
+        <label className="field"><span>{tt("角色名")}</span>
           <input className="input" required maxLength={24} value={v.name} onChange={(e) => set("name", e.target.value)} />
         </label>
-        <label className="field"><span>等级</span>
+        <label className="field"><span>{tt("等级")}</span>
           <input className="input num" type="number" min={1} max={60} required value={v.level} onChange={(e) => set("level", Number(e.target.value))} />
         </label>
       </div>
       {v.class_id && (
         <>
           <div className="grid2">
-            <label className="field"><span>主专精（可选）</span>
+            <label className="field"><span>{tt("主专精（可选）")}</span>
               <select className="input" value={v.spec_id ?? ""} onChange={(e) => set("spec_id", e.target.value || null)}>
-                <option value="">未设置</option>
-                {specs.map((s) => <option key={s.id} value={s.id}>{s.name_zh}（{s.roles.map((r) => ROLE_LABEL[r]).join("/")}）</option>)}
+                <option value="">{tt("未设置")}</option>
+                {specs.map((s) => <option key={s.id} value={s.id}>{tt("{0}（{1}）", nm(s), s.roles.map((r) => ROLE_LABEL[r]).join("/"))}</option>)}
               </select>
             </label>
-            <label className="field"><span>备用专精（可选）</span>
+            <label className="field"><span>{tt("备用专精（可选）")}</span>
               <select className="input" value={v.off_spec_id ?? ""} onChange={(e) => set("off_spec_id", e.target.value || null)}>
-                <option value="">未设置</option>
-                {specs.map((s) => <option key={s.id} value={s.id}>{s.name_zh}</option>)}
+                <option value="">{tt("未设置")}</option>
+                {specs.map((s) => <option key={s.id} value={s.id}>{nm(s)}</option>)}
               </select>
             </label>
           </div>
-          <div className="field"><span>可打职责（可选，不填则按专精推导）</span>
+          <div className="field"><span>{tt("可打职责（可选，不填则按专精推导）")}</span>
             <div className="chips">
               {classRoles.map((r) => (
                 <button type="button" key={r} className="chip" aria-pressed={v.roles.includes(r)}
@@ -153,9 +155,9 @@ export function CharacterForm({
       <ErrorBox error={error} />
       <div className="row">
         <button className="btn btn-primary" disabled={busy || !regionId || !v.realm_id || !v.race_id || !v.class_id}>
-          {v.id ? "保存角色" : "添加角色"}
+          {v.id ? tt("保存角色") : tt("添加角色")}
         </button>
-        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>取消</button>}
+        {onCancel && <button type="button" className="btn btn-ghost" onClick={onCancel}>{tt("取消")}</button>}
       </div>
     </form>
   );

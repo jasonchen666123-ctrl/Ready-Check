@@ -9,6 +9,8 @@ import { RealmTag } from "./realm-select";
 import { PlayerLink, RepLine, type RepSummary, type ReviewTag } from "./reputation";
 import { RaidIcon, Scene, hasArt } from "./art";
 import { useSession } from "./session";
+import { nm, tt } from "@/lib/i18n";
+import { alt } from "@/lib/i18n";
 
 export type EventRow = {
   id: string; title: string; instance_id: string; realm_id: string; faction: "alliance" | "horde";
@@ -34,17 +36,17 @@ export function Gaps({ ev, head = true, state }: { ev: GapEv; head?: boolean; st
   ];
   const known = rows.every(([, , a]) => typeof a === "number");
   return (
-    <div className={`gaps setup ${head ? "" : "plain"}`} aria-label="团队配置">
-      {head && <div className="gh"><span>{known ? "还缺" : "团队配置"}</span>{state}</div>}
+    <div className={`gaps setup ${head ? "" : "plain"}`} aria-label={tt("团队配置")}>
+      {head && <div className="gh"><span>{known ? tt("还缺") : tt("团队配置")}</span>{state}</div>}
       {rows.filter(([, q]) => q > 0).map(([r, q, a]) => {
         if (!known) return (
           <div key={r} className={`gap r-${r}`}><span className="k"><i className="pip" />{ROLE_LABEL[r]}</span><span className="n num"><em>{q}</em></span></div>
         );
         const miss = Math.max(0, q - (a ?? 0));
         return (
-          <div key={r} className={`gap r-${r} ${miss === 0 ? "full" : ""}`} title={`${ROLE_LABEL[r]}：已定 ${a} / 需要 ${q}`}>
+          <div key={r} className={`gap r-${r} ${miss === 0 ? "full" : ""}`} title={tt("{0}：已定 {1} / 需要 {2}", ROLE_LABEL[r], a, q)}>
             <span className="k"><i className="pip" />{ROLE_LABEL[r]}</span>
-            <span className="n num">{miss === 0 ? <b className="ok">已满</b> : <>缺 <em>{miss}</em></>}<small>/{q}</small></span>
+            <span className="n num">{miss === 0 ? <b className="ok">{tt("已满")}</b> : <>{tt("缺")}{" "}<em>{miss}</em></>}<small>/{q}</small></span>
           </div>
         );
       })}
@@ -63,12 +65,12 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
   return (
     <article className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`}>
       <div className="scene-wrap"><Scene instanceId={ev.instance_id} /></div>
-      <Link href={href} className="cover" aria-label={`${inst?.name_zh ?? ev.instance_id} · ${ev.title}`} />
+      <Link href={href} className="cover" aria-label={`${nm(inst) ?? ev.instance_id} · ${ev.title}`} />
       <div className="body">
         <div className="lft">
           <div className="row">
             <RaidIcon instanceId={ev.instance_id} />
-            <div className="rname">{inst?.name_zh ?? ev.instance_id}<small>{[inst?.name_en, `${ev.max_size} 人`].filter(Boolean).join(" · ")}</small></div>
+            <div className="rname">{nm(inst) ?? ev.instance_id}<small>{[alt(inst), tt("{0} 人", ev.max_size)].filter(Boolean).join(" · ")}</small></div>
           </div>
           <div className="time">
             {tz ? formatLocal(ev.start_at, tz, { withDate: false }) : "…"}
@@ -77,27 +79,26 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
           <div className="meta">
             <RealmTag dict={dict} realmId={ev.realm_id} />
             <FactionTag faction={ev.faction} />
-            <span>团风格 <b>{L.style[ev.style_id]?.name_zh}</b></span>
-            <span>分配 <b>{L.loot[ev.loot_id]?.name_zh}</b></span>
+            <span>{tt("团风格")}{" "}<b>{nm(L.style[ev.style_id])}</b></span>
+            <span>{tt("分配")}{" "}<b>{nm(L.loot[ev.loot_id])}</b></span>
           </div>
           <div className="small muted">{ev.title}</div>
-          <div className="small muted orgcmd">
-            创建者 <PlayerLink id={ev.leader_id} name={ev.leader_name} />
-            {ev.commander_id && <> · 实际指挥 <PlayerLink id={ev.commander_id} name={ev.commander_name} /></>}
-            {ev.review_enabled !== undefined && <span className={`revb ${ev.review_enabled ? "on" : ""}`}>{ev.review_enabled ? "开启评价" : "不评价"}</span>}
+          <div className="small muted orgcmd">{tt("创建者")}{" "}<PlayerLink id={ev.leader_id} name={ev.leader_name} />
+            {ev.commander_id && <>{" "}{tt("· 实际指挥")}{" "}<PlayerLink id={ev.commander_id} name={ev.commander_name} /></>}
+            {ev.review_enabled !== undefined && <span className={`revb ${ev.review_enabled ? "on" : ""}`}>{ev.review_enabled ? tt("开启评价") : tt("不评价")}</span>}
           </div>
           {ev.leader_rep !== undefined && <RepLine rep={ev.leader_rep} kind="leader" tags={tags} />}
         </div>
         <div className="rgt">
           <Gaps ev={ev} state={<PhaseTag ev={ev} />} />
           {session && session.id === ev.leader_id ? (
-            <Link className="btn btn-sm" href={`/leader/raids/${ev.id}`}>管理</Link>
+            <Link className="btn btn-sm" href={`/leader/raids/${ev.id}`}>{tt("管理")}</Link>
           ) : ev.my_status ? (
             <StatusTag status={ev.my_status} />
           ) : showSignup && open ? (
-            <Link className="btn btn-primary btn-sm" href={`${href}?signup=1`}>报名</Link>
+            <Link className="btn btn-primary btn-sm" href={`${href}?signup=1`}>{tt("报名")}</Link>
           ) : (
-            <Link className="btn btn-sm" href={href}>查看详情</Link>
+            <Link className="btn btn-sm" href={href}>{tt("查看详情")}</Link>
           )}
         </div>
       </div>

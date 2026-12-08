@@ -6,6 +6,7 @@ import { audit, emit, managersOf, syncReminders } from "./notifications";
 import { reputationSummaries, syncMemberAfterSignupChange } from "./reputation";
 import { lockEventAsLeader, isUuid } from "./guards";
 import { ROLE_LABEL, eventPhase, type Role } from "@/lib/constants";
+import { tt } from "@/lib/i18n";
 
 export const signupInput = z
   .object({
@@ -29,19 +30,19 @@ type SignupInput = z.infer<typeof signupInput>;
 async function checkEligibility(c: Queryable, userId: string, ev: Record<string, any>, input: SignupInput) {
   const { rows: chRows } = await c.query("select * from characters where id = $1", [input.character_id]);
   const ch = chRows[0];
-  if (!ch || ch.user_id !== userId) throw new AppError("FORBIDDEN", "只能使用自己的角色报名");
-  if (ch.archived_at) throw new AppError("VALIDATION", "该角色已归档");
-  if (ch.realm_id !== ev.realm_id) throw new AppError("CHARACTER_MISMATCH", "角色区服与活动不一致");
-  if (ch.faction !== ev.faction) throw new AppError("CHARACTER_MISMATCH", "角色阵营与活动不一致");
-  if (ch.level < ev.min_level) throw new AppError("CHARACTER_MISMATCH", `角色等级需达到 ${ev.min_level} 级`);
+  if (!ch || ch.user_id !== userId) throw new AppError("FORBIDDEN", tt("只能使用自己的角色报名"));
+  if (ch.archived_at) throw new AppError("VALIDATION", tt("该角色已归档"));
+  if (ch.realm_id !== ev.realm_id) throw new AppError("CHARACTER_MISMATCH", tt("角色区服与活动不一致"));
+  if (ch.faction !== ev.faction) throw new AppError("CHARACTER_MISMATCH", tt("角色阵营与活动不一致"));
+  if (ch.level < ev.min_level) throw new AppError("CHARACTER_MISMATCH", tt("角色等级需达到 {0} 级", ev.min_level));
 
   const { rows: spRows } = await c.query("select * from specs where id = $1", [input.spec_id]);
   const spec = spRows[0];
-  if (!spec || spec.class_id !== ch.class_id) throw new AppError("VALIDATION", "专精与角色职业不匹配");
-  if (!spec.roles.includes(input.role)) throw new AppError("VALIDATION", "该专精不能承担所选职责");
+  if (!spec || spec.class_id !== ch.class_id) throw new AppError("VALIDATION", tt("专精与角色职业不匹配"));
+  if (!spec.roles.includes(input.role)) throw new AppError("VALIDATION", tt("该专精不能承担所选职责"));
   if (input.alt_role && input.alt_role !== input.role) {
     const { rows } = await c.query("select 1 from specs where class_id=$1 and $2 = any(roles)", [ch.class_id, input.alt_role]);
-    if (!rows[0]) throw new AppError("VALIDATION", "该职业不能承担所选备用职责");
+    if (!rows[0]) throw new AppError("VALIDATION", tt("该职业不能承担所选备用职责"));
   }
   return {
     ch,
@@ -58,14 +59,14 @@ async function checkEligibility(c: Queryable, userId: string, ev: Record<string,
 }
 
 function assertOpen(ev: Record<string, any> | undefined) {
-  if (!ev || ev.status === "draft" || ev.hidden_at) throw new AppError("NOT_FOUND", "活动不存在");
-  if (ev.status !== "published") throw new AppError("EVENT_CLOSED", "活动已取消或已结束");
+  if (!ev || ev.status === "draft" || ev.hidden_at) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (ev.status !== "published") throw new AppError("EVENT_CLOSED", tt("活动已取消或已结束"));
   // 截止时间以服务端时间为准
-  if (Date.now() >= new Date(ev.signup_deadline).getTime()) throw new AppError("DEADLINE_PASSED", "报名已截止");
+  if (Date.now() >= new Date(ev.signup_deadline).getTime()) throw new AppError("DEADLINE_PASSED", tt("报名已截止"));
 }
 
 export async function submitSignup(pool: Pool, userId: string, eventId: string, raw: unknown) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const input = signupInput.parse(raw);
   return withTx(pool, async (c) => {
     // FOR SHARE：与团长改期/取消（FOR UPDATE）互斥，校验看到的是最新活动
@@ -95,7 +96,7 @@ export async function submitSignup(pool: Pool, userId: string, eventId: string, 
       return rows[0];
     } catch (e) {
       if (isUniqueViolation(e, "signups_one_active_per_user"))
-        throw new AppError("DUPLICATE_SIGNUP", "你已报名本场活动（每个账号每场只能有一条有效报名）");
+        throw new AppError("DUPLICATE_SIGNUP", tt("你已报名本场活动（每个账号每场只能有一条有效报名）"));
       throw e;
     }
   });
@@ -103,18 +104,18 @@ export async function submitSignup(pool: Pool, userId: string, eventId: string, 
 
 /** 截止前修改「待审核」的报名。已录取/替补需撤回后重新报名。 */
 export async function updateSignup(pool: Pool, userId: string, signupId: string, raw: unknown) {
-  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", "报名不存在");
+  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", tt("报名不存在"));
   const input = signupInput.parse(raw);
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from signups where id=$1", [signupId]);
     const s = rows[0];
-    if (!s || s.user_id !== userId) throw new AppError("NOT_FOUND", "报名不存在");
+    if (!s || s.user_id !== userId) throw new AppError("NOT_FOUND", tt("报名不存在"));
     const { rows: evRows } = await c.query("select * from events where id = $1 for share", [s.event_id]);
     assertOpen(evRows[0]);
     await c.query("select 1 from signups where id=$1 for update", [signupId]);
     const { rows: again } = await c.query("select status from signups where id=$1", [signupId]);
     if (again[0].status !== "pending")
-      throw new AppError("INVALID_STATE", "只有待审核的报名可以修改；已录取或替补请撤回后重新报名");
+      throw new AppError("INVALID_STATE", tt("只有待审核的报名可以修改；已录取或替补请撤回后重新报名"));
     const { ch, snapshot } = await checkEligibility(c, userId, evRows[0], input);
     const { rows: out } = await c.query(
       `update signups set character_id=$2, char_snapshot=$3, spec_id=$4, role=$5, alt_role=$6, attendance=$7,
@@ -132,7 +133,7 @@ export async function updateSignup(pool: Pool, userId: string, signupId: string,
 }
 
 export async function withdrawSignup(pool: Pool, userId: string, signupId: string) {
-  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", "报名不存在");
+  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", tt("报名不存在"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query(
       `select s.*, e.leader_id, e.commander_id, e.assistant_id, e.max_size, e.title, e.status as event_status,
@@ -141,11 +142,11 @@ export async function withdrawSignup(pool: Pool, userId: string, signupId: strin
       [signupId],
     );
     const s = rows[0];
-    if (!s || s.user_id !== userId) throw new AppError("NOT_FOUND", "报名不存在");
+    if (!s || s.user_id !== userId) throw new AppError("NOT_FOUND", tt("报名不存在"));
     if (s.status === "withdrawn") return { id: signupId, status: "withdrawn" }; // 幂等
     const phase = eventPhase({ status: s.event_status, signup_deadline: s.signup_deadline, start_at: s.start_at, started_at: s.started_at });
-    if (phase === "cancelled" || phase === "completed") throw new AppError("INVALID_STATE", "活动已取消或已结束");
-    if (!["pending", "accepted", "bench"].includes(s.status)) throw new AppError("INVALID_STATE", "当前状态不能撤回");
+    if (phase === "cancelled" || phase === "completed") throw new AppError("INVALID_STATE", tt("活动已取消或已结束"));
+    if (!["pending", "accepted", "bench"].includes(s.status)) throw new AppError("INVALID_STATE", tt("当前状态不能撤回"));
     await c.query(
       "update signups set status='withdrawn', group_no=null, bench_order=null, updated_at=now() where id=$1",
       [signupId],
@@ -189,15 +190,15 @@ async function emitVacancy(c: Queryable, eventId: string, maxSize: number, mgr: 
 
 function assertCapacity(ev: Record<string, any>, acc: Record<Role | "total", number>, role: Role) {
   const quota = { tank: ev.quota_tank, healer: ev.quota_healer, dps: ev.quota_dps }[role];
-  if (acc.total >= ev.max_size) throw new AppError("CAPACITY_FULL", `正式名额已满（${ev.max_size} 人），可放入替补`);
-  if (acc[role] >= quota) throw new AppError("ROLE_FULL", `${ROLE_LABEL[role]}名额已满（${quota}），可放入替补`);
+  if (acc.total >= ev.max_size) throw new AppError("CAPACITY_FULL", tt("正式名额已满（{0} 人），可放入替补", ev.max_size));
+  if (acc[role] >= quota) throw new AppError("ROLE_FULL", tt("{0}名额已满（{1}），可放入替补", ROLE_LABEL[role], quota));
 }
 
 /** 先对活动行加 FOR UPDATE 锁：同一活动的所有名额变更串行执行 */
 async function lockSignupForLeader(c: PoolClient, leaderId: string, signupId: string) {
-  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", "报名不存在");
+  if (!isUuid(signupId)) throw new AppError("NOT_FOUND", tt("报名不存在"));
   const { rows: pre } = await c.query("select event_id from signups where id = $1", [signupId]);
-  if (!pre[0]) throw new AppError("NOT_FOUND", "报名不存在");
+  if (!pre[0]) throw new AppError("NOT_FOUND", tt("报名不存在"));
   const ev = await lockEventAsLeader(c, pre[0].event_id, leaderId);
   const { rows } = await c.query("select * from signups where id = $1 for update", [signupId]);
   return { ev, s: rows[0] };
@@ -218,13 +219,13 @@ export async function reviewSignup(
   action: Action,
   opts: { reason?: string } = {},
 ) {
-  if (!["accept", "bench", "reject"].includes(action)) throw new AppError("VALIDATION", "未知操作");
+  if (!["accept", "bench", "reject"].includes(action)) throw new AppError("VALIDATION", tt("未知操作"));
   return withTx(pool, async (c) => {
     const { ev, s } = await lockSignupForLeader(c, leaderId, signupId);
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "活动已取消或已结束");
-    if (s.status === "withdrawn") throw new AppError("INVALID_STATE", "玩家已撤回报名");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("活动已取消或已结束"));
+    if (s.status === "withdrawn") throw new AppError("INVALID_STATE", tt("玩家已撤回报名"));
     if (ev.started_at && action !== "accept" && (s.user_id === ev.commander_id))
-      throw new AppError("VALIDATION", "实际指挥不能被移出本场活动");
+      throw new AppError("VALIDATION", tt("实际指挥不能被移出本场活动"));
 
     const target = action === "accept" ? "accepted" : action === "bench" ? "bench" : "rejected";
     if (s.status === target) return { id: signupId, status: target, changed: false };
@@ -301,17 +302,17 @@ async function compactBench(c: Queryable, eventId: string) {
 
 /** 团长改派职责：必须是该专精可承担的职责；若已录取须满足新职责配额 */
 export async function assignRole(pool: Pool, leaderId: string, signupId: string, role: Role) {
-  if (!["tank", "healer", "dps"].includes(role)) throw new AppError("VALIDATION", "职责无效");
+  if (!["tank", "healer", "dps"].includes(role)) throw new AppError("VALIDATION", tt("职责无效"));
   return withTx(pool, async (c) => {
     const { ev, s } = await lockSignupForLeader(c, leaderId, signupId);
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "活动已取消或已结束");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("活动已取消或已结束"));
     if (s.role === role) return { id: signupId, role, changed: false };
     const { rows } = await c.query("select roles from specs where id=$1", [s.spec_id]);
-    if (!rows[0]?.roles.includes(role)) throw new AppError("VALIDATION", "该专精不能承担此职责");
+    if (!rows[0]?.roles.includes(role)) throw new AppError("VALIDATION", tt("该专精不能承担此职责"));
     if (s.status === "accepted") {
       const acc = await acceptedCounts(c, ev.id, signupId);
       const quota = { tank: ev.quota_tank, healer: ev.quota_healer, dps: ev.quota_dps }[role];
-      if (acc[role] >= quota) throw new AppError("ROLE_FULL", `${ROLE_LABEL[role]}名额已满（${quota}）`);
+      if (acc[role] >= quota) throw new AppError("ROLE_FULL", tt("{0}名额已满（{1}）", ROLE_LABEL[role], quota));
     }
     await c.query("update signups set role=$2, updated_at=now() where id=$1", [signupId, role]);
     await audit(c, leaderId, ev.id, "signup.assign_role", { from: s.role, to: role }, signupId);
@@ -326,7 +327,7 @@ export async function reorderBench(pool: Pool, leaderId: string, eventId: string
     const { rows } = await c.query("select id from signups where event_id=$1 and status='bench'", [eventId]);
     const current = new Set(rows.map((r) => r.id));
     if (orderedIds.length !== current.size || new Set(orderedIds).size !== current.size || !orderedIds.every((id) => current.has(id)))
-      throw new AppError("VALIDATION", "替补列表已变化，请刷新后重试");
+      throw new AppError("VALIDATION", tt("替补列表已变化，请刷新后重试"));
     for (let i = 0; i < orderedIds.length; i++)
       await c.query("update signups set bench_order=$2 where id=$1", [orderedIds[i], i + 1]);
     await audit(c, leaderId, eventId, "bench.reorder", { count: orderedIds.length });
@@ -336,10 +337,10 @@ export async function reorderBench(pool: Pool, leaderId: string, eventId: string
 
 /** 补位：按替补顺位，录取第一位所在职责仍有空缺的替补（可指定职责） */
 export async function promoteNextFromBench(pool: Pool, leaderId: string, eventId: string, role?: Role) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows: ev } = await pool.query("select leader_id from events where id=$1", [eventId]);
-  if (!ev[0]) throw new AppError("NOT_FOUND", "活动不存在");
-  if (ev[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", "只有该活动的团长可以补位");
+  if (!ev[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (ev[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", tt("只有该活动的团长可以补位"));
   const { rows } = await pool.query(
     `select id from signups where event_id=$1 and status='bench' and ($2::text is null or role=$2) order by bench_order`,
     [eventId, role ?? null],
@@ -352,23 +353,23 @@ export async function promoteNextFromBench(pool: Pool, leaderId: string, eventId
       throw e;
     }
   }
-  throw new AppError("INVALID_STATE", "没有可补位的替补（或对应职责已满）");
+  throw new AppError("INVALID_STATE", tt("没有可补位的替补（或对应职责已满）"));
 }
 
 /** 分队：groupNo 为 null 表示未分组 */
 export async function setGroup(pool: Pool, leaderId: string, signupId: string, groupNo: number | null) {
   return withTx(pool, async (c) => {
     const { ev, s } = await lockSignupForLeader(c, leaderId, signupId);
-    if (s.status !== "accepted") throw new AppError("INVALID_STATE", "只有正式成员可以分队");
+    if (s.status !== "accepted") throw new AppError("INVALID_STATE", tt("只有正式成员可以分队"));
     if (groupNo !== null) {
       const maxGroups = Math.ceil(ev.max_size / ev.group_size);
       if (!Number.isInteger(groupNo) || groupNo < 1 || groupNo > maxGroups)
-        throw new AppError("VALIDATION", `小队编号应为 1–${maxGroups}`);
+        throw new AppError("VALIDATION", tt("小队编号应为 1–{0}", maxGroups));
       const { rows: n } = await c.query(
         "select count(*)::int n from signups where event_id=$1 and status='accepted' and group_no=$2 and id<>$3",
         [ev.id, groupNo, signupId],
       );
-      if (n[0].n >= ev.group_size) throw new AppError("CAPACITY_FULL", `第 ${groupNo} 队已满（${ev.group_size} 人）`);
+      if (n[0].n >= ev.group_size) throw new AppError("CAPACITY_FULL", tt("第 {0} 队已满（{1} 人）", groupNo, ev.group_size));
     }
     await c.query("update signups set group_no=$2, updated_at=now() where id=$1", [signupId, groupNo]);
     await audit(c, leaderId, ev.id, "signup.group", { from: s.group_no, to: groupNo }, signupId);
@@ -380,7 +381,7 @@ export async function setGroup(pool: Pool, leaderId: string, signupId: string, g
 export async function moveMember(pool: Pool, leaderId: string, signupId: string, dir: "up" | "down") {
   return withTx(pool, async (c) => {
     const { ev, s } = await lockSignupForLeader(c, leaderId, signupId);
-    if (s.status !== "accepted") throw new AppError("INVALID_STATE", "只有正式成员可以调整顺序");
+    if (s.status !== "accepted") throw new AppError("INVALID_STATE", tt("只有正式成员可以调整顺序"));
     const { rows } = await c.query(
       `select id from signups where event_id=$1 and status='accepted' and role=$2 and group_no is not distinct from $3
         order by slot_order, reviewed_at, created_at`,
@@ -403,10 +404,10 @@ export async function listSignupsForLeader(
   eventId: string,
   f: { class?: string; spec?: string; role?: string; attendance?: string; status?: string } = {},
 ) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows: ev } = await db.query("select leader_id from events where id=$1", [eventId]);
-  if (!ev[0]) throw new AppError("NOT_FOUND", "活动不存在");
-  if (ev[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", "只有该活动的团长可以查看报名");
+  if (!ev[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (ev[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", tt("只有该活动的团长可以查看报名"));
   const where = ["s.event_id = $1"];
   const args: unknown[] = [eventId];
   const add = (col: string, v?: string) => {
@@ -453,14 +454,14 @@ export async function listMySignups(db: Queryable, userId: string) {
  * 等级不够的角色也返回（带 reason），以便提示；其他区服、阵营的角色一律不返回。
  */
 export async function listSignupCharacters(db: Queryable, userId: string, eventId: string) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows: ev } = await db.query(
     `select e.id, e.realm_id, e.faction, e.min_level, r.region_id
        from events e join realms r on r.id = e.realm_id
       where e.id = $1 and e.status <> 'draft' and e.hidden_at is null`,
     [eventId],
   );
-  if (!ev[0]) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!ev[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const e = ev[0];
   const { rows } = await db.query(
     `select c.id, c.name, c.realm_id, c.race_id, c.faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles
@@ -471,6 +472,6 @@ export async function listSignupCharacters(db: Queryable, userId: string, eventI
   );
   return {
     event: { realm_id: e.realm_id, faction: e.faction, region_id: e.region_id, min_level: e.min_level },
-    characters: rows.map((c) => ({ ...c, reason: c.level < e.min_level ? `等级需达到 ${e.min_level} 级` : null })),
+    characters: rows.map((c) => ({ ...c, reason: c.level < e.min_level ? tt("等级需达到 {0} 级", e.min_level) : null })),
   };
 }

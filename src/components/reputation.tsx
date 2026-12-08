@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { nm, tr, tt } from "@/lib/i18n";
 
 export type ReviewTag = { id: string; target: "leader" | "member"; category: string; polarity: "positive" | "improve"; name_zh: string; name_en: string };
 export type RepSummary =
@@ -36,7 +37,7 @@ export function TagChip({ tag, n, id }: { tag?: ReviewTag; id: string; n?: numbe
   const improve = tag?.polarity === "improve";
   return (
     <span className={`rtag ${improve ? "rtag-improve" : ""}`} title={tag?.name_en}>
-      {tag?.name_zh ?? id}{n != null && <b className="num"> ×{n}</b>}
+      {nm(tag) ?? id}{n != null && <b className="num"> ×{n}</b>}
     </span>
   );
 }
@@ -44,14 +45,14 @@ export function TagChip({ tag, n, id }: { tag?: ReviewTag; id: string; n?: numbe
 /** 列表里的一行信用：★4.9 · 128 条 · 代表标签；新玩家 / 评分未公开 */
 export function RepLine({ rep, kind, tags, showTags = true }: { rep: RepSummary | null | undefined; kind: "leader" | "member"; tags: Record<string, ReviewTag>; showTags?: boolean }) {
   if (!rep) return null;
-  if (rep.visibility === "hidden") return <span className="rep-line small muted">{kind === "leader" ? "团长" : "团员"}评分未公开</span>;
+  if (rep.visibility === "hidden") return <span className="rep-line small muted">{kind === "leader" ? tt("团长") : tt("团员")}{tt("评分未公开")}</span>;
   if (rep.is_new || rep.avg == null)
-    return <span className="rep-line small"><span className="rtag rtag-new">{kind === "leader" ? "新团长 · 暂无评价" : "新玩家 · 暂无评价"}</span></span>;
+    return <span className="rep-line small"><span className="rtag rtag-new">{kind === "leader" ? tt("新团长 · 暂无评价") : tt("新玩家 · 暂无评价")}</span></span>;
   return (
     <span className="rep-line small">
       <Stars value={rep.avg} />
       <b className="num">{rep.avg.toFixed(1)}</b>
-      <span className="muted">{rep.count} 条 · {kind === "leader" ? "带团" : "参团"} {rep.raids} 次</span>
+      <span className="muted">{rep.count}{" "}{tt("条 ·")}{" "}{kind === "leader" ? tt("带团") : tt("参团")} {rep.raids}{" "}{tt("次")}</span>
       {showTags && rep.top_tags.map((t) => <TagChip key={t.id} id={t.id} tag={tags[t.id]} n={t.n} />)}
     </span>
   );
@@ -74,10 +75,10 @@ export function Avatar({ name, color }: { name: string; color?: string | null })
 export function Distribution({ dist }: { dist: number[] }) {
   const max = Math.max(1, ...dist);
   return (
-    <div className="dist" aria-label="星级分布">
+    <div className="dist" aria-label={tt("星级分布")}>
       {[5, 4, 3, 2, 1].map((s) => (
         <div key={s} className="dist-row">
-          <span className="small muted">{s} 星</span>
+          <span className="small muted">{s}{" "}{tt("星")}</span>
           <span className="dist-bar"><i style={{ width: `${(dist[s - 1] / max) * 100}%` }} /></span>
           <span className="num small">{dist[s - 1]}</span>
         </div>
@@ -86,24 +87,24 @@ export function Distribution({ dist }: { dist: number[] }) {
   );
 }
 
-export const STAR_TEXT = ["", "体验较差", "有待改善", "符合预期", "表现良好", "非常优秀"];
+export const STAR_TEXT = tr(["", "体验较差", "有待改善", "符合预期", "表现良好", "非常优秀"]);
 
 /** 选择星级：大按钮，手机上一次点中 */
 export function StarPicker({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
   return (
     <div className="star-pick" role="radiogroup" aria-label={label}>
       {[1, 2, 3, 4, 5].map((s) => (
-        <button key={s} type="button" role="radio" aria-checked={value === s} aria-label={`${s} 星 ${STAR_TEXT[s]}`}
+        <button key={s} type="button" role="radio" aria-checked={value === s} aria-label={tt("{0} 星 {1}", s, STAR_TEXT[s])}
           className={s <= value ? "on" : ""} onClick={() => onChange(s)}>★</button>
       ))}
-      <span className="small muted">{value ? STAR_TEXT[value] : "点星星评分"}</span>
+      <span className="small muted">{value ? STAR_TEXT[value] : tt("点星星评分")}</span>
     </div>
   );
 }
 
-export const FLAG_LABEL: Record<string, string> = {
+export const FLAG_LABEL: Record<string, string> = tr({
   short_event: "活动时长过短",
   mutual_five_star_repeat: "同一对玩家反复互评五星",
   frequent_same_group: "短时间反复同组",
   concentrated_negative: "集中差评",
-};
+});

@@ -5,6 +5,8 @@ import { api, lookup, toast, useTimeZone } from "@/lib/client";
 import { ATTENDANCE_LABEL, ROLE_LABEL, type Role } from "@/lib/constants";
 import { formatDate, formatLocal } from "@/lib/time";
 import { RaidIcon, WowIcon, specIconKey } from "@/components/art";
+import { nm, tt } from "@/lib/i18n";
+import { intlLocale } from "@/lib/i18n";
 
 type ActFn = (key: string, fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 type Pos = "tank" | "healer" | "ranged" | "melee";
@@ -20,7 +22,7 @@ function SpecMark({ s }: { s: any }) {
 
 function relTime(iso: string) {
   const ms = Date.parse(iso) - Date.now();
-  const rf = new Intl.RelativeTimeFormat("zh-CN", { numeric: "auto" });
+  const rf = new Intl.RelativeTimeFormat(intlLocale(), { numeric: "auto" });
   return Math.abs(ms) < 864e5 ? rf.format(Math.round(ms / 36e5), "hour") : rf.format(Math.round(ms / 864e5), "day");
 }
 
@@ -31,13 +33,13 @@ export function EventPicker({ currentId }: { currentId: string }) {
   useEffect(() => { api("/api/me/events").then((l) => setList(l.filter((e: any) => e.status === "published" || e.id === currentId))).catch(() => {}); }, [currentId]);
   if (list.length < 2) return null;
   return (
-    <div className="evpick" role="list" aria-label="我组织的活动">
+    <div className="evpick" role="list" aria-label={tt("我组织的活动")}>
       {list.map((e) => (
         <Link key={e.id} role="listitem" href={`/leader/raids/${e.id}`} aria-current={e.id === currentId ? "page" : undefined}>
           <RaidIcon instanceId={e.instance_id} />
           <span className="stack" style={{ gap: 0 }}>
             <b className="small">{e.title}</b>
-            <span className="small muted">{tz ? `${formatDate(e.start_at, tz)} ${formatLocal(e.start_at, tz, { withDate: false })}` : ""}{` · 待定 ${e.candidate_count ?? 0}`}</span>
+            <span className="small muted">{tz ? `${formatDate(e.start_at, tz)} ${formatLocal(e.start_at, tz, { withDate: false })}` : ""}{tt(" · 待定 {0}", e.candidate_count ?? 0)}</span>
           </span>
         </Link>
       ))}
@@ -65,8 +67,8 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
 
   const toggle = (s: any) => {
     if (!editable) return;
-    if (s.status === "accepted") return act(`${s.id}:bench`, () => api(`/api/signups/${s.id}/review`, { body: { action: "bench" } }), `${s.char_snapshot.name} 移到替补`);
-    return act(`${s.id}:accept`, () => api(`/api/signups/${s.id}/review`, { body: { action: "accept" } }), `已选 ${s.char_snapshot.name}`);
+    if (s.status === "accepted") return act(`${s.id}:bench`, () => api(`/api/signups/${s.id}/review`, { body: { action: "bench" } }), tt("{0} 移到替补", s.char_snapshot.name));
+    return act(`${s.id}:accept`, () => api(`/api/signups/${s.id}/review`, { body: { action: "accept" } }), tt("已选 {0}", s.char_snapshot.name));
   };
 
   const RoleBox = ({ k, label, quota }: { k: Pos; label: string; quota?: number }) => {
@@ -83,12 +85,12 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
   const Entry = ({ s }: { s: any }) => (
     <button className={`lbe ${s.status === "accepted" ? "on" : ""} ${s.status === "bench" ? "bn" : ""} ${s.status === "rejected" ? "rj" : ""}`}
       aria-pressed={s.status === "accepted"} disabled={!editable || !!busy} onClick={() => toggle(s)}
-      title={`${s.char_snapshot.name} · ${L.spec[s.spec_id]?.name_zh ?? ""}${L.cls[s.char_snapshot.class_id]?.name_zh ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
+      title={`${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
       <SpecMark s={s} />
       <span className="no num">{order.get(s.id)}</span>
       <span className="nm">{s.char_snapshot.name}</span>
-      {s.status === "bench" && <span className="at">替补</span>}
-      {s.status === "rejected" && <span className="at">未录取</span>}
+      {s.status === "bench" && <span className="at">{tt("替补")}</span>}
+      {s.status === "rejected" && <span className="at">{tt("未录取")}</span>}
       {s.status !== "bench" && s.status !== "rejected" && s.attendance !== "confirmed" && <span className="at">{ATTENDANCE_LABEL[s.attendance as "late"]}</span>}
     </button>
   );
@@ -107,38 +109,38 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
         <div>
           <h2>{ev.title}</h2>
           <div className="lbmeta">
-            <span>团长 <b>{ev.leader_name}</b></span>
-            <span>{live.length} 人报名</span>
+            <span>{tt("团长")}{" "}<b>{ev.leader_name}</b></span>
+            <span>{live.length}{" "}{tt("人报名")}</span>
             <span>{tz ? `${formatDate(ev.start_at, tz)} ${formatLocal(ev.start_at, tz, { withDate: false })}` : ""}</span>
             <span>{relTime(ev.start_at)}</span>
-            <span>{L.realm[ev.realm_id]?.name_zh} · {ev.faction === "alliance" ? "联盟" : "部落"}</span>
+            <span>{nm(L.realm[ev.realm_id])} · {ev.faction === "alliance" ? tt("联盟") : tt("部落")}</span>
           </div>
         </div>
         <div className="row">
-          <button className="btn btn-sm" onClick={onEdit}>编辑团信息</button>
-          <span className="lbpick">已选 <span className="num">{picked.length}/{ev.max_size}</span></span>
+          <button className="btn btn-sm" onClick={onEdit}>{tt("编辑团信息")}</button>
+          <span className="lbpick">{tt("已选")}{" "}<span className="num">{picked.length}/{ev.max_size}</span></span>
         </div>
       </div>
       <div className="lbroles">
-        <RoleBox k="tank" label="坦克" quota={ev.quota_tank} />
-        <RoleBox k="healer" label="治疗" quota={ev.quota_healer} />
-        <RoleBox k="ranged" label="远程" />
-        <RoleBox k="melee" label="近战" />
+        <RoleBox k="tank" label={tt("坦克")} quota={ev.quota_tank} />
+        <RoleBox k="healer" label={tt("治疗")} quota={ev.quota_healer} />
+        <RoleBox k="ranged" label={tt("远程")} />
+        <RoleBox k="melee" label={tt("近战")} />
         <span className="small muted">DPS <b className={dpsPicked > ev.quota_dps ? "over" : ""}>{dpsPicked}/{ev.quota_dps}</b></span>
       </div>
       <p className="small muted" style={{ margin: "0 0 14px" }}>
-        {editable ? "点名字录取，再点一次移到替补。玩家会收到录取或替补通知；名单要到「发布名单」发布后才公开。" : "活动不在招募状态，报名表只能查看。"}
+        {editable ? tt("点名字录取，再点一次移到替补。玩家会收到录取或替补通知；名单要到「发布名单」发布后才公开。") : tt("活动不在招募状态，报名表只能查看。")}
       </p>
-      {live.length === 0 ? <p className="muted">还没有人报名。把活动链接发到 Discord 招人吧。</p> : (
+      {live.length === 0 ? <p className="muted">{tt("还没有人报名。把活动链接发到 Discord 招人吧。")}</p> : (
         <div className="lbcols">
-          <Col title="坦克" color="var(--text)" list={live.filter((s) => s.role === "tank")} icon="role-tank" />
+          <Col title={tt("坦克")} color="var(--text)" list={live.filter((s) => s.role === "tank")} icon="role-tank" />
           {dict?.classes.map((c: any) => (
-            <Col key={c.id} title={c.name_zh} color={c.color} list={live.filter((s) => s.role !== "tank" && s.char_snapshot.class_id === c.id)} icon={`cls-${c.id}`} />
+            <Col key={c.id} title={nm(c)} color={c.color} list={live.filter((s) => s.role !== "tank" && s.char_snapshot.class_id === c.id)} icon={`cls-${c.id}`} />
           ))}
         </div>
       )}
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn btn-primary" onClick={onCompose}>编组 · {picked.length}/{ev.max_size}</button>
+        <button className="btn btn-primary" onClick={onCompose}>{tt("编组 ·")}{" "}{picked.length}/{ev.max_size}</button>
       </div>
     </div>
   );
@@ -180,9 +182,9 @@ export function Composer({ ev, signups, dict, act, busy, onBoard, onPublish }: {
       // 先清空再分配，避免中途某队暂时超员
       for (const s of acc) if (s.group_no) await api(`/api/signups/${s.id}/group`, { body: { group_no: null } });
       for (const s of order) await api(`/api/signups/${s.id}/group`, { body: { group_no: target.get(s.id) } });
-    }, "已自动编组");
+    }, tt("已自动编组"));
   };
-  const clear = () => act("clear", async () => { for (const s of acc) if (s.group_no) await api(`/api/signups/${s.id}/group`, { body: { group_no: null } }); }, "已清空分队");
+  const clear = () => act("clear", async () => { for (const s of acc) if (s.group_no) await api(`/api/signups/${s.id}/group`, { body: { group_no: null } }); }, tt("已清空分队"));
 
   const Chip = ({ s }: { s: any }) => (
     <button className={`gch ${pick === s.id ? "picked" : ""}`} disabled={!!busy} onClick={(e) => { e.stopPropagation(); setPick(pick === s.id ? null : s.id); }}>
@@ -192,20 +194,20 @@ export function Composer({ ev, signups, dict, act, busy, onBoard, onPublish }: {
   );
 
   if (!acc.length) return (
-    <div className="lboard"><p className="muted">先在报名表里选人，再来编组。</p><button className="btn btn-primary" style={{ marginTop: 12 }} onClick={onBoard}>回到报名表</button></div>
+    <div className="lboard"><p className="muted">{tt("先在报名表里选人，再来编组。")}</p><button className="btn btn-primary" style={{ marginTop: 12 }} onClick={onBoard}>{tt("回到报名表")}</button></div>
   );
   return (
     <div className="lboard">
       <div className="lbhead">
-        <div><h2>{ev.title}</h2><p className="small muted" style={{ margin: "4px 0 0" }}>先点成员，再点空位放进小队；点「未分队」把人移回。每队 {ev.group_size} 人。</p></div>
+        <div><h2>{ev.title}</h2><p className="small muted" style={{ margin: "4px 0 0" }}>{tt("先点成员，再点空位放进小队；点「未分队」把人移回。每队 {0} 人。", ev.group_size)}</p></div>
         <div className="row">
-          <button className="btn btn-sm" disabled={!!busy} onClick={auto}>自动编组</button>
-          <button className="btn btn-sm btn-ghost" disabled={!!busy} onClick={clear}>清空</button>
+          <button className="btn btn-sm" disabled={!!busy} onClick={auto}>{tt("自动编组")}</button>
+          <button className="btn btn-sm btn-ghost" disabled={!!busy} onClick={clear}>{tt("清空")}</button>
         </div>
       </div>
       <div className={`gpool ${picked?.group_no ? "ready" : ""}`} onClick={() => picked?.group_no && place(null)}>
-        <b className="small">未分队（{pool.length}）</b>
-        {pool.length ? <div className="gpl">{pool.map((s) => <Chip key={s.id} s={s} />)}</div> : <span className="small faint">所有正式成员都已分队。</span>}
+        <b className="small">{tt("未分队（{0}）", pool.length)}</b>
+        {pool.length ? <div className="gpl">{pool.map((s) => <Chip key={s.id} s={s} />)}</div> : <span className="small faint">{tt("所有正式成员都已分队。")}</span>}
       </div>
       <div className="ggrid">
         {Array.from({ length: G }, (_, gi) => {
@@ -213,18 +215,18 @@ export function Composer({ ev, signups, dict, act, busy, onBoard, onPublish }: {
           const list = inGroup(g);
           return (
             <div key={g} className="gbox">
-              <h4>第 {g} 队</h4>
+              <h4>{tt("第 {0} 队", g)}</h4>
               {list.map((s) => <div key={s.id} className="gslot full"><Chip s={s} /></div>)}
               {Array.from({ length: Math.max(0, ev.group_size - list.length) }, (_, i) => (
-                <button key={i} className={`gslot ${picked ? "ready" : ""}`} disabled={!picked || !!busy} onClick={() => place(g)} aria-label={`第 ${g} 队 · 空位`}>–</button>
+                <button key={i} className={`gslot ${picked ? "ready" : ""}`} disabled={!picked || !!busy} onClick={() => place(g)} aria-label={tt("第 {0} 队 · 空位", g)}>–</button>
               ))}
             </div>
           );
         })}
       </div>
       <div className="row" style={{ marginTop: 16 }}>
-        <button className="btn btn-primary" onClick={onPublish}>去发布名单</button>
-        <span className="small muted">编组先存在草稿里，发布名单后玩家才看到。</span>
+        <button className="btn btn-primary" onClick={onPublish}>{tt("去发布名单")}</button>
+        <span className="small muted">{tt("编组先存在草稿里，发布名单后玩家才看到。")}</span>
       </div>
     </div>
   );

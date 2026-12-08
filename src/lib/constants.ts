@@ -1,3 +1,4 @@
+import { lang, nm, tr, tt } from "@/lib/i18n";
 export const ROLES = ["tank", "healer", "dps"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -19,32 +20,32 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
-export const ROLE_LABEL: Record<Role, string> = { tank: "坦克", healer: "治疗", dps: "DPS" };
+export const ROLE_LABEL: Record<Role, string> = tr({ tank: "坦克", healer: "治疗", dps: "DPS" });
 export const ROLE_ICON: Record<Role, string> = { tank: "🛡️", healer: "💚", dps: "⚔️" };
 
-export const ATTENDANCE_LABEL: Record<Attendance, string> = {
+export const ATTENDANCE_LABEL: Record<Attendance, string> = tr({
   confirmed: "确定参加",
   tentative: "可能参加",
   late: "会迟到",
   bench_ok: "愿意替补",
-};
+});
 
-export const STATUS_LABEL: Record<SignupStatus, string> = {
+export const STATUS_LABEL: Record<SignupStatus, string> = tr({
   pending: "待审核",
   accepted: "正式录取",
   bench: "替补",
   rejected: "未录取",
   withdrawn: "已撤回",
-};
+});
 
-export const EVENT_STATUS_LABEL: Record<EventStatus, string> = {
+export const EVENT_STATUS_LABEL: Record<EventStatus, string> = tr({
   draft: "草稿",
   published: "招募中",
   cancelled: "已取消",
   completed: "已结束",
-};
+});
 
-export const FACTION_LABEL: Record<Faction, string> = { alliance: "联盟", horde: "部落" };
+export const FACTION_LABEL: Record<Faction, string> = tr({ alliance: "联盟", horde: "部落" });
 
 /** 名单公开条目：只包含角色名、职业、专精、职责、分队和顺序；left=已退出 */
 export type RosterEntry = {
@@ -64,14 +65,14 @@ export type RosterSnapshot = {
 
 /** 活动阶段：存储状态 + 时间派生（报名关闭 / 已开打 / 已结束） */
 export type EventPhase = "draft" | "open" | "closed" | "started" | "completed" | "cancelled";
-export const PHASE_LABEL: Record<EventPhase, string> = {
+export const PHASE_LABEL: Record<EventPhase, string> = tr({
   draft: "草稿",
   open: "招募中",
   closed: "报名关闭",
   started: "进行中",
   completed: "已结束",
   cancelled: "已取消",
-};
+});
 export const COMPLETE_AFTER_HOURS = 6;
 export function eventPhase(
   ev: { status: string; signup_deadline: string | Date; start_at: string | Date; started_at?: string | Date | null },
@@ -107,8 +108,8 @@ export type Dictionary = {
 };
 
 /** 美服（美洲及大洋洲，US）、欧服（EU） */
-export const regionLabel = (g: { name_zh: string; name_en: string }) =>
-  g.name_zh.endsWith("）") ? `${g.name_zh.slice(0, -1)}，${g.name_en}）` : `${g.name_zh}（${g.name_en}）`;
+export const regionLabel = (g: { id?: string; name_zh: string; name_en: string; short_zh?: string }) =>
+  lang() === "en" ? `${nm(g)} (${g.name_en})` : g.name_zh.endsWith("）") ? `${g.name_zh.slice(0, -1)}，${g.name_en}）` : `${g.name_zh}（${g.name_en}）`;
 /** 角色扮演 PvP（Roleplay-PvP）；中英文相同时只显示一次 */
 export const rulesetLabel = (s: { name_zh: string; name_en: string }) =>
-  s.name_zh === s.name_en ? s.name_zh : `${s.name_zh}（${s.name_en}）`;
+  lang() === "en" || s.name_zh === s.name_en ? nm(s) : `${s.name_zh}（${s.name_en}）`;

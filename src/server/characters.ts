@@ -3,6 +3,7 @@ import type { Pool } from "pg";
 import { AppError, isUniqueViolation } from "./errors";
 import type { Queryable } from "./db";
 import { requireRegion } from "./regions";
+import { tt } from "@/lib/i18n";
 
 const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
 
@@ -34,19 +35,19 @@ async function validateRefs(db: Queryable, regionId: string, c: CharacterInput):
     [c.realm_id, c.race_id, c.class_id, c.spec_id, c.off_spec_id],
   );
   const r = rows[0];
-  if (!r.realm_region) throw new AppError("VALIDATION", "区服不存在或未开放");
-  if (r.realm_region !== regionId) throw new AppError("VALIDATION", "只能在当前大区的区服下登记角色");
-  if (!r.race_faction) throw new AppError("VALIDATION", "种族不存在");
-  if (r.cls !== 1) throw new AppError("VALIDATION", "职业不存在");
-  if (!r.combo_ok) throw new AppError("VALIDATION", "该种族在当前版本不能选择这个职业");
-  if (c.spec_id && r.spec_class !== c.class_id) throw new AppError("VALIDATION", "主专精与职业不匹配");
-  if (c.off_spec_id && r.off_class !== c.class_id) throw new AppError("VALIDATION", "备用专精与职业不匹配");
+  if (!r.realm_region) throw new AppError("VALIDATION", tt("区服不存在或未开放"));
+  if (r.realm_region !== regionId) throw new AppError("VALIDATION", tt("只能在当前大区的区服下登记角色"));
+  if (!r.race_faction) throw new AppError("VALIDATION", tt("种族不存在"));
+  if (r.cls !== 1) throw new AppError("VALIDATION", tt("职业不存在"));
+  if (!r.combo_ok) throw new AppError("VALIDATION", tt("该种族在当前版本不能选择这个职业"));
+  if (c.spec_id && r.spec_class !== c.class_id) throw new AppError("VALIDATION", tt("主专精与职业不匹配"));
+  if (c.off_spec_id && r.off_class !== c.class_id) throw new AppError("VALIDATION", tt("备用专精与职业不匹配"));
   if (c.roles.length) {
     const { rows: rr } = await db.query(
       "select array(select distinct unnest(roles) from specs where class_id=$1) as roles",
       [c.class_id],
     );
-    if (c.roles.some((x) => !rr[0].roles.includes(x))) throw new AppError("VALIDATION", "该职业不能承担所选职责");
+    if (c.roles.some((x) => !rr[0].roles.includes(x))) throw new AppError("VALIDATION", tt("该职业不能承担所选职责"));
   }
   return r.race_faction;
 }
@@ -102,7 +103,7 @@ export async function updateCharacter(db: Pool, userId: string, regionId: string
         where id=$1 and user_id=$2 and archived_at is null returning id`,
       [id, userId, c.name, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles],
     );
-    if (!rows[0]) throw new AppError("NOT_FOUND", "角色不存在");
+    if (!rows[0]) throw new AppError("NOT_FOUND", tt("角色不存在"));
     return selectOne(db, id);
   } catch (e) {
     if (isUniqueViolation(e)) throw new AppError("VALIDATION", DUP);
@@ -118,7 +119,7 @@ export async function removeCharacter(db: Pool, userId: string, id: string) {
        from characters c where c.id=$1 and c.user_id=$2`,
     [id, userId],
   );
-  if (!rows[0]) throw new AppError("NOT_FOUND", "角色不存在");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("角色不存在"));
   if (rows[0].referenced) {
     await db.query("update characters set archived_at = now(), updated_at = now() where id=$1", [id]);
     return { archived: true };

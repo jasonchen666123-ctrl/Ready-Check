@@ -6,6 +6,7 @@ import { Empty, ErrorBox } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { NotificationCard, useNotify, type Item } from "@/components/notifications";
 import { NOTIFY_CATEGORIES } from "@/lib/notify-templates";
+import { tt } from "@/lib/i18n";
 
 const TABS = ["all", ...NOTIFY_CATEGORIES] as const;
 
@@ -40,7 +41,7 @@ export default function NotificationsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feed]);
 
-  if (!session) return <Empty action={<Link className="btn btn-primary" href="/login?next=/notifications">登录</Link>}>{t.login}</Empty>;
+  if (!session) return <Empty action={<Link className="btn btn-primary" href="/login?next=/notifications">{tt("登录")}</Link>}>{t.login}</Empty>;
   const patch = (id: string) => (p: Partial<Item> | null) =>
     setItems((l) => l && (p ? l.map((x) => (x.id === id ? { ...x, ...p } : x)).filter((x) => !(unreadOnly && x.read && x.id !== id)) : l.filter((x) => x.id !== id)));
   const markAll = async () => {

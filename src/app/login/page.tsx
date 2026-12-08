@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { authMode, DEMO_USERS } from "@/server/auth";
 import { LoginForm } from "./login-form";
+import { tr } from "@/lib/i18n";
 
-export const metadata = { title: "登录" };
+export const metadata = tr({ title: "登录" });
 
 export default function LoginPage() {
   const mode = authMode();

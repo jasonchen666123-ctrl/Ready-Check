@@ -1,4 +1,5 @@
 import { FACTION_LABEL, ROLE_ICON, ROLE_LABEL, type Dictionary, type Faction, type Role, type RosterSnapshot } from "./constants";
+import { tt } from "@/lib/i18n";
 
 type EventLike = {
   title: string;
@@ -38,11 +39,11 @@ export function formatEventHeader(ev: EventLike, dict: Dictionary, url?: string)
   const lines = [
     `**${ev.title}**`,
     `📍 ${n.inst[ev.instance_id]?.name_zh ?? ev.instance_id} · ${n.realm[ev.realm_id]?.name_zh ?? ev.realm_id} · ${FACTION_LABEL[ev.faction]}`,
-    `🕗 集合 ${ts(ev.gather_at)}　开打 ${ts(ev.start_at, "t")}（${ts(ev.start_at, "R")}）`,
+    tt("🕗 集合 {0}　开打 {1}（{2}）", ts(ev.gather_at), ts(ev.start_at, "t"), ts(ev.start_at, "R")),
     `🎯 ${n.style[ev.style_id]?.name_zh ?? ev.style_id} · 💰 ${n.loot[ev.loot_id]?.name_zh ?? ev.loot_id}`,
   ];
-  if (ev.gather_location) lines.push(`🚩 集合地点：${ev.gather_location}`);
-  if (ev.voice_requirement) lines.push(`🎙️ 语音：${ev.voice_requirement}`);
+  if (ev.gather_location) lines.push(tt("🚩 集合地点：{0}", ev.gather_location));
+  if (ev.voice_requirement) lines.push(tt("🎙️ 语音：{0}", ev.voice_requirement));
   if (url) lines.push(`🔗 ${url}`);
   return lines.join("\n");
 }
@@ -57,7 +58,7 @@ export function formatRosterForDiscord(
   const n = names(dict);
   const who = (e: { name: string; class_id: string; spec_id: string; role: Role; left?: boolean }) => {
     const line = `${ROLE_ICON[e.role]} ${e.name} — ${n.spec[e.spec_id]?.name_zh ?? ""}${n.cls[e.class_id]?.name_zh ?? e.class_id}`;
-    return e.left ? `~~${line}~~（已退出）` : line;
+    return e.left ? tt("~~{0}~~（已退出）", line) : line;
   };
 
   const { members, bench } = roster.snapshot;
@@ -69,7 +70,7 @@ export function formatRosterForDiscord(
   };
   const out: string[] = [formatEventHeader(ev, dict, url), ""];
   out.push(
-    `**名单 v${roster.version}** · ${active.length}/${ev.max_size} 人 · ` +
+    tt("**名单 v{0}** · {1}/{2} 人 · ", roster.version, active.length, ev.max_size) +
       (["tank", "healer", "dps"] as Role[]).map((r) => `${ROLE_LABEL[r]} ${count(r)}`).join(" / "),
   );
 
@@ -81,11 +82,11 @@ export function formatRosterForDiscord(
   }
   const keys = [...groups.keys()].sort((a, b) => (a ?? 999) - (b ?? 999));
   for (const k of keys) {
-    out.push("", k === null ? "__未分组__" : `__第 ${k} 队__`);
+    out.push("", k === null ? tt("__未分组__") : tt("__第 {0} 队__", k));
     for (const m of groups.get(k)!) out.push(who(m));
   }
   if (bench.length) {
-    out.push("", "__替补__");
+    out.push("", tt("__替补__"));
     for (const b of bench) out.push(`${b.bench_order}. ${who(b)}`);
   }
   return out.join("\n");

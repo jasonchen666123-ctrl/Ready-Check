@@ -6,6 +6,7 @@ import { useRegionId } from "./session";
 import { fromLocalInput, toLocalInput } from "@/lib/time";
 import { CharacterForm } from "./character-form";
 import { ClassName, ErrorBox } from "./ui";
+import { nm, tt } from "@/lib/i18n";
 
 type Ev = { id: string; realm_id: string; faction: "alliance" | "horde"; min_level: number; start_at: string; title: string };
 type Character = {
@@ -39,7 +40,7 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
   const [error, setError] = useState<string | null>(null);
 
   // 服务器只返回同大区、同区服、同阵营的角色；这里只剩等级提示
-  const ineligible = (c: Character) => c.reason ?? (c.level < ev.min_level ? `等级不足（需 ${ev.min_level} 级）` : null);
+  const ineligible = (c: Character) => c.reason ?? (c.level < ev.min_level ? tt("等级不足（需 {0} 级）", ev.min_level) : null);
 
   const pickChar = (c: Character) => {
     setCharId(c.id);
@@ -84,7 +85,7 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
     try {
       if (existing) await api(`/api/signups/${existing.id}`, { method: "PATCH", body });
       else await api(`/api/events/${ev.id}/signups`, { body });
-      toast(existing ? "报名已更新" : "已提交，等待团长审核");
+      toast(existing ? tt("报名已更新") : tt("已提交，等待团长审核"));
       onDone();
     } catch (e) {
       setError((e as Error).message);
@@ -95,43 +96,37 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label="报名" onClick={(e) => e.stopPropagation()}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={tt("报名")} onClick={(e) => e.stopPropagation()}>
         <div className="spread" style={{ marginBottom: 14 }}>
-          <h2>{existing ? "修改报名" : "报名"}：{ev.title}</h2>
-          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="关闭">关闭</button>
+          <h2>{existing ? tt("修改报名") : tt("报名")}{tt("：")}{ev.title}</h2>
+          <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label={tt("关闭")}>{tt("关闭")}</button>
         </div>
 
         <section className="sheet-step">
-          <h3>角色</h3>
-          {chars === null && <p className="muted small">加载角色…</p>}
+          <h3>{tt("角色")}</h3>
+          {chars === null && <p className="muted small">{tt("加载角色…")}</p>}
           {chars && !adding && (
             <div className="char-pick">
-              <p className="small muted">
-                只显示 {L.realm[ev.realm_id]?.name_zh ?? ev.realm_id} · {FACTION_LABEL[ev.faction]} 的角色。
-              </p>
+              <p className="small muted">{tt("只显示")}{" "}{nm(L.realm[ev.realm_id]) ?? ev.realm_id} · {FACTION_LABEL[ev.faction]}{" "}{tt("的角色。")}</p>
               {chars.map((c) => {
                 const why = ineligible(c);
                 return (
                   <button key={c.id} type="button" className="char-opt" aria-pressed={c.id === charId} disabled={!!why} onClick={() => pickChar(c)}>
                     <span>
                       <b>{c.name}</b> <ClassName dict={dict} classId={c.class_id} />
-                      <span className="small muted"> {c.level} 级</span>
+                      <span className="small muted"> {c.level}{" "}{tt("级")}</span>
                     </span>
-                    {why ? <span className="small error-text">{why}</span> : c.id === charId ? <span className="small" style={{ color: "var(--gold)" }}>已选</span> : null}
+                    {why ? <span className="small error-text">{why}</span> : c.id === charId ? <span className="small" style={{ color: "var(--gold)" }}>{tt("已选")}</span> : null}
                   </button>
                 );
               })}
               {chars.length === 0 && (
-                <p className="small muted">
-                  你在 {L.realm[ev.realm_id]?.name_zh ?? ev.realm_id} 还没有{FACTION_LABEL[ev.faction]}角色。添加一个就能继续报名，已填的内容会保留。
-                </p>
+                <p className="small muted">{tt("你在 {0} 还没有{1}角色。添加一个就能继续报名，已填的内容会保留。", nm(L.realm[ev.realm_id]) ?? ev.realm_id, FACTION_LABEL[ev.faction])}</p>
               )}
               {evRegion && regionId && evRegion !== regionId ? (
-                <p className="notice small">这个团不在你当前的大区。先在「我的」里切换大区，再添加该区服角色。</p>
+                <p className="notice small">{tt("这个团不在你当前的大区。先在「我的」里切换大区，再添加该区服角色。")}</p>
               ) : (
-                <button type="button" className={chars.length === 0 ? "btn btn-primary" : "btn btn-ghost btn-sm"} onClick={() => setAdding(true)}>
-                  添加该区服角色
-                </button>
+                <button type="button" className={chars.length === 0 ? "btn btn-primary" : "btn btn-ghost btn-sm"} onClick={() => setAdding(true)}>{tt("添加该区服角色")}</button>
               )}
             </div>
           )}
@@ -151,18 +146,18 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
         {ch && (
           <>
             <section className="sheet-step">
-              <h3>本次专精</h3>
+              <h3>{tt("本次专精")}</h3>
               <div className="chips">
                 {classSpecs.map((s) => (
                   <button key={s.id} type="button" className="chip" aria-pressed={s.id === specId}
                     onClick={() => { setSpecId(s.id); if (!role || !s.roles.includes(role)) setRole(s.roles[0]); }}>
-                    {s.name_zh}
+                    {nm(s)}
                   </button>
                 ))}
               </div>
             </section>
             <section className="sheet-step">
-              <h3>职责</h3>
+              <h3>{tt("职责")}</h3>
               <div className="seg">
                 {(["tank", "healer", "dps"] as Role[]).map((r) => (
                   <button key={r} type="button" className="chip" aria-pressed={role === r} disabled={!spec?.roles.includes(r)} onClick={() => setRole(r)}>
@@ -172,7 +167,7 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
               </div>
               {classRoles.length > 1 && (
                 <div className="row small">
-                  <span className="muted">备用职责（可选）</span>
+                  <span className="muted">{tt("备用职责（可选）")}</span>
                   <div className="chips">
                     {classRoles.filter((r) => r !== role).map((r) => (
                       <button key={r} type="button" className="chip" aria-pressed={altRole === r} onClick={() => setAltRole(altRole === r ? null : r)}>
@@ -184,7 +179,7 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
               )}
             </section>
             <section className="sheet-step">
-              <h3>出勤意向</h3>
+              <h3>{tt("出勤意向")}</h3>
               <div className="seg" style={{ gridAutoFlow: "row", gridTemplateColumns: "1fr 1fr" }}>
                 {ATTENDANCES.map((a) => (
                   <button key={a} type="button" className="chip" aria-pressed={attendance === a} onClick={() => setAttendance(a)}>
@@ -193,22 +188,22 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
                 ))}
               </div>
               {attendance === "late" && (
-                <label className="field"><span>预计到场时间（你的本地时间）</span>
+                <label className="field"><span>{tt("预计到场时间（你的本地时间）")}</span>
                   <input className="input" type="datetime-local" value={lateEta} onChange={(e) => setLateEta(e.target.value)} required />
                 </label>
               )}
             </section>
             <section className="sheet-step">
-              <h3>补充信息（可选）</h3>
-              <label className="field"><span>副本经验</span>
-                <input className="input" maxLength={300} value={experience} onChange={(e) => setExperience(e.target.value)} placeholder="例：奥妮克希亚全通 3 次" />
+              <h3>{tt("补充信息（可选）")}</h3>
+              <label className="field"><span>{tt("副本经验")}</span>
+                <input className="input" maxLength={300} value={experience} onChange={(e) => setExperience(e.target.value)} placeholder={tt("例：奥妮克希亚全通 3 次")} />
               </label>
-              <label className="field"><span>开门进度</span>
-                <input className="input" maxLength={300} value={progress} onChange={(e) => setProgress(e.target.value)} placeholder="例：已完成钥匙任务" />
+              <label className="field"><span>{tt("开门进度")}</span>
+                <input className="input" maxLength={300} value={progress} onChange={(e) => setProgress(e.target.value)} placeholder={tt("例：已完成钥匙任务")} />
               </label>
-              <label className="field"><span>给团长的备注</span>
+              <label className="field"><span>{tt("给团长的备注")}</span>
                 <textarea className="input" maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-                <small>仅团长可见，不会出现在公开名单里。</small>
+                <small>{tt("仅团长可见，不会出现在公开名单里。")}</small>
               </label>
             </section>
           </>
@@ -217,7 +212,7 @@ export function SignupSheet({ ev, existing, onClose, onDone }: { ev: Ev; existin
         <ErrorBox error={error} />
         <div className="row" style={{ marginTop: 12 }}>
           <button className="btn btn-primary btn-block" disabled={!ch || !specId || !role || busy} onClick={submit}>
-            {busy ? "提交中…" : existing ? "保存修改" : "提交报名"}
+            {busy ? tt("提交中…") : existing ? tt("保存修改") : tt("提交报名")}
           </button>
         </div>
       </div>

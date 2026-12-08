@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Dictionary } from "./constants";
+import { tt } from "@/lib/i18n";
 
 export class ApiError extends Error {
   constructor(message: string, public code: string, public status: number) {
@@ -18,7 +19,7 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const msg =
-      res.status === 401 ? "请先登录" : res.status === 403 ? data.error ?? "没有权限" : data.error ?? `请求失败（${res.status}）`;
+      res.status === 401 ? tt("请先登录") : res.status === 403 ? data.error ?? tt("没有权限") : data.error ?? tt("请求失败（{0}）", res.status);
     throw new ApiError(msg, data.code ?? "ERROR", res.status);
   }
   return data as T;

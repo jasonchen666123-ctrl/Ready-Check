@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
 import { getPool } from "./db";
 import { AppError } from "./errors";
+import { tr, tt } from "@/lib/i18n";
 
 export type Session = {
   id: string;
@@ -22,7 +23,7 @@ export type Session = {
 export const DEMO_COOKIE = "rc_demo";
 
 /** 演示身份（与 scripts/seed.ts 保持一致） */
-export const DEMO_USERS = [
+export const DEMO_USERS = tr([
   { id: "00000000-0000-4000-8000-000000000001", displayName: "团长·凯丽丝", role: "团长", isAdmin: false },
   { id: "00000000-0000-4000-8000-000000000002", displayName: "玩家·米瑞尔", role: "玩家", isAdmin: false },
   { id: "00000000-0000-4000-8000-000000000003", displayName: "玩家·托尔根", role: "玩家", isAdmin: false },
@@ -30,12 +31,12 @@ export const DEMO_USERS = [
   { id: "00000000-0000-4000-8000-000000000011", displayName: "团长·Garrok", role: "美服团长", isAdmin: false },
   { id: "00000000-0000-4000-8000-000000000012", displayName: "玩家·Ashe", role: "美服玩家", isAdmin: false },
   { id: "00000000-0000-4000-8000-000000000013", displayName: "新玩家（未选大区）", role: "新账号", isAdmin: false },
-] as const;
+] as const);
 
 export function authMode(): "supabase" | "demo" {
   const mode = process.env.AUTH_MODE ?? (process.env.NEXT_PUBLIC_SUPABASE_URL ? "supabase" : "demo");
   if (mode === "demo" && process.env.NODE_ENV === "production" && process.env.DEMO_AUTH_ALLOW_PRODUCTION !== "true") {
-    throw new Error("演示登录不能在生产环境启用（设置 Supabase 环境变量，或显式设置 DEMO_AUTH_ALLOW_PRODUCTION=true 仅用于本地验收）");
+    throw new Error(tt("演示登录不能在生产环境启用（设置 Supabase 环境变量，或显式设置 DEMO_AUTH_ALLOW_PRODUCTION=true 仅用于本地验收）"));
   }
   return mode === "demo" ? "demo" : "supabase";
 }
@@ -106,7 +107,7 @@ export async function getSession(): Promise<Session | null> {
   if (!user) return null;
   const fallback =
     (user.user_metadata?.display_name as string)?.trim() ||
-    (user.email ? user.email.split("@")[0] : user.phone ? `玩家${user.phone.slice(-4)}` : "玩家");
+    (user.email ? user.email.split("@")[0] : user.phone ? tt("玩家{0}", user.phone.slice(-4)) : tt("玩家"));
   const p = await ensureProfile(user.id, fallback.slice(0, 40), user.user_metadata?.region_id);
   return {
     id: user.id,
@@ -134,6 +135,6 @@ export async function currentRegion(session: Session | null): Promise<string | n
 
 export async function requireSession(): Promise<Session> {
   const s = await getSession();
-  if (!s) throw new AppError("UNAUTHENTICATED", "请先登录");
+  if (!s) throw new AppError("UNAUTHENTICATED", tt("请先登录"));
   return s;
 }

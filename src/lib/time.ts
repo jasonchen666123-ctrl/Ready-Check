@@ -1,3 +1,4 @@
+import { intlLocale } from "@/lib/i18n";
 /** 时区工具：数据库存 UTC，界面按查看者时区显示。 */
 
 function partsIn(date: Date, timeZone: string) {
@@ -54,7 +55,7 @@ export function localDayRange(date: string, timeZone: string) {
   };
 }
 
-export function tzAbbr(date: Date, timeZone: string, locale = "zh-CN") {
+export function tzAbbr(date: Date, timeZone: string, locale = intlLocale()) {
   return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" })
     .formatToParts(date)
     .find((x) => x.type === "timeZoneName")?.value ?? timeZone;
@@ -63,7 +64,7 @@ export function tzAbbr(date: Date, timeZone: string, locale = "zh-CN") {
 /** 例：12月6日 周六 19:00 */
 export function formatLocal(date: Date | string, timeZone: string, opts: { withDate?: boolean } = { withDate: true }) {
   const d = new Date(date);
-  const f = new Intl.DateTimeFormat("zh-CN", {
+  const f = new Intl.DateTimeFormat(intlLocale(), {
     timeZone,
     ...(opts.withDate ? { month: "numeric", day: "numeric", weekday: "short" } : {}),
     hour: "2-digit",
@@ -88,5 +89,5 @@ export function fromLocalInput(v: string, timeZone: string) {
 
 /** 例：12月6日周六 */
 export function formatDate(date: Date | string, timeZone: string) {
-  return new Intl.DateTimeFormat("zh-CN", { timeZone, month: "numeric", day: "numeric", weekday: "short" }).format(new Date(date));
+  return new Intl.DateTimeFormat(intlLocale(), { timeZone, month: "numeric", day: "numeric", weekday: "short" }).format(new Date(date));
 }

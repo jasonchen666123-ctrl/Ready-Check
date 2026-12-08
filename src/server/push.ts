@@ -5,6 +5,7 @@ import { withTx, type Queryable } from "./db";
 import { AppError } from "./errors";
 import { getNotifySettings } from "./notifications";
 import { renderNotification } from "@/lib/notify-templates";
+import { tt } from "@/lib/i18n";
 
 /**
  * 系统推送（Push）。
@@ -42,9 +43,9 @@ const webProvider: PushProvider = {
       );
     } catch (e: any) {
       const code = e?.statusCode as number | undefined;
-      if (code === 404 || code === 410) throw new PushSendError(`订阅已失效（${code}）`, true, false);
-      if (code && code >= 400 && code < 500 && code !== 429) throw new PushSendError(`推送被拒绝（${code}）`, false, false);
-      throw new PushSendError(e?.message ?? "推送失败");
+      if (code === 404 || code === 410) throw new PushSendError(tt("订阅已失效（{0}）", code), true, false);
+      if (code && code >= 400 && code < 500 && code !== 429) throw new PushSendError(tt("推送被拒绝（{0}）", code), false, false);
+      throw new PushSendError(e?.message ?? tt("推送失败"));
     }
   },
 };
@@ -53,7 +54,7 @@ const webProvider: PushProvider = {
 const nativeProvider = (platform: "ios" | "android"): PushProvider => ({
   platform,
   configured: () => false,
-  async send() { throw new PushSendError(`${platform === "ios" ? "APNs" : "FCM"} 尚未接入`, false, false); },
+  async send() { throw new PushSendError(tt("{0} 尚未接入", platform === "ios" ? "APNs" : "FCM"), false, false); },
 });
 
 const PROVIDERS: Record<string, PushProvider> = { web: webProvider, ios: nativeProvider("ios"), android: nativeProvider("android") };
@@ -61,8 +62,8 @@ const PROVIDERS: Record<string, PushProvider> = { web: webProvider, ios: nativeP
 export function pushConfig() {
   return {
     web: { available: webProvider.configured(), public_key: webProvider.configured() ? vapid().publicKey : null },
-    ios: { available: false, note: "原生 iOS 推送尚未接入；iPhone 可把网站添加到主屏幕后使用 Web Push" },
-    android: { available: false, note: "原生 Android 推送尚未接入；Android 浏览器可直接使用 Web Push" },
+    ios: { available: false, note: tt("原生 iOS 推送尚未接入；iPhone 可把网站添加到主屏幕后使用 Web Push") },
+    android: { available: false, note: tt("原生 Android 推送尚未接入；Android 浏览器可直接使用 Web Push") },
   };
 }
 
@@ -75,9 +76,9 @@ const subInput = z.object({
 
 export async function saveSubscription(db: Queryable, userId: string, raw: unknown) {
   const s = subInput.parse(raw);
-  if (s.platform === "web" && !s.keys) throw new AppError("VALIDATION", "缺少订阅密钥");
+  if (s.platform === "web" && !s.keys) throw new AppError("VALIDATION", tt("缺少订阅密钥"));
   if (!PROVIDERS[s.platform].configured())
-    throw new AppError("INVALID_STATE", s.platform === "web" ? "服务器尚未配置 Web Push" : "原生推送尚未接入");
+    throw new AppError("INVALID_STATE", s.platform === "web" ? tt("服务器尚未配置 Web Push") : tt("原生推送尚未接入"));
   // 同一设备换了账号：订阅归属新账号
   const { rows } = await db.query(
     `insert into push_subscriptions (user_id, platform, endpoint, p256dh, auth, user_agent)
@@ -130,7 +131,7 @@ export async function deliverPending(pool: Pool, opts: { providers?: Record<stri
       if (!s) { s = await getNotifySettings(c, r.user_id); settingsCache.set(r.user_id, s); }
       const text = renderNotification({ kind: r.kind, params: r.params, title: r.title, body: r.body }, s.locale, s.timezone);
       try {
-        if (!p?.configured()) throw new PushSendError(r.platform === "web" ? "服务器尚未配置 Web Push" : "原生推送尚未接入", false, false);
+        if (!p?.configured()) throw new PushSendError(r.platform === "web" ? tt("服务器尚未配置 Web Push") : tt("原生推送尚未接入"), false, false);
         await p.send(r, { id: r.notification_id, ...text, url: r.action_url || "/notifications", tag: r.dedupe_key ?? r.notification_id, priority: r.priority });
         await c.query("update notification_deliveries set status='sent', sent_at=now(), attempts=attempts+1, last_error='' where id=$1", [r.id]);
         await c.query("update push_subscriptions set last_success_at=now(), failure_count=0 where id=$1", [r.sub_id]);

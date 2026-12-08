@@ -1,5 +1,17 @@
 import { getPool } from "./server/db";
 import { runNotificationJobs } from "./server/jobs";
+import { registerServerLang, LANG_COOKIE, DEFAULT_LANG } from "./lib/i18n";
+// Next 的请求上下文：服务端组件、页面渲染、接口都在里面跑；拿当前请求的 cookie 决定界面语言
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { workUnitAsyncStorage } = require("next/dist/server/app-render/work-unit-async-storage.external.js");
+
+registerServerLang(() => {
+  const store = workUnitAsyncStorage.getStore();
+  const jar = store?.cookies ?? store?.userspaceMutableCookies;
+  if (!jar) return null; // 不在请求里（后台任务等）：按中文
+  const v = jar.get(LANG_COOKIE)?.value;
+  return v === "en" || v === "zh" ? v : DEFAULT_LANG;
+});
 
 if (process.env.NOTIFY_SCHEDULER !== "off" && process.env.DATABASE_URL) {
   const tick = () => runNotificationJobs(getPool()).catch((e) => console.error("[notify jobs]", e));

@@ -4,6 +4,7 @@ import { withTx, type Queryable } from "./db";
 import { audit, emit } from "./notifications";
 import { lockEventAsLeader, isUuid } from "./guards";
 import type { RosterSnapshot, Role } from "@/lib/constants";
+import { tt } from "@/lib/i18n";
 
 /** 数据库中保存的快照：比公开快照多 signup_id（内部使用，不对外输出） */
 type StoredMember = { signup_id: string; name: string; class_id: string; spec_id: string; role: Role; group_no: number | null };
@@ -37,10 +38,10 @@ const strip = (s: StoredSnapshot, left: Set<string> = new Set()): RosterSnapshot
 
 /** 团长名单草稿（实时，未发布，仅团长可见） */
 export async function getDraftRoster(db: Queryable, leaderId: string, eventId: string) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows } = await db.query("select leader_id from events where id=$1", [eventId]);
-  if (!rows[0]) throw new AppError("NOT_FOUND", "活动不存在");
-  if (rows[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", "只有该活动的团长可以查看名单草稿");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (rows[0].leader_id !== leaderId) throw new AppError("FORBIDDEN", tt("只有该活动的团长可以查看名单草稿"));
   return strip(await buildStoredSnapshot(db, eventId));
 }
 
@@ -54,7 +55,7 @@ const key = (m: StoredMember | StoredBench) =>
 export async function publishRoster(pool: Pool, leaderId: string, eventId: string) {
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, leaderId);
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "只有招募中或报名关闭的活动可以发布名单");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("只有招募中或报名关闭的活动可以发布名单"));
     const snapshot = await buildStoredSnapshot(c, eventId);
     const { rows: prevRows } = await c.query(
       "select version, snapshot from roster_versions where event_id=$1 order by version desc limit 1",

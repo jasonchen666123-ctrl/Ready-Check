@@ -8,16 +8,18 @@ import { useSession } from "./session";
 import {
   metaOf, renderNotification, NOTIFY_CATEGORIES, type NotifyCategory, type NotifyLocale, type NotifyParams,
 } from "@/lib/notify-templates";
+import { nm, tr, tt } from "@/lib/i18n";
+import { lang } from "@/lib/i18n";
 
 /* ═════════════════════════ 文案（中英） ═════════════════════════ */
-const UI = {
+const UI = tr({
   "zh-CN": {
     title: "消息", sub: "报名、名单、开团提醒、就绪确认和评价都会在这里。", all: "全部", raid: "团队通知", application: "报名审核",
     ready_check: "就绪确认", reputation: "信用评价", system: "系统通知", unreadOnly: "只看未读", markAll: "全部标为已读",
     markRead: "标为已读", del: "删除", more: "加载更多", empty: "这里还没有消息。", emptyUnread: "没有未读消息。", seeAll: "查看全部消息",
-    login: "登录后查看消息。", bell: "消息通知", unread: (n: number) => `${n} 条未读`, now: "刚刚",
+    login: "登录后查看消息。", bell: "消息通知", unread: (n: number) => tt("{0} 条未读", n), now: "刚刚",
     state: { cancelled: "团队已取消", completed: "活动已结束", deleted: "团队已删除，无法打开", unavailable: "团队已不可访问", no_access: "你已不是该团的管理者，将打开团队详情", closed: "评价已截止，将打开团队详情", ok: "" },
-    ready: "已就绪", notReady: "未就绪", left: (s: number) => `剩余 ${s} 秒`, view: "查看", later: "知道了", expired: "确认已结束",
+    ready: "已就绪", notReady: "未就绪", left: (s: number) => tt("剩余 {0} 秒", s), view: "查看", later: "知道了", expired: "确认已结束",
     open: "打开",
   },
   en: {
@@ -29,7 +31,7 @@ const UI = {
     ready: "Ready", notReady: "Not ready", left: (s: number) => `${s}s left`, view: "View", later: "Got it", expired: "Ready check ended",
     open: "Open",
   },
-};
+});
 export type Item = {
   id: string; kind: string; category: NotifyCategory; priority: string; params: NotifyParams; title: string; body: string;
   event_id: string | null; instance_id: string | null; read: boolean; created_at: string;
@@ -77,7 +79,8 @@ export function NotificationProvider({ initialUnread, children }: { initialUnrea
   const [banner, setBanner] = useState<Item | null>(null);
   const [urgent, setUrgent] = useState<Item | null>(null);
   // 默认中文（与站内其他页面一致）；玩家可在通知设置里切换为 English
-  const locale: NotifyLocale = settings?.locale ?? "zh-CN";
+  // 通知中心跟随界面语言；推送和邮件提醒用通知设置里的语言
+  const locale: NotifyLocale = lang() === "en" ? "en" : "zh-CN";
   const t = UI[locale];
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
@@ -205,10 +208,10 @@ export function NotificationCard({ item, compact, onChange }: { item: Item; comp
       <button type="button" className="nmain" onClick={open} aria-label={`${title}. ${body}`}>
         <TypeIcon kind={item.kind} priority={item.priority} />
         <span className="nbody">
-          <span className="ntitle"><b>{title}</b>{!item.read && <i className="ndot" aria-label="未读" />}</span>
+          <span className="ntitle"><b>{title}</b>{!item.read && <i className="ndot" aria-label={tt("未读")} />}</span>
           <span className="ntext">{body}</span>
           <span className="nmeta">
-            {item.instance_id && <InstanceIcon id={item.instance_id} name={locale === "en" ? inst?.name_en : inst?.name_zh} />}
+            {item.instance_id && <InstanceIcon id={item.instance_id} name={locale === "en" ? inst?.name_en : nm(inst)} />}
             {item.params.raid && <span className="nraid">{String(item.params.raid)}</span>}
             <time dateTime={item.created_at} title={new Date(item.created_at).toLocaleString(locale)}>{ago(item.created_at, locale, t.now)}</time>
             {item.target.state !== "ok" && <span className="tag tag-quiet">{t.state[item.target.state]}</span>}
@@ -255,7 +258,7 @@ export function NotificationBell({ active, variant = "tab" }: { active: boolean;
   return (
     <div className={`bell-wrap ${variant}`} ref={box}>
       <Link href="/notifications" onClick={click} className={variant === "top" ? "bellb" : undefined} aria-current={active ? "page" : undefined} aria-haspopup="dialog" aria-expanded={open}
-        aria-label={`${t.bell}${n ? `，${t.unread(n)}` : ""}`}>
+        aria-label={`${t.bell}${n ? tt("，{0}", t.unread(n)) : ""}`}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z" /><path d="M10 20a2 2 0 0 0 4 0" /></svg>
         {variant === "tab" && <span>{t.title}</span>}
         {n > 0 && <span className={`${variant === "top" ? "bdg" : "dot"} num`}>{n > 99 ? "99+" : n}</span>}
@@ -285,7 +288,7 @@ function Banner({ item, onClose }: { item: Item; onClose: () => void }) {
       <TypeIcon kind={item.kind} priority={item.priority} />
       <div style={{ minWidth: 0, flex: 1 }}><b>{title}</b><p className="small muted">{body}</p></div>
       {item.target.url && <button className="btn btn-sm" onClick={() => { onClose(); router.push(item.target.url!); }}>{t.view}</button>}
-      <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label="关闭">×</button>
+      <button className="btn btn-ghost btn-sm" onClick={onClose} aria-label={tt("关闭")}>×</button>
     </div>
   );
 }

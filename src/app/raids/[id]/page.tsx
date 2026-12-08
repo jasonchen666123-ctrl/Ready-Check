@@ -8,6 +8,9 @@ import { loadDictionary } from "@/server/dictionary";
 import { AppError } from "@/server/errors";
 import { formatLocal, tzAbbr } from "@/lib/time";
 import { EventDetail } from "./detail";
+import { tt } from "@/lib/i18n";
+import { nm } from "@/lib/i18n";
+import { alt } from "@/lib/i18n";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -31,11 +34,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const inst = dict.instances.find((i) => i.id === ev.instance_id);
     const when = `${formatLocal(ev.start_at, ev.timezone)} ${tzAbbr(new Date(ev.start_at), ev.timezone)}`;
     const need = [
-      ev.quota_tank - ev.accepted_tank > 0 ? `坦克 ${ev.accepted_tank}/${ev.quota_tank}` : null,
-      ev.quota_healer - ev.accepted_healer > 0 ? `治疗 ${ev.accepted_healer}/${ev.quota_healer}` : null,
+      ev.quota_tank - ev.accepted_tank > 0 ? tt("坦克 {0}/{1}", ev.accepted_tank, ev.quota_tank) : null,
+      ev.quota_healer - ev.accepted_healer > 0 ? tt("治疗 {0}/{1}", ev.accepted_healer, ev.quota_healer) : null,
       ev.quota_dps - ev.accepted_dps > 0 ? `DPS ${ev.accepted_dps}/${ev.quota_dps}` : null,
-    ].filter(Boolean).join("，");
-    const description = `${inst?.name_zh ?? ""}（${inst?.name_en ?? ""}），${when} 开打。${need ? `招募中：${need}` : "正式席位已满"}`;
+    ].filter(Boolean).join(tt("，"));
+    const description = tt("{0}（{1}），{2} 开打。{3}", nm(inst) ?? "", alt(inst) ?? "", when, need ? tt("招募中：{0}", need) : tt("正式席位已满"));
     return {
       title: ev.title,
       description,
@@ -43,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       robots: ev.visibility === "unlisted" ? { index: false } : undefined,
     };
   } catch {
-    return { title: "活动" };
+    return { title: tt("活动") };
   }
 }
 

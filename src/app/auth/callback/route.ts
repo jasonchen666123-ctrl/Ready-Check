@@ -1,5 +1,6 @@
 import { supabaseServer } from "@/server/auth";
 import { safeNext } from "@/lib/safe-next";
+import { tt } from "@/lib/i18n";
 
 /**
  * Supabase 邮件链接回调：邮箱验证、密码重置都会带 ?code=... 回到这里。
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   if (code) {
     const supabase = await supabaseServer();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return redirect(`/login?next=${encodeURIComponent(next)}&error=${encodeURIComponent("没能自动登录：链接可能已用过、已过期，或是在另一个浏览器打开的。邮箱如果已经验证，直接用邮箱和密码登录即可。")}`);
+    if (error) return redirect(`/login?next=${encodeURIComponent(next)}&error=${encodeURIComponent(tt("没能自动登录：链接可能已用过、已过期，或是在另一个浏览器打开的。邮箱如果已经验证，直接用邮箱和密码登录即可。"))}`);
   }
   return redirect(next);
 }

@@ -340,3 +340,11 @@ PRD 中属于原生 App 的部分，本版按 Web App 交付，没有实现：
 - 数字字体（Barlow Semi Condensed）从 Google Fonts 加载，加载失败时会回退到系统字体
 - 只用无头浏览器模拟过手机尺寸。在真实 iPhone 和 Android 设备上的手感还需要实际测试
 - Supabase 的邮件流程（注册验证、重置密码）代码已写好，但这里没有可用的 Supabase 项目，没有实际收发过邮件。需要在你的项目里走一遍
+
+## 界面语言（英文默认，可切中文）
+
+- 代码里的中文原文就是翻译的键：界面文字写成 `tt("中文")`，带变量写 `tt("缺 {0} 人", n)`，句子里要嵌链接用 `tj("只显示 {0} 的区服", <Link/>)`。
+- 模块级的常量表（如 `ROLE_LABEL`）用 `tr({...})` 包起来；团本、区服、职业等字典数据用 `nm(x)` 取名字。
+- 英文译文在 `scripts/i18n/en.json`，改完运行 `python3 scripts/i18n/build.py` 生成 `src/lib/i18n-en.ts`。
+- `node scripts/i18n/extract.mjs --missing` 列出还没翻译的句子；测试 `tests/i18n.test.ts` 也会检查，有遗漏会失败。
+- 语言存在 cookie `rc_lang`（en / zh），顶部「中文 / EN」按钮切换；没有 cookie 时是英文。

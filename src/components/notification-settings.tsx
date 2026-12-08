@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { api, toast } from "@/lib/client";
 import { useNotify } from "./notifications";
 import { REMINDER_OFFSETS, SETTING_KEYS } from "@/lib/notify-templates";
+import { tr, tt } from "@/lib/i18n";
 
-const TXT = {
+const TXT = tr({
   "zh-CN": {
     title: "通知设置", sub: "关闭某一类后不再推送、弹窗或响铃，但站内消息中心照样保留这些通知。",
     keys: { application: "报名审核通知", roster: "团队名单通知", raid_change: "团队变更通知", new_applicant: "新玩家报名通知（团长）", start_reminder: "开团时间提醒", ready_check: "Ready Check 提醒", reputation: "信用评价通知", system: "系统通知" },
@@ -27,7 +28,7 @@ const TXT = {
     sound: "Notification sound", quiet: "Quiet hours", quietHint: "No push, pop-ups or sounds during this time (your time zone).", from: "From", to: "To",
     lang: "Notification language", saved: "Saved",
   },
-};
+});
 
 function b64(s: string) {
   const pad = "=".repeat((4 - (s.length % 4)) % 4);
@@ -129,7 +130,7 @@ export function NotificationSettings() {
 
       <label className="field"><span>{x.lang}</span>
         <select className="input" value={settings.locale} onChange={(e) => save({ locale: e.target.value })}>
-          <option value="zh-CN">简体中文</option><option value="en">English</option>
+          <option value="zh-CN">{tt("简体中文")}</option><option value="en">English</option>
         </select>
       </label>
     </section>

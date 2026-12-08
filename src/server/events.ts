@@ -10,6 +10,7 @@ import { requireRegion } from "./regions";
 import { assertReviewToggleAllowed, reputationSummaries } from "./reputation";
 export { isUuid, lockEventAsLeader };
 import { COMPLETE_AFTER_HOURS, type Role } from "@/lib/constants";
+import { tt } from "@/lib/i18n";
 
 const iso = z
   .union([z.string(), z.date()])
@@ -96,18 +97,18 @@ async function validateEvent(db: Queryable, ev: EventInput) {
     [ev.instance_id, ev.realm_id, ev.style_id, ev.loot_id],
   );
   const r = rows[0];
-  if (r.any_max != null && r.any_max < MIN_RAID_SIZE) throw new AppError("VALIDATION", `本站只组 ${MIN_RAID_SIZE} 人及以上的团本`);
-  if (r.any_max != null && r.inst_max == null) throw new AppError("VALIDATION", "这个团本还没开放");
-  if (r.inst_max == null) throw new AppError("VALIDATION", "副本不存在");
-  if (!r.realm) throw new AppError("VALIDATION", "区服不存在");
-  if (!r.style) throw new AppError("VALIDATION", "团风格不存在");
-  if (!r.loot) throw new AppError("VALIDATION", "分配方式不存在");
-  if (ev.max_size > r.inst_max) throw new AppError("VALIDATION", `该副本最多 ${r.inst_max} 人`);
+  if (r.any_max != null && r.any_max < MIN_RAID_SIZE) throw new AppError("VALIDATION", tt("本站只组 {0} 人及以上的团本", MIN_RAID_SIZE));
+  if (r.any_max != null && r.inst_max == null) throw new AppError("VALIDATION", tt("这个团本还没开放"));
+  if (r.inst_max == null) throw new AppError("VALIDATION", tt("副本不存在"));
+  if (!r.realm) throw new AppError("VALIDATION", tt("区服不存在"));
+  if (!r.style) throw new AppError("VALIDATION", tt("团风格不存在"));
+  if (!r.loot) throw new AppError("VALIDATION", tt("分配方式不存在"));
+  if (ev.max_size > r.inst_max) throw new AppError("VALIDATION", tt("该副本最多 {0} 人", r.inst_max));
   if (ev.quota_tank + ev.quota_healer + ev.quota_dps !== ev.max_size)
-    throw new AppError("VALIDATION", "坦克、治疗、DPS 目标人数之和必须等于总容量");
+    throw new AppError("VALIDATION", tt("坦克、治疗、DPS 目标人数之和必须等于总容量"));
   const gather = Date.parse(ev.gather_at), start = Date.parse(ev.start_at), dl = Date.parse(ev.signup_deadline);
-  if (gather > start) throw new AppError("VALIDATION", "集合时间不能晚于开打时间");
-  if (dl > start) throw new AppError("VALIDATION", "报名截止时间不能晚于开打时间");
+  if (gather > start) throw new AppError("VALIDATION", tt("集合时间不能晚于开打时间"));
+  if (dl > start) throw new AppError("VALIDATION", tt("报名截止时间不能晚于开打时间"));
 }
 
 /** 读取出团角色并把区服、阵营写入活动；角色必须属于团长、未归档、在当前大区 */
@@ -118,9 +119,9 @@ async function applyLeaderCharacter(db: Queryable, userId: string, regionId: str
     [ev.leader_character_id],
   );
   const ch = rows[0];
-  if (!ch || ch.user_id !== userId) throw new AppError("FORBIDDEN", "只能用自己的角色出团");
-  if (ch.archived_at) throw new AppError("VALIDATION", "该角色已归档");
-  if (ch.region_id !== regionId) throw new AppError("VALIDATION", "出团角色不在当前大区");
+  if (!ch || ch.user_id !== userId) throw new AppError("FORBIDDEN", tt("只能用自己的角色出团"));
+  if (ch.archived_at) throw new AppError("VALIDATION", tt("该角色已归档"));
+  if (ch.region_id !== regionId) throw new AppError("VALIDATION", tt("出团角色不在当前大区"));
   ev.realm_id = ch.realm_id;
   ev.faction = ch.faction;
 }
@@ -128,13 +129,13 @@ async function applyLeaderCharacter(db: Queryable, userId: string, regionId: str
 export type Actor = { id: string; emailVerified: boolean; isAdmin?: boolean; regionId?: string | null };
 
 export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: { publish?: boolean } = {}) {
-  if (!actor.emailVerified) throw new AppError("FORBIDDEN", "验证邮箱或手机号后才能建团");
+  if (!actor.emailVerified) throw new AppError("FORBIDDEN", tt("验证邮箱或手机号后才能建团"));
   const region = requireRegion(actor.regionId ?? null);
   const ev = eventInput.parse(raw);
   await applyLeaderCharacter(pool, actor.id, region, ev);
   await validateEvent(pool, ev);
   if (opts.publish && Date.parse(ev.signup_deadline) <= Date.now())
-    throw new AppError("VALIDATION", "报名截止时间必须晚于现在");
+    throw new AppError("VALIDATION", tt("报名截止时间必须晚于现在"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query(
       `insert into events (leader_id, title, description, instance_id, realm_id, faction, visibility, style_id,
@@ -175,7 +176,7 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
   return withTx(pool, async (c) => {
     const cur = await lockEventAsLeader(c, eventId, userId);
     if (cur.status === "cancelled" || cur.status === "completed")
-      throw new AppError("INVALID_STATE", "已取消或已结束的活动不能编辑");
+      throw new AppError("INVALID_STATE", tt("已取消或已结束的活动不能编辑"));
     assertReviewToggleAllowed(cur, ev.review_enabled);
 
     // 容量不能缩到已录取人数以下
@@ -186,13 +187,13 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
     const acc: Record<string, number> = { tank: 0, healer: 0, dps: 0 };
     for (const r of cnt) acc[r.role] = r.n;
     if (ev.quota_tank < acc.tank || ev.quota_healer < acc.healer || ev.quota_dps < acc.dps)
-      throw new AppError("VALIDATION", "职责目标人数不能低于已录取人数，请先调整录取");
+      throw new AppError("VALIDATION", tt("职责目标人数不能低于已录取人数，请先调整录取"));
     if (cur.realm_id !== ev.realm_id || cur.faction !== ev.faction) {
       const { rows: n } = await c.query(
         "select count(*)::int n from signups where event_id=$1 and status <> 'withdrawn'",
         [eventId],
       );
-      if (n[0].n > 0) throw new AppError("VALIDATION", "已有报名时不能换到其他区服或阵营的出团角色");
+      if (n[0].n > 0) throw new AppError("VALIDATION", tt("已有报名时不能换到其他区服或阵营的出团角色"));
     }
 
     await c.query(
@@ -263,9 +264,9 @@ export async function publishEvent(pool: Pool, userId: string, eventId: string) 
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, userId);
     if (ev.status === "published") return { id: eventId, status: "published" }; // 幂等
-    if (ev.status !== "draft") throw new AppError("INVALID_STATE", "只有草稿可以发布");
+    if (ev.status !== "draft") throw new AppError("INVALID_STATE", tt("只有草稿可以发布"));
     if (new Date(ev.signup_deadline).getTime() <= Date.now())
-      throw new AppError("VALIDATION", "报名截止时间已过，请先修改时间");
+      throw new AppError("VALIDATION", tt("报名截止时间已过，请先修改时间"));
     await c.query("update events set status='published', published_at=now(), updated_at=now() where id=$1", [eventId]);
     await audit(c, userId, eventId, "event.publish");
     await syncReminders(c, eventId);
@@ -277,8 +278,8 @@ export async function cancelEvent(pool: Pool, userId: string, eventId: string, r
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, userId);
     if (ev.status === "cancelled") return { id: eventId, status: "cancelled" };
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "只有招募中或报名关闭的活动可以取消");
-    if (ev.started_at) throw new AppError("INVALID_STATE", "活动已开始，不能取消；请结束活动");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("只有招募中或报名关闭的活动可以取消"));
+    if (ev.started_at) throw new AppError("INVALID_STATE", tt("活动已开始，不能取消；请结束活动"));
     const r = reason.trim().slice(0, 300);
     await c.query(
       "update events set status='cancelled', cancel_reason=$2, cancelled_at=now(), updated_at=now() where id=$1",
@@ -303,7 +304,7 @@ export async function cancelEvent(pool: Pool, userId: string, eventId: string, r
 export async function deleteDraft(pool: Pool, userId: string, eventId: string) {
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, userId);
-    if (ev.status !== "draft") throw new AppError("INVALID_STATE", "只有草稿可以删除，已发布活动请使用取消");
+    if (ev.status !== "draft") throw new AppError("INVALID_STATE", tt("只有草稿可以删除，已发布活动请使用取消"));
     await c.query("delete from events where id=$1", [eventId]);
     return { ok: true };
   });
@@ -422,17 +423,17 @@ export async function listPublicEvents(db: Queryable, regionId: string | null, f
  * - 只附带最新发布的名单版本（草稿永不公开）
  */
 export async function getEventForViewer(db: Queryable, eventId: string, viewer: { id: string; isAdmin?: boolean } | null) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows } = await db.query(
     `select ${PUBLIC_EVENT_COLUMNS}, ${COUNTS}, e.hidden_at is not null as hidden
        from events e join profiles p on p.id = e.leader_id where e.id = $1`,
     [eventId],
   );
   const ev = rows[0];
-  if (!ev) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!ev) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const isLeader = viewer?.id === ev.leader_id;
-  if (ev.status === "draft" && !isLeader) throw new AppError("NOT_FOUND", "活动不存在");
-  if (ev.hidden && !isLeader && !viewer?.isAdmin) throw new AppError("NOT_FOUND", "活动不存在");
+  if (ev.status === "draft" && !isLeader) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (ev.hidden && !isLeader && !viewer?.isAdmin) throw new AppError("NOT_FOUND", tt("活动不存在"));
 
   const roster = await getPublicRoster(db, eventId);
   let mySignup = null;
@@ -476,15 +477,15 @@ export async function listLeaderEvents(db: Queryable, userId: string) {
 
 /** 团长编辑/管理用（需团长身份） */
 export async function getEventForLeader(db: Queryable, userId: string, eventId: string) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows } = await db.query(
     `select ${PUBLIC_EVENT_COLUMNS}, ${COUNTS},
             (select max(version) from roster_versions r where r.event_id = e.id) as roster_version
        from events e join profiles p on p.id = e.leader_id where e.id = $1`,
     [eventId],
   );
-  if (!rows[0]) throw new AppError("NOT_FOUND", "活动不存在");
-  if (rows[0].leader_id !== userId) throw new AppError("FORBIDDEN", "只有该活动的团长可以管理");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
+  if (rows[0].leader_id !== userId) throw new AppError("FORBIDDEN", tt("只有该活动的团长可以管理"));
   return rows[0];
 }
 
@@ -501,16 +502,16 @@ export async function getAuditLog(db: Queryable, userId: string, eventId: string
 
 // ───────── 举报与管理员 ─────────
 export async function reportEvent(pool: Pool, userId: string, eventId: string, reason: string) {
-  const r = z.string().trim().min(2, "请填写举报原因").max(500).parse(reason);
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  const r = z.string().trim().min(2, tt("请填写举报原因")).max(500).parse(reason);
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rowCount } = await pool.query("select 1 from events where id=$1 and status <> 'draft'", [eventId]);
-  if (!rowCount) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!rowCount) throw new AppError("NOT_FOUND", tt("活动不存在"));
   await pool.query("insert into reports (event_id, reporter_id, reason) values ($1,$2,$3)", [eventId, userId, r]);
   return { ok: true };
 }
 
 export async function listReports(db: Queryable, actor: Actor) {
-  if (!actor.isAdmin) throw new AppError("FORBIDDEN", "需要管理员权限");
+  if (!actor.isAdmin) throw new AppError("FORBIDDEN", tt("需要管理员权限"));
   const { rows } = await db.query(
     `select r.id, r.event_id, r.reason, r.status, r.resolution, r.created_at, r.resolved_at,
             e.title, e.hidden_at, rp.display_name as reporter
@@ -527,10 +528,10 @@ export async function resolveReport(
   action: "hide" | "dismiss" | "unhide",
   resolution = "",
 ) {
-  if (!actor.isAdmin) throw new AppError("FORBIDDEN", "需要管理员权限");
+  if (!actor.isAdmin) throw new AppError("FORBIDDEN", tt("需要管理员权限"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from reports where id=$1 for update", [reportId]);
-    if (!rows[0]) throw new AppError("NOT_FOUND", "举报不存在");
+    if (!rows[0]) throw new AppError("NOT_FOUND", tt("举报不存在"));
     const eventId = rows[0].event_id;
     if (action === "hide") await c.query("update events set hidden_at = now() where id=$1", [eventId]);
     if (action === "unhide") await c.query("update events set hidden_at = null where id=$1", [eventId]);

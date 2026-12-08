@@ -7,6 +7,7 @@ import {
 import { formatLocal, tzAbbr } from "@/lib/time";
 import { lookup, useTimeZone, useToast } from "@/lib/client";
 import { SpecIcon } from "./art";
+import { nm, tt, lang } from "@/lib/i18n";
 
 export function StatusTag({ status }: { status: SignupStatus }) {
   return <span className={`tag tag-${status}`}>{STATUS_LABEL[status]}</span>;
@@ -36,7 +37,7 @@ export function ClassName({ dict, classId, specId }: { dict: Dictionary | null; 
   return (
     <span className="cls" style={{ color: c?.color }}>
       <SpecIcon specId={specId} classId={classId} inline />
-      {s ? s.name_zh : ""}{c?.name_zh ?? classId}
+      {s ? nm(s) + (lang() === "en" ? " " : "") : ""}{nm(c) ?? classId}
     </span>
   );
 }
@@ -67,7 +68,7 @@ export function Seats({
     ["dps", ev.accepted_dps, ev.quota_dps],
   ];
   return (
-    <div className="seats" aria-label="正式席位">
+    <div className="seats" aria-label={tt("正式席位")}>
       {rows.map(([role, have, quota]) => (
         <div key={role} className={`seat-row role-${role}`}>
           <span className="label">{ROLE_LABEL[role]}</span>
@@ -76,7 +77,7 @@ export function Seats({
           </span>
           <span className="count">
             {have}/{quota}
-            {quota - have > 0 && <span className="need small"> 缺{quota - have}</span>}
+            {quota - have > 0 && <span className="need small">{" "}{tt("缺")}{quota - have}</span>}
           </span>
         </div>
       ))}
@@ -88,9 +89,9 @@ export function Seats({
 export function TeamSetup({ ev, rosterOut }: { ev: { quota_tank: number; quota_healer: number; quota_dps: number }; rosterOut?: boolean }) {
   const rows: [Role, number][] = [["tank", ev.quota_tank], ["healer", ev.quota_healer], ["dps", ev.quota_dps]];
   return (
-    <div className="team-setup" aria-label="团队配置">
-      <div className="spread small"><span className="muted">团队配置</span>
-        {rosterOut !== undefined && <span className={`tag ${rosterOut ? "tag-open" : ""}`}>{rosterOut ? "名单已出" : "团长挑人中"}</span>}
+    <div className="team-setup" aria-label={tt("团队配置")}>
+      <div className="spread small"><span className="muted">{tt("团队配置")}</span>
+        {rosterOut !== undefined && <span className={`tag ${rosterOut ? "tag-open" : ""}`}>{rosterOut ? tt("名单已出") : tt("团长挑人中")}</span>}
       </div>
       <div className="setup-row">
         {rows.filter(([, q]) => q > 0).map(([role, q]) => (

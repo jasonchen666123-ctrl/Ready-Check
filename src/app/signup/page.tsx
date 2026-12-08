@@ -8,6 +8,7 @@ import { useDictionary } from "@/lib/client";
 import { useAuthMode } from "@/components/session";
 import { ErrorBox } from "@/components/ui";
 import { CodeField, PhoneField, authError, passwordProblem, toE164, useCooldown } from "@/components/auth-fields";
+import { nm, tt } from "@/lib/i18n";
 
 const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/my/characters");
 const mask = (p: string, dial: string) => { const n = p.slice(dial.length + 1); return `+${dial} ${n.slice(0, 3)}****${n.slice(-4)}`; };
@@ -38,12 +39,12 @@ function Signup() {
   const cd = useCooldown(60);
 
   if (mode === "demo")
-    return <div className="empty"><p>本地演示模式不开放注册，请用演示身份登录。</p><Link className="btn btn-primary" href="/login">去登录</Link></div>;
+    return <div className="empty"><p>{tt("本地演示模式不开放注册，请用演示身份登录。")}</p><Link className="btn btn-primary" href="/login">{tt("去登录")}</Link></div>;
 
   const meta = { display_name: name.trim(), region_id: region };
   const common = () => {
-    if (name.trim().length < 2) return "昵称至少 2 个字";
-    if (!region) return "请选择大区";
+    if (name.trim().length < 2) return tt("昵称至少 2 个字");
+    if (!region) return tt("请选择大区");
     return null;
   };
   const e164 = toE164(dial, phone);
@@ -61,7 +62,7 @@ function Signup() {
     setBusy(false);
     if (error) return setError(authError(error.message));
     // 邮箱已注册时 Supabase 为防探测不报错，只返回空 identities
-    if (data.user && data.user.identities?.length === 0) return setError("这个邮箱已经注册过，请直接登录。");
+    if (data.user && data.user.identities?.length === 0) return setError(tt("这个邮箱已经注册过，请直接登录。"));
     setMailSent(true);
     setCode("");
     cd.start();
@@ -78,7 +79,7 @@ function Signup() {
   async function sendCode(e?: React.FormEvent) {
     e?.preventDefault();
     setTouchedPhone(true);
-    const bad = common() ?? (e164 ? null : "手机号格式不对，请检查区号和号码。");
+    const bad = common() ?? (e164 ? null : tt("手机号格式不对，请检查区号和号码。"));
     if (bad) return setError(bad);
     setBusy(true); setError(null);
     const { error } = await supabaseBrowser().auth.signInWithOtp({ phone: e164!, options: { shouldCreateUser: true, data: meta } });
@@ -91,7 +92,7 @@ function Signup() {
 
   async function verify(e: React.FormEvent) {
     e.preventDefault();
-    if (!/^\d{6}$/.test(code)) return setError("请输入 6 位验证码");
+    if (!/^\d{6}$/.test(code)) return setError(tt("请输入 6 位验证码"));
     setBusy(true); setError(null);
     const { error } = await supabaseBrowser().auth.verifyOtp({ phone: codeSentTo!, token: code, type: "sms" });
     if (error) { setBusy(false); return setError(authError(error.message)); }
@@ -101,16 +102,16 @@ function Signup() {
   if (mailSent)
     return (
       <div className="auth-wrap stack">
-        <header className="auth-head"><Logo /><h1>去邮箱完成验证</h1><p className="muted">验证邮件已发到 <b>{email}</b>。打开邮件，点里面的「验证邮箱」按钮，就完成注册并自动登录。</p></header>
+        <header className="auth-head"><Logo /><h1>{tt("去邮箱完成验证")}</h1><p className="muted">{tt("验证邮件已发到")}{" "}<b>{email}</b>{tt("。打开邮件，点里面的「验证邮箱」按钮，就完成注册并自动登录。")}</p></header>
         <ErrorBox error={error} />
         <div className="panel stack">
-          <p className="small muted">请用同一个浏览器打开邮件里的链接，这样会直接登录。在别的设备上点也能完成验证，回到这里用邮箱和密码登录即可。</p>
-          <Link className="btn btn-primary btn-block" href={`/login?next=${encodeURIComponent(next)}`}>我已经点了链接，去登录</Link>
+          <p className="small muted">{tt("请用同一个浏览器打开邮件里的链接，这样会直接登录。在别的设备上点也能完成验证，回到这里用邮箱和密码登录即可。")}</p>
+          <Link className="btn btn-primary btn-block" href={`/login?next=${encodeURIComponent(next)}`}>{tt("我已经点了链接，去登录")}</Link>
         </div>
         <div className="panel stack">
-          <p className="small muted">没收到？先看看垃圾邮件文件夹，或者重新发送一封。</p>
-          <button className="btn" disabled={busy || cd.left > 0} onClick={resendMail}>{cd.left ? `${cd.left} 秒后可重新发送` : "重新发送验证邮件"}</button>
-          <button className="btn btn-ghost" onClick={() => { setMailSent(false); setError(null); }}>换一个邮箱</button>
+          <p className="small muted">{tt("没收到？先看看垃圾邮件文件夹，或者重新发送一封。")}</p>
+          <button className="btn" disabled={busy || cd.left > 0} onClick={resendMail}>{cd.left ? tt("{0} 秒后可重新发送", cd.left) : tt("重新发送验证邮件")}</button>
+          <button className="btn btn-ghost" onClick={() => { setMailSent(false); setError(null); }}>{tt("换一个邮箱")}</button>
         </div>
       </div>
     );
@@ -118,59 +119,59 @@ function Signup() {
   const regions = dict?.regions ?? [];
   const shared = (
     <>
-      <label className="field"><span>昵称</span><input className="input" required minLength={2} maxLength={40} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} /><small>会显示在团长和队友看到的信用主页上</small></label>
-      <label className="field"><span>大区</span>
+      <label className="field"><span>{tt("昵称")}</span><input className="input" required minLength={2} maxLength={40} autoComplete="nickname" value={name} onChange={(e) => setName(e.target.value)} /><small>{tt("会显示在团长和队友看到的信用主页上")}</small></label>
+      <label className="field"><span>{tt("大区")}</span>
         <select className="input" required value={region} onChange={(e) => setRegion(e.target.value)}>
-          <option value="" disabled>{dict ? "选择你玩的大区" : "正在加载大区…（一直没有就刷新页面）"}</option>
-          {regions.map((r) => <option key={r.id} value={r.id}>{r.name_zh}（{r.id.toUpperCase()}）</option>)}
+          <option value="" disabled>{dict ? tt("选择你玩的大区") : tt("正在加载大区…（一直没有就刷新页面）")}</option>
+          {regions.map((r) => <option key={r.id} value={r.id}>{tt("{0}（{1}）", nm(r), r.id.toUpperCase())}</option>)}
         </select>
-        <small>大厅只显示这个大区的团，之后可以在「我的」里更换</small>
+        <small>{tt("大厅只显示这个大区的团，之后可以在「我的」里更换")}</small>
       </label>
     </>
   );
 
   return (
     <div className="auth-wrap stack">
-      <header className="auth-head"><Logo /><h1>注册</h1><p className="muted">用邮箱或手机号注册，验证后就能报名和建团。</p></header>
-      <div className="auth-tabs" role="tablist" aria-label="注册方式">
-        <button role="tab" aria-selected={tab === "email"} onClick={() => { setTab("email"); setError(null); }}>邮箱注册</button>
-        <button role="tab" aria-selected={tab === "phone"} onClick={() => { setTab("phone"); setError(null); }}>手机号注册</button>
+      <header className="auth-head"><Logo /><h1>{tt("注册")}</h1><p className="muted">{tt("用邮箱或手机号注册，验证后就能报名和建团。")}</p></header>
+      <div className="auth-tabs" role="tablist" aria-label={tt("注册方式")}>
+        <button role="tab" aria-selected={tab === "email"} onClick={() => { setTab("email"); setError(null); }}>{tt("邮箱注册")}</button>
+        <button role="tab" aria-selected={tab === "phone"} onClick={() => { setTab("phone"); setError(null); }}>{tt("手机号注册")}</button>
       </div>
       <ErrorBox error={error} />
 
       {tab === "email" ? (
         <form className="panel stack" onSubmit={signupEmail} noValidate>
           {shared}
-          <label className="field"><span>邮箱</span><input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field"><span>{tt("邮箱")}</span><input className="input" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <div className="field">
-            <span>密码</span>
+            <span>{tt("密码")}</span>
             <div className="pw-wrap">
               <input className="input" type={showPw ? "text" : "password"} autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="pw-hint" />
-              <button type="button" onClick={() => setShowPw((v) => !v)} aria-pressed={showPw}>{showPw ? "隐藏" : "显示"}</button>
+              <button type="button" onClick={() => setShowPw((v) => !v)} aria-pressed={showPw}>{showPw ? tt("隐藏") : tt("显示")}</button>
             </div>
             <div className="pw-meter" aria-hidden="true">{strength.map((on, i) => <i key={i} className={on ? "on" : ""} />)}</div>
-            <small id="pw-hint">至少 8 位，同时包含字母和数字</small>
+            <small id="pw-hint">{tt("至少 8 位，同时包含字母和数字")}</small>
           </div>
-          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "注册中…" : "注册并发送验证邮件"}</button>
-          <p className="small muted">已有账号？<Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--gold)" }}>登录</Link></p>
+          <button className="btn btn-primary btn-block" disabled={busy}>{busy ? tt("注册中…") : tt("注册并发送验证邮件")}</button>
+          <p className="small muted">{tt("已有账号？")}<Link href={`/login?next=${encodeURIComponent(next)}`} style={{ color: "var(--gold)" }}>{tt("登录")}</Link></p>
         </form>
       ) : !codeSentTo ? (
         <form className="panel stack" onSubmit={sendCode} noValidate>
           {shared}
           <PhoneField dial={dial} phone={phone} onDial={setDial} onPhone={setPhone} invalid={touchedPhone && !!phone && !e164} />
-          <button className="btn btn-primary btn-block" disabled={busy || cd.left > 0}>{busy ? "发送中…" : cd.left ? `${cd.left} 秒后可重新获取` : "获取验证码"}</button>
-          <p className="small faint">手机号注册不需要密码，每次用短信验证码登录。短信可能产生运营商费用。</p>
-          <p className="small muted">已有账号？<Link href={`/login?next=${encodeURIComponent(next)}&via=phone`} style={{ color: "var(--gold)" }}>登录</Link></p>
+          <button className="btn btn-primary btn-block" disabled={busy || cd.left > 0}>{busy ? tt("发送中…") : cd.left ? tt("{0} 秒后可重新获取", cd.left) : tt("获取验证码")}</button>
+          <p className="small faint">{tt("手机号注册不需要密码，每次用短信验证码登录。短信可能产生运营商费用。")}</p>
+          <p className="small muted">{tt("已有账号？")}<Link href={`/login?next=${encodeURIComponent(next)}&via=phone`} style={{ color: "var(--gold)" }}>{tt("登录")}</Link></p>
         </form>
       ) : (
         <form className="panel stack" onSubmit={verify}>
-          <p className="small muted">验证码已发送到 <b>{mask(codeSentTo, dial)}</b>，10 分钟内有效。</p>
+          <p className="small muted">{tt("验证码已发送到")}{" "}<b>{mask(codeSentTo, dial)}</b>{tt("，10 分钟内有效。")}</p>
           <div className="code-row">
             <CodeField value={code} onChange={setCode} />
-            <button type="button" className="btn" disabled={busy || cd.left > 0} onClick={() => sendCode()}>{cd.left ? `${cd.left}s` : "重新发送"}</button>
+            <button type="button" className="btn" disabled={busy || cd.left > 0} onClick={() => sendCode()}>{cd.left ? `${cd.left}s` : tt("重新发送")}</button>
           </div>
-          <button className="btn btn-primary btn-block" disabled={busy || code.length !== 6}>{busy ? "验证中…" : "完成注册"}</button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCodeSentTo(null); setError(null); }}>换一个手机号</button>
+          <button className="btn btn-primary btn-block" disabled={busy || code.length !== 6}>{busy ? tt("验证中…") : tt("完成注册")}</button>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => { setCodeSentTo(null); setError(null); }}>{tt("换一个手机号")}</button>
         </form>
       )}
     </div>

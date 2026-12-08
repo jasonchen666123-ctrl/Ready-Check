@@ -4,6 +4,7 @@ import { withTx, type Queryable } from "./db";
 import { AppError } from "./errors";
 import { isUuid } from "./guards";
 import { audit, emit, managersOf } from "./notifications";
+import { tt } from "@/lib/i18n";
 
 /**
  * 团聊天
@@ -24,15 +25,15 @@ const sendInput = z.object({
 type Viewer = { id: string; isAdmin?: boolean; regionId?: string | null } | null;
 
 async function loadEvent(db: Queryable, eventId: string, viewer: Viewer, lock = false) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows } = await db.query(
     `select e.*, r.region_id from events e join realms r on r.id = e.realm_id where e.id = $1 ${lock ? "for share of e" : ""}`,
     [eventId],
   );
   const ev = rows[0];
-  if (!ev) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!ev) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const mgr = managersOf(ev).includes(viewer?.id ?? "");
-  if ((ev.status === "draft" || ev.hidden_at) && !mgr && !viewer?.isAdmin) throw new AppError("NOT_FOUND", "活动不存在");
+  if ((ev.status === "draft" || ev.hidden_at) && !mgr && !viewer?.isAdmin) throw new AppError("NOT_FOUND", tt("活动不存在"));
   return ev;
 }
 
@@ -55,7 +56,7 @@ async function standing(db: Queryable, ev: any, viewer: Viewer) {
   }
   if (!name) {
     const { rows } = await db.query("select display_name from profiles where id = $1", [viewer.id]);
-    name = rows[0]?.display_name ?? "玩家";
+    name = rows[0]?.display_name ?? tt("玩家");
   }
   const { rows: m } = await db.query("select 1 from raid_chat_mutes where event_id = $1 and user_id = $2", [ev.id, viewer.id]);
   let reason: string | null = null;
@@ -98,7 +99,7 @@ export async function listChat(db: Queryable, eventId: string, viewer: Viewer, o
   let cond = "";
   if (opts.before) {
     const [ts, id] = opts.before.split("|");
-    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", "游标无效");
+    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", tt("游标无效"));
     args.push(ts, id);
     cond = "and (created_at, id) < ($3::timestamptz, $4::uuid)";
   }
@@ -136,18 +137,18 @@ export async function getChatMessage(db: Queryable, id: string, viewer: Viewer) 
 
 export async function sendChat(pool: Pool, viewer: NonNullable<Viewer>, eventId: string, raw: unknown) {
   const parsed = sendInput.safeParse(raw);
-  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "消息无效");
+  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? tt("消息无效"));
   const input = parsed.data;
   return withTx(pool, async (c) => {
     const ev = await loadEvent(c, eventId, viewer, true);
     const me = await standing(c, ev, viewer);
-    if (input.announce && !me.isManager) throw new AppError("FORBIDDEN", "只有团长、实际指挥或副团长可以发公告");
+    if (input.announce && !me.isManager) throw new AppError("FORBIDDEN", tt("只有团长、实际指挥或副团长可以发公告"));
     if (!me.canPost) {
       const msg: Record<string, string> = {
-        muted: "你已被团长禁言", off: "团长已关闭聊天", leaders: "当前只有团长可以发言", roster: "当前只有正式名单成员可以发言",
-        signed_up: "报名后才能在这里发言", region: "只能在自己大区的团里发言", cancelled: "活动已取消",
+        muted: tt("你已被团长禁言"), off: tt("团长已关闭聊天"), leaders: tt("当前只有团长可以发言"), roster: tt("当前只有正式名单成员可以发言"),
+        signed_up: tt("报名后才能在这里发言"), region: tt("只能在自己大区的团里发言"), cancelled: tt("活动已取消"),
       };
-      throw new AppError("FORBIDDEN", msg[me.reason ?? ""] ?? "当前不能发言");
+      throw new AppError("FORBIDDEN", msg[me.reason ?? ""] ?? tt("当前不能发言"));
     }
     // 限流：同一团 2 秒 1 条
     await c.query("select pg_advisory_xact_lock(hashtext($1))", [`chat:${eventId}:${viewer.id}`]);
@@ -155,7 +156,7 @@ export async function sendChat(pool: Pool, viewer: NonNullable<Viewer>, eventId:
       "select 1 from raid_chat_messages where event_id = $1 and user_id = $2 and created_at > clock_timestamp() - interval '2 seconds'",
       [eventId, viewer.id],
     );
-    if (last[0]) throw new AppError("VALIDATION", "发得太快了，请稍等一下");
+    if (last[0]) throw new AppError("VALIDATION", tt("发得太快了，请稍等一下"));
     const kind = input.announce ? "announcement" : "message";
     const pin = input.announce ? input.pin !== false : false;
     if (pin) await c.query("update raid_chat_messages set pinned = false where event_id = $1 and pinned", [eventId]);
@@ -181,14 +182,14 @@ export async function sendChat(pool: Pool, viewer: NonNullable<Viewer>, eventId:
 }
 
 export async function deleteChat(pool: Pool, viewer: NonNullable<Viewer>, messageId: string) {
-  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", "消息不存在");
+  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", tt("消息不存在"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from raid_chat_messages where id = $1 for update", [messageId]);
     const m = rows[0];
-    if (!m) throw new AppError("NOT_FOUND", "消息不存在");
+    if (!m) throw new AppError("NOT_FOUND", tt("消息不存在"));
     const ev = await loadEvent(c, m.event_id, viewer);
     const isManager = managersOf(ev).includes(viewer.id);
-    if (m.user_id !== viewer.id && !isManager && !viewer.isAdmin) throw new AppError("FORBIDDEN", "只能删除自己的消息");
+    if (m.user_id !== viewer.id && !isManager && !viewer.isAdmin) throw new AppError("FORBIDDEN", tt("只能删除自己的消息"));
     if (m.deleted_at) return { ok: true };
     await c.query("update raid_chat_messages set deleted_at = now(), deleted_by = $2, pinned = false where id = $1", [messageId, viewer.id]);
     if (m.user_id !== viewer.id) await audit(c, viewer.id, m.event_id, "chat.delete", { id: messageId, author: m.user_id });
@@ -198,13 +199,13 @@ export async function deleteChat(pool: Pool, viewer: NonNullable<Viewer>, messag
 }
 
 export async function pinChat(pool: Pool, viewer: NonNullable<Viewer>, messageId: string, pinned: boolean) {
-  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", "消息不存在");
+  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", tt("消息不存在"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from raid_chat_messages where id = $1 for update", [messageId]);
     const m = rows[0];
-    if (!m || m.deleted_at) throw new AppError("NOT_FOUND", "消息不存在");
+    if (!m || m.deleted_at) throw new AppError("NOT_FOUND", tt("消息不存在"));
     const ev = await loadEvent(c, m.event_id, viewer);
-    if (!managersOf(ev).includes(viewer.id)) throw new AppError("FORBIDDEN", "只有团长、实际指挥或副团长可以置顶");
+    if (!managersOf(ev).includes(viewer.id)) throw new AppError("FORBIDDEN", tt("只有团长、实际指挥或副团长可以置顶"));
     if (pinned) await c.query("update raid_chat_messages set pinned = false where event_id = $1 and pinned", [m.event_id]);
     await c.query("update raid_chat_messages set pinned = $2 where id = $1", [messageId, pinned]);
     await broadcast(c, m.event_id, "chat_update", messageId);
@@ -214,10 +215,10 @@ export async function pinChat(pool: Pool, viewer: NonNullable<Viewer>, messageId
 
 /** 团长设置发言权限 */
 export async function setChatPolicy(pool: Pool, viewer: NonNullable<Viewer>, eventId: string, policy: unknown) {
-  if (!CHAT_POLICIES.includes(policy as ChatPolicy)) throw new AppError("VALIDATION", "发言权限无效");
+  if (!CHAT_POLICIES.includes(policy as ChatPolicy)) throw new AppError("VALIDATION", tt("发言权限无效"));
   return withTx(pool, async (c) => {
     const ev = await loadEvent(c, eventId, viewer);
-    if (!managersOf(ev).includes(viewer.id)) throw new AppError("FORBIDDEN", "只有团长、实际指挥或副团长可以修改发言权限");
+    if (!managersOf(ev).includes(viewer.id)) throw new AppError("FORBIDDEN", tt("只有团长、实际指挥或副团长可以修改发言权限"));
     await c.query("update events set chat_policy = $2 where id = $1", [eventId, policy]);
     await audit(c, viewer.id, eventId, "chat.policy", { from: ev.chat_policy, to: policy });
     await broadcast(c, eventId, "chat_policy");
@@ -227,12 +228,12 @@ export async function setChatPolicy(pool: Pool, viewer: NonNullable<Viewer>, eve
 
 /** 禁言 / 解除禁言（不能禁言团长、实际指挥、副团长） */
 export async function setChatMute(pool: Pool, viewer: NonNullable<Viewer>, eventId: string, userId: string, muted: boolean) {
-  if (!isUuid(userId)) throw new AppError("VALIDATION", "玩家无效");
+  if (!isUuid(userId)) throw new AppError("VALIDATION", tt("玩家无效"));
   return withTx(pool, async (c) => {
     const ev = await loadEvent(c, eventId, viewer);
     const mgr = managersOf(ev);
-    if (!mgr.includes(viewer.id)) throw new AppError("FORBIDDEN", "只有团长、实际指挥或副团长可以禁言");
-    if (mgr.includes(userId)) throw new AppError("VALIDATION", "不能禁言团长、实际指挥或副团长");
+    if (!mgr.includes(viewer.id)) throw new AppError("FORBIDDEN", tt("只有团长、实际指挥或副团长可以禁言"));
+    if (mgr.includes(userId)) throw new AppError("VALIDATION", tt("不能禁言团长、实际指挥或副团长"));
     if (muted)
       await c.query("insert into raid_chat_mutes (event_id, user_id, muted_by) values ($1,$2,$3) on conflict do nothing", [eventId, userId, viewer.id]);
     else await c.query("delete from raid_chat_mutes where event_id = $1 and user_id = $2", [eventId, userId]);

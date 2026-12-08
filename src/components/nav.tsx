@@ -6,6 +6,8 @@ import { NotificationBell, useNotify } from "./notifications";
 import { BetaBadge } from "./beta";
 import { useSession } from "./session";
 import { LOGO_SVG } from "@/lib/art-data";
+import { lang, setLang } from "@/lib/i18n";
+import { tr, tt } from "@/lib/i18n";
 
 const I = {
   find: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></svg>,
@@ -14,13 +16,33 @@ const I = {
   me: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>,
 };
 
-const ITEMS = [
+const ITEMS = tr([
   { href: "/raids", label: "找团", icon: I.find, match: ["/raids"] },
   { href: "/my/events", label: "我的活动", icon: I.mine, match: ["/my/events", "/leader"] },
   { href: "/chats", label: "聊天", icon: I.chat, match: ["/chats"] },
   { href: "/notifications", label: "消息", icon: null, match: ["/notifications", "/messages"] },
   { href: "/me", label: "我的", icon: I.me, match: ["/me", "/my/characters", "/login", "/signup", "/admin"] },
-];
+]);
+
+/** 语言切换：显示要切过去的语言，点了写 cookie 并刷新页面 */
+export function LangSwitch({ className = "" }: { className?: string }) {
+  const cur = lang();
+  const to = cur === "en" ? "zh" : "en";
+  const session = useSession();
+  const go = async () => {
+    // 登录用户顺便把推送和邮件提醒的语言也改过去（失败不影响切换）
+    if (session) {
+      await fetch("/api/me/notification-settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: to === "en" ? "en" : "zh-CN" }) }).catch(() => {});
+    }
+    setLang(to);
+  };
+  return (
+    <button type="button" className={`lang-sw ${className}`} onClick={go}
+      aria-label={cur === "en" ? "切换到中文" : "Switch to English"} title={cur === "en" ? "切换到中文" : "Switch to English"}>
+      {cur === "en" ? "中文" : "EN"}
+    </button>
+  );
+}
 
 export function Logo() {
   return <span className="logo-mark" dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />;
@@ -36,11 +58,11 @@ export function Nav() {
   return (
     <>
       <header className="top">
-        <Link href="/raids" className="logo" aria-label="Ready Check 首页">
+        <Link href="/raids" className="logo" aria-label={tt("Ready Check 首页")}>
           <Logo />
-          <span><b>Ready Check <BetaBadge /></b><small>魔兽无限组团助手</small></span>
+          <span><b>Ready Check <BetaBadge /></b><small>{tt("魔兽无限组团助手")}</small></span>
         </Link>
-        <nav className="tnav" aria-label="主导航">
+        <nav className="tnav" aria-label={tt("主导航")}>
           {ITEMS.filter((it) => it.icon).map((it) => (
             <Link key={it.href} href={it.href} aria-current={isActive(it.match) ? "page" : undefined}>
               {it.label}{badge(it.href)}
@@ -49,15 +71,16 @@ export function Nav() {
         </nav>
         <div className="me">
           <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />
+          <LangSwitch />
           <RegionBadge compact />
           {session ? (
             <Link href="/me" className="me-link"><i aria-hidden>{session.displayName.slice(0, 1)}</i><span>{session.displayName}</span></Link>
           ) : (
-            <Link href="/login" className="btn btn-sm">登录</Link>
+            <Link href="/login" className="btn btn-sm">{tt("登录")}</Link>
           )}
         </div>
       </header>
-      <nav className="tabbar" aria-label="主导航">
+      <nav className="tabbar" aria-label={tt("主导航")}>
         {ITEMS.map((it) => {
           const active = isActive(it.match);
           if (!it.icon) return <NotificationBell key={it.href} active={active} />;

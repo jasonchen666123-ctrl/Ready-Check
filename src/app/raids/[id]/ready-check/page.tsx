@@ -5,18 +5,19 @@ import { api, lookup, useDictionary } from "@/lib/client";
 import { Empty, ErrorBox } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { InstanceIcon, useNotify } from "@/components/notifications";
+import { nm, tr, tt } from "@/lib/i18n";
 
-const TX = {
-  "zh-CN": { title: "就绪确认", back: "返回团队", start: "发起就绪确认", dur: "确认时长", s: (n: number) => `${n} 秒`, cancel: "取消确认",
-    ready: "已就绪", notReady: "未就绪", pending: "未回应", left: (n: number) => `剩余 ${n} 秒`, none: "还没有发起过就绪确认。",
+const TX = tr({
+  "zh-CN": { title: "就绪确认", back: "返回团队", start: "发起就绪确认", dur: "确认时长", s: (n: number) => tt("{0} 秒", n), cancel: "取消确认",
+    ready: "已就绪", notReady: "未就绪", pending: "未回应", left: (n: number) => tt("剩余 {0} 秒", n), none: "还没有发起过就绪确认。",
     wait: "等待团长发起就绪确认。", window: "开打前 2 小时内或活动进行中才能发起。", st: { open: "进行中", completed: "已完成", expired: "已超时", cancelled: "已取消" } as Record<string, string>,
-    you: "你", login: "登录后查看。", summary: (r: number, n: number, p: number) => `就绪 ${r} · 未就绪 ${n} · 未回应 ${p}` },
+    you: "你", login: "登录后查看。", summary: (r: number, n: number, p: number) => tt("就绪 {0} · 未就绪 {1} · 未回应 {2}", r, n, p) },
   en: { title: "Ready check", back: "Back to raid", start: "Start ready check", dur: "Time to answer", s: (n: number) => `${n}s`, cancel: "Cancel check",
     ready: "Ready", notReady: "Not ready", pending: "No answer", left: (n: number) => `${n}s left`, none: "No ready check yet.",
     wait: "Waiting for the leader to start a ready check.", window: "You can start one within 2 hours of the start time or while the raid is running.",
     st: { open: "In progress", completed: "Completed", expired: "Timed out", cancelled: "Cancelled" } as Record<string, string>,
     you: "you", login: "Log in to view.", summary: (r: number, n: number, p: number) => `Ready ${r} · Not ready ${n} · No answer ${p}` },
-};
+});
 
 export default function ReadyCheckPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -47,7 +48,7 @@ export default function ReadyCheckPage({ params }: { params: Promise<{ id: strin
   const left = open ? Math.max(0, Math.round((Date.parse(d.check.expires_at) - (now + skew)) / 1000)) : 0;
   useEffect(() => { if (open && left === 0) load(); }, [open, left, load]);
 
-  if (!session) return <Empty action={<Link className="btn btn-primary" href={`/login?next=/raids/${id}/ready-check`}>登录</Link>}>{x.login}</Empty>;
+  if (!session) return <Empty action={<Link className="btn btn-primary" href={`/login?next=/raids/${id}/ready-check`}>{tt("登录")}</Link>}>{x.login}</Empty>;
   const act = (p: Promise<unknown>) => p.then(load).catch((e) => setErr(e.message));
   const inst = d?.event?.instance_id ? L.inst[d.event.instance_id] : null;
   const cnt = (k: string) => d?.responses?.filter((r: any) => r.response === k).length ?? 0;
@@ -56,7 +57,7 @@ export default function ReadyCheckPage({ params }: { params: Promise<{ id: strin
     <>
       <header className="page-head">
         <div className="row" style={{ gap: 12 }}>
-          {d?.event?.instance_id && <InstanceIcon id={d.event.instance_id} name={locale === "en" ? inst?.name_en : inst?.name_zh} />}
+          {d?.event?.instance_id && <InstanceIcon id={d.event.instance_id} name={locale === "en" ? inst?.name_en : nm(inst)} />}
           <div><h1>{x.title}</h1><p>{d?.event?.title}</p></div>
         </div>
         <Link className="btn btn-sm" href={`/raids/${id}`}>{x.back}</Link>

@@ -7,6 +7,8 @@ import {
   metaOf, renderNotification, NOTIFY_CATEGORIES, REMINDER_OFFSETS, SETTING_KEYS,
   type NotifyCategory, type NotifyLocale, type NotifyParams, type NotifyPriority, type NotifyType, type SettingKey,
 } from "@/lib/notify-templates";
+import { tt } from "@/lib/i18n";
+import { lang } from "@/lib/i18n";
 
 /* ═════════════════════════ 发送 ═════════════════════════ */
 
@@ -100,7 +102,8 @@ const settingsInput = z.object({
 }).partial();
 
 function rowToSettings(r: Record<string, any> | undefined): NotifySettings {
-  if (!r) return { ...DEFAULT_SETTINGS };
+  // 还没保存过设置：通知语言跟随当前界面语言（网站默认英文）
+  if (!r) return { ...DEFAULT_SETTINGS, locale: lang() === "en" ? "en" : "zh-CN" };
   return {
     ...DEFAULT_SETTINGS,
     ...Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter((k) => r[k] !== undefined).map((k) => [k, r[k]])),
@@ -231,7 +234,7 @@ export async function listNotifications(db: Queryable, userId: string, raw: Reco
   if (q.unread) where += " and n.read_at is null";
   if (q.cursor) {
     const [ts, id] = q.cursor.split("|");
-    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", "游标无效");
+    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", tt("游标无效"));
     args.push(ts, id);
     where += ` and (n.created_at, n.id) < ($${args.length - 1}::timestamptz, $${args.length}::uuid)`;
   }
@@ -287,7 +290,7 @@ async function syncDevices(db: Queryable, userId: string) {
 
 export async function markRead(db: Queryable, userId: string, raw: unknown = { all: true }) {
   const q = readInput.parse(raw ?? { all: true });
-  if (!q.all && !q.ids?.length) throw new AppError("VALIDATION", "请指定要标为已读的消息");
+  if (!q.all && !q.ids?.length) throw new AppError("VALIDATION", tt("请指定要标为已读的消息"));
   const args: unknown[] = [userId];
   let where = "user_id = $1 and read_at is null and deleted_at is null";
   if (!q.all) { args.push(q.ids); where += " and id = any($2::uuid[])"; }
@@ -302,7 +305,7 @@ export const markAllRead = (db: Queryable, userId: string) => markRead(db, userI
 
 export async function deleteNotifications(db: Queryable, userId: string, ids: string[]) {
   const list = ids.filter(isUuid);
-  if (!list.length) throw new AppError("VALIDATION", "请指定要删除的消息");
+  if (!list.length) throw new AppError("VALIDATION", tt("请指定要删除的消息"));
   const { rowCount } = await db.query(
     "update notifications set deleted_at = now() where user_id = $1 and id = any($2::uuid[]) and deleted_at is null",
     [userId, list],

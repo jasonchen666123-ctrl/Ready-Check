@@ -7,6 +7,7 @@ import { ROLE_LABEL, eventPhase } from "@/lib/constants";
 import { AttendanceTag, ClassName, Empty, ErrorBox, LocalTime, PhaseTag, StatusTag } from "@/components/ui";
 import { useSession } from "@/components/session";
 import { RaidIcon } from "@/components/art";
+import { nm, tt } from "@/lib/i18n";
 
 export default function MyEventsPage() {
   const session = useSession();
@@ -24,21 +25,21 @@ export default function MyEventsPage() {
     api("/api/me/events").then(setLed).catch((e) => setError(e.message));
   }, [session]);
 
-  if (!session) return <Empty action={<Link className="btn btn-primary" href="/login?next=/my/events">登录</Link>}>登录后查看你报名和组织的活动。</Empty>;
+  if (!session) return <Empty action={<Link className="btn btn-primary" href="/login?next=/my/events">{tt("登录")}</Link>}>{tt("登录后查看你报名和组织的活动。")}</Empty>;
 
   return (
     <>
       <header className="page-head">
-        <div><h1>我的活动</h1><p className="sub">报名进度。出勤意向由你填写，审核结果由团长决定；你组织的团也在这里。</p></div>
-        <Link className="btn btn-primary" href="/leader/raids/new">建团</Link>
+        <div><h1>{tt("我的活动")}</h1><p className="sub">{tt("报名进度。出勤意向由你填写，审核结果由团长决定；你组织的团也在这里。")}</p></div>
+        <Link className="btn btn-primary" href="/leader/raids/new">{tt("建团")}</Link>
       </header>
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "joined"} onClick={() => setTab("joined")}>已报名 {signups ? `(${signups.length})` : ""}</button>
-        <button role="tab" aria-selected={tab === "led"} onClick={() => setTab("led")}>我组织的 {led ? `(${led.length})` : ""}</button>
+        <button role="tab" aria-selected={tab === "joined"} onClick={() => setTab("joined")}>{tt("已报名")}{" "}{signups ? `(${signups.length})` : ""}</button>
+        <button role="tab" aria-selected={tab === "led"} onClick={() => setTab("led")}>{tt("我组织的")}{" "}{led ? `(${led.length})` : ""}</button>
       </div>
       <ErrorBox error={error} />
       {tab === "joined" && (
-        signups?.length === 0 ? <Empty action={<Link className="btn" href="/raids">去找团</Link>}>还没有报名任何活动。</Empty> : (
+        signups?.length === 0 ? <Empty action={<Link className="btn" href="/raids">{tt("去找团")}</Link>}>{tt("还没有报名任何活动。")}</Empty> : (
           <div className="panel list">
             {signups?.map((s) => (
               <Link key={s.id} href={`/raids/${s.event_id}`} className="evrow">
@@ -49,16 +50,16 @@ export default function MyEventsPage() {
                   <PhaseTag ev={{ status: s.event_status, signup_deadline: s.signup_deadline, start_at: s.start_at }} />
                 </div>
                 <div className="row small muted">
-                  <LocalTime value={s.start_at} /> <span>{L.inst[s.instance_id]?.name_zh}</span>
+                  <LocalTime value={s.start_at} /> <span>{nm(L.inst[s.instance_id])}</span>
                 </div>
                 <div className="row small">
                   <span>{s.char_snapshot.name}</span>
                   <ClassName dict={dict} classId={s.char_snapshot.class_id} specId={s.spec_id} />
                   <span className="muted">{ROLE_LABEL[s.role as "dps"]}</span>
-                  <span className="muted">审核</span><StatusTag status={s.status} />
-                  <span className="muted">出勤</span><AttendanceTag value={s.attendance} />
-                  {s.status === "bench" && <span className="muted">替补 #{s.bench_order}</span>}
-                  {s.status === "accepted" && s.group_no && <span className="muted">第 {s.group_no} 队</span>}
+                  <span className="muted">{tt("审核")}</span><StatusTag status={s.status} />
+                  <span className="muted">{tt("出勤")}</span><AttendanceTag value={s.attendance} />
+                  {s.status === "bench" && <span className="muted">{tt("替补 #")}{s.bench_order}</span>}
+                  {s.status === "accepted" && s.group_no && <span className="muted">{tt("第 {0} 队", s.group_no)}</span>}
                 </div>
                 </div>
               </Link>
@@ -67,7 +68,7 @@ export default function MyEventsPage() {
         )
       )}
       {tab === "led" && (
-        led?.length === 0 ? <Empty action={<Link className="btn btn-primary" href="/leader/raids/new">建团</Link>}>你还没有组织过活动。</Empty> : (
+        led?.length === 0 ? <Empty action={<Link className="btn btn-primary" href="/leader/raids/new">{tt("建团")}</Link>}>{tt("你还没有组织过活动。")}</Empty> : (
           <div className="panel list">
             {led?.map((e) => {
               const pending = e.candidate_count;
@@ -78,10 +79,10 @@ export default function MyEventsPage() {
                   <div className="spread"><b>{e.title}</b><PhaseTag ev={e} /></div>
                   <div className="row small muted">
                     <LocalTime value={e.start_at} />
-                    <span>正式 <span className="num">{e.accepted_tank + e.accepted_healer + e.accepted_dps}/{e.max_size}</span></span>
-                    <span>候选 <span className="num">{pending}</span></span>
-                    <span>{e.roster_version ? `名单第 ${e.roster_version} 版` : "名单未发布"}</span>
-                    {eventPhase(e) === "draft" && <span>草稿，仅你可见</span>}
+                    <span>{tt("正式")}{" "}<span className="num">{e.accepted_tank + e.accepted_healer + e.accepted_dps}/{e.max_size}</span></span>
+                    <span>{tt("候选")}{" "}<span className="num">{pending}</span></span>
+                    <span>{e.roster_version ? tt("名单第 {0} 版", e.roster_version) : tt("名单未发布")}</span>
+                    {eventPhase(e) === "draft" && <span>{tt("草稿，仅你可见")}</span>}
                   </div>
                   </div>
                 </Link>

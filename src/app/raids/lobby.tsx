@@ -10,6 +10,8 @@ import { Empty, ErrorBox } from "@/components/ui";
 import { SpecIcon } from "@/components/art";
 import { useRegionId, useSession } from "@/components/session";
 import { RealmPicker, RegionChooser } from "@/components/region";
+import { nm, tt, tj } from "@/lib/i18n";
+import { alt } from "@/lib/i18n";
 
 type Character = {
   id: string; name: string; realm_id: string; faction: "alliance" | "horde"; class_id: string;
@@ -148,22 +150,21 @@ export function Lobby() {
     <>
       <header className="page-head lobby-head">
         <div>
-          <h1>今晚打哪个团？</h1>
+          <h1>{tt("今晚打哪个团？")}</h1>
           <p className="sub">
             {active
-              ? <>按你的角色 {active.name}（{L.realm[active.realm_id]?.name_zh ?? active.realm_id}，{FACTION_LABEL[active.faction]}，{myRoles.map((r) => ROLE_LABEL[r]).join("、")}）匹配可报名的团。</>
-              : <>只显示 <Link href="/me#region" className="region-inline">{region?.name_zh ?? regionId.toUpperCase()}</Link> 的区服和活动。</>}
-            {tzName && <>时间按你的时区 {tzName} 显示。</>}
+              ? <>{tt("按你的角色 {0}（{1}，{2}，{3}）匹配可报名的团。", active.name, nm(L.realm[active.realm_id]) ?? active.realm_id, FACTION_LABEL[active.faction], myRoles.map((r) => ROLE_LABEL[r]).join(tt("、")))}{" "}</>
+              : <>{tj("只显示 {0} 的区服和活动。", <Link href="/me#region" className="region-inline">{nm(region) ?? regionId.toUpperCase()}</Link>)}{" "}</>}
+            {tzName && <>{tt("时间按你的时区 {0} 显示。", tzName)}</>}
           </p>
         </div>
         {session && (
           <div className="row" style={{ gap: 8, flex: "none" }}>
             {led && led.length > 0 && (
-              <Link className="btn" href={led.length === 1 ? `/leader/raids/${led[0].id}` : "/my/events?tab=led"}>
-                团长工具 <span className="num">{led.length}</span>
+              <Link className="btn" href={led.length === 1 ? `/leader/raids/${led[0].id}` : "/my/events?tab=led"}>{tt("团长工具")}{" "}<span className="num">{led.length}</span>
               </Link>
             )}
-            <Link className="btn btn-primary" href="/leader/raids/new">建团</Link>
+            <Link className="btn btn-primary" href="/leader/raids/new">{tt("建团")}</Link>
           </div>
         )}
       </header>
@@ -171,14 +172,14 @@ export function Lobby() {
       <div className="stack" style={{ marginBottom: 18, gap: 10 }}>
         {session && chars.length > 0 && (
           <>
-            <div className="small muted">当前角色</div>
+            <div className="small muted">{tt("当前角色")}</div>
             <div className="chips hs">
               {chars.map((c) => (
                 <button key={c.id} className="chip" aria-pressed={c.id === activeId}
                   onClick={() => { setActiveId(c.id); setActiveCharacterId(c.id); }}>
                   <SpecIcon specId={c.spec_id} classId={c.class_id} inline />
-                  {c.name} · {L.cls[c.class_id]?.name_zh ?? c.class_id}
-                  <span className="faint">{L.realm[c.realm_id]?.name_zh ?? ""}</span>
+                  {c.name} · {nm(L.cls[c.class_id]) ?? c.class_id}
+                  <span className="faint">{nm(L.realm[c.realm_id]) ?? ""}</span>
                 </button>
               ))}
             </div>
@@ -186,47 +187,46 @@ export function Lobby() {
         )}
 
         <div className="spread" style={{ alignItems: "flex-start" }}>
-          <div className="chips" role="group" aria-label="快捷筛选">
-            <button className="chip" aria-pressed={quick.tonight} onClick={() => setQuick((q) => ({ ...q, tonight: !q.tonight }))}>今晚</button>
+          <div className="chips" role="group" aria-label={tt("快捷筛选")}>
+            <button className="chip" aria-pressed={quick.tonight} onClick={() => setQuick((q) => ({ ...q, tonight: !q.tonight }))}>{tt("今晚")}</button>
             <button className="chip" aria-pressed={quick.sameRealm} disabled={!active}
-              onClick={() => setQuick((q) => ({ ...q, sameRealm: !q.sameRealm }))}>同服同阵营</button>
+              onClick={() => setQuick((q) => ({ ...q, sameRealm: !q.sameRealm }))}>{tt("同服同阵营")}</button>
             <button className="chip" aria-pressed={quick.myRole} disabled={!active}
-              onClick={() => setQuick((q) => ({ ...q, myRole: !q.myRole }))}>要我的职责</button>
-            <button className="chip" aria-pressed={f.sort === "leader"} onClick={() => set("sort", f.sort === "leader" ? "" : "leader")}>团长信用优先</button>
-            <button className="chip" aria-pressed={f.minScore === "4.5"} onClick={() => set("minScore", f.minScore === "4.5" ? "" : "4.5")}>团长 4.5 星以上</button>
-            <button className="chip" aria-pressed={f.review === "on"} onClick={() => set("review", f.review === "on" ? "" : "on")}>开启评价</button>
-            {anyFilter && <button className="chip" onClick={clearAll}>清除筛选</button>}
+              onClick={() => setQuick((q) => ({ ...q, myRole: !q.myRole }))}>{tt("要我的职责")}</button>
+            <button className="chip" aria-pressed={f.sort === "leader"} onClick={() => set("sort", f.sort === "leader" ? "" : "leader")}>{tt("团长信用优先")}</button>
+            <button className="chip" aria-pressed={f.minScore === "4.5"} onClick={() => set("minScore", f.minScore === "4.5" ? "" : "4.5")}>{tt("团长 4.5 星以上")}</button>
+            <button className="chip" aria-pressed={f.review === "on"} onClick={() => set("review", f.review === "on" ? "" : "on")}>{tt("开启评价")}</button>
+            {anyFilter && <button className="chip" onClick={clearAll}>{tt("清除筛选")}</button>}
           </div>
-          <button className="chip" aria-pressed={showMore} aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>
-            筛选{nMore > 0 && <span className="nbd num">{nMore}</span>}
+          <button className="chip" aria-pressed={showMore} aria-expanded={showMore} onClick={() => setShowMore((v) => !v)}>{tt("筛选")}{nMore > 0 && <span className="nbd num">{nMore}</span>}
           </button>
         </div>
         {!active && (
           <p className="small muted">
-            {session ? <><Link href="/my/characters" style={{ color: "var(--lava)" }}>添加本大区角色</Link>后可用「同服同阵营」「要我的职责」快速筛选。</>
-              : <><Link href="/login" style={{ color: "var(--lava)" }}>登录</Link>并添加角色后，可按角色快速筛选。游客可以浏览本大区全部公开活动。</>}
+            {session ? <><Link href="/my/characters" style={{ color: "var(--lava)" }}>{tt("添加本大区角色")}</Link>{tt("后可用「同服同阵营」「要我的职责」快速筛选。")}</>
+              : <><Link href="/login" style={{ color: "var(--lava)" }}>{tt("登录")}</Link>{tt("并添加角色后，可按角色快速筛选。游客可以浏览本大区全部公开活动。")}</>}
           </p>
         )}
 
         {showMore && (
           <div className="panel stack filters-panel">
             <input
-              className="input" type="search" placeholder="搜索副本或标题，中英文都可以（如 海加尔、Hyjal、深穴）"
-              value={f.q} onChange={(e) => set("q", e.target.value)} aria-label="搜索"
+              className="input" type="search" placeholder={tt("搜索副本或标题，中英文都可以（如 海加尔、Hyjal、深穴）")}
+              value={f.q} onChange={(e) => set("q", e.target.value)} aria-label={tt("搜索")}
             />
             <div className="grid4">
-              <RealmPicker dict={dict} regionId={regionId} label="区服" allLabel="全部区服" value={quick.sameRealm && active ? active.realm_id : f.realm}
+              <RealmPicker dict={dict} regionId={regionId} label={tt("区服")} allLabel={tt("全部区服")} value={quick.sameRealm && active ? active.realm_id : f.realm}
                 disabled={quick.sameRealm && !!active} onChange={(v) => set("realm", v)} />
-              <Select label="阵营" value={quick.sameRealm && active ? active.faction : f.faction} onChange={(v) => set("faction", v)}
-                disabled={quick.sameRealm && !!active} options={[["alliance", "联盟"], ["horde", "部落"]]} />
-              <Select label="副本" value={f.instance} onChange={(v) => set("instance", v)}
-                options={dict?.instances.map((i) => [i.id, `${i.name_zh}（${i.name_en}）`])} />
-              <label className="field"><span>日期</span>
+              <Select label={tt("阵营")} value={quick.sameRealm && active ? active.faction : f.faction} onChange={(v) => set("faction", v)}
+                disabled={quick.sameRealm && !!active} options={[["alliance", tt("联盟")], ["horde", tt("部落")]]} />
+              <Select label={tt("副本")} value={f.instance} onChange={(v) => set("instance", v)}
+                options={dict?.instances.map((i) => [i.id, tt("{0}（{1}）", nm(i), alt(i))])} />
+              <label className="field"><span>{tt("日期")}</span>
                 <input className="input" type="date" value={f.date} disabled={quick.tonight} onChange={(e) => set("date", e.target.value)} />
               </label>
             </div>
             <div className="row small">
-              <span className="muted">需要的职责</span>
+              <span className="muted">{tt("需要的职责")}</span>
               <div className="chips">
                 {(["tank", "healer", "dps"] as Role[]).map((r) => (
                   <button key={r} className="chip" aria-pressed={quick.myRole && active ? myRoles.includes(r) : f.roles.includes(r)}
@@ -235,59 +235,59 @@ export function Lobby() {
               </div>
             </div>
             <div className="grid2">
-              <Select label="团风格" value={f.style} onChange={(v) => set("style", v)} options={dict?.raidStyles.map((s) => [s.id, s.name_zh])} />
-              <Select label="分配方式" value={f.loot} onChange={(v) => set("loot", v)} options={dict?.lootMethods.map((s) => [s.id, s.name_zh])} />
-              <Select label="活动状态" value={f.phase} onChange={(v) => set("phase", v || "upcoming")} allLabel="未开打（招募中与报名关闭）"
-                options={[["open", "招募中"], ["closed", "报名关闭"], ["cancelled", "已取消"]]} />
-              <Select label="排序" value={f.sort} onChange={(v) => set("sort", v)} allLabel="按开打时间"
-                options={[["leader", "按团长信用（加权）"]]} />
+              <Select label={tt("团风格")} value={f.style} onChange={(v) => set("style", v)} options={dict?.raidStyles.map((s) => [s.id, nm(s)])} />
+              <Select label={tt("分配方式")} value={f.loot} onChange={(v) => set("loot", v)} options={dict?.lootMethods.map((s) => [s.id, nm(s)])} />
+              <Select label={tt("活动状态")} value={f.phase} onChange={(v) => set("phase", v || "upcoming")} allLabel={tt("未开打（招募中与报名关闭）")}
+                options={[["open", tt("招募中")], ["closed", tt("报名关闭")], ["cancelled", tt("已取消")]]} />
+              <Select label={tt("排序")} value={f.sort} onChange={(v) => set("sort", v)} allLabel={tt("按开打时间")}
+                options={[["leader", tt("按团长信用（加权）")]]} />
             </div>
-            <div className="section-title" style={{ marginTop: 6 }}>团长信用</div>
+            <div className="section-title" style={{ marginTop: 6 }}>{tt("团长信用")}</div>
             <div className="grid2">
-              <Select label="团长最低评分" value={f.minScore} onChange={(v) => set("minScore", v)} allLabel="不限"
-                options={[["4.5", "4.5 星以上"], ["4", "4 星以上"], ["3.5", "3.5 星以上"]]} />
-              <Select label="团长带团次数" value={f.minRaids} onChange={(v) => set("minRaids", v)} allLabel="不限"
-                options={[["3", "3 次以上"], ["10", "10 次以上"], ["30", "30 次以上"]]} />
-              <Select label="团队评价" value={f.review} onChange={(v) => set("review", v)} allLabel="不限"
-                options={[["on", "开启评价"], ["off", "不评价"]]} />
-              <Select label="团长评分公开" value={f.leaderPublic} onChange={(v) => set("leaderPublic", v)} allLabel="不限"
-                options={[["1", "已公开"], ["0", "未公开"]]} />
+              <Select label={tt("团长最低评分")} value={f.minScore} onChange={(v) => set("minScore", v)} allLabel={tt("不限")}
+                options={[["4.5", tt("4.5 星以上")], ["4", tt("4 星以上")], ["3.5", tt("3.5 星以上")]]} />
+              <Select label={tt("团长带团次数")} value={f.minRaids} onChange={(v) => set("minRaids", v)} allLabel={tt("不限")}
+                options={[["3", tt("3 次以上")], ["10", tt("10 次以上")], ["30", tt("30 次以上")]]} />
+              <Select label={tt("团队评价")} value={f.review} onChange={(v) => set("review", v)} allLabel={tt("不限")}
+                options={[["on", tt("开启评价")], ["off", tt("不评价")]]} />
+              <Select label={tt("团长评分公开")} value={f.leaderPublic} onChange={(v) => set("leaderPublic", v)} allLabel={tt("不限")}
+                options={[["1", tt("已公开")], ["0", tt("未公开")]]} />
             </div>
-            <div className="chips" role="group" aria-label="团长标签">
+            <div className="chips" role="group" aria-label={tt("团长标签")}>
               {LEADER_FILTER_TAGS.map((id) => (
                 <button key={id} className="rtag" aria-pressed={f.leaderTags.includes(id)}
                   onClick={() => set("leaderTags", f.leaderTags.includes(id) ? f.leaderTags.filter((x) => x !== id) : [...f.leaderTags, id])}>
-                  {rtags[id]?.name_zh ?? id}
+                  {nm(rtags[id]) ?? id}
                 </button>
               ))}
             </div>
-            <p className="small faint">评分未公开的团长不参与评分、次数和标签筛选。</p>
+            <p className="small faint">{tt("评分未公开的团长不参与评分、次数和标签筛选。")}</p>
           </div>
         )}
-        {!loading && items.length > 0 && <div className="small muted">{total} 个{f.phase === "upcoming" ? "未开打" : ""}活动</div>}
+        {!loading && items.length > 0 && <div className="small muted">{f.phase === "upcoming" ? tt("{0} 个未开打活动", total) : tt("{0} 个活动", total)}</div>}
       </div>
 
       <ErrorBox error={error} />
       {!loading && items.length === 0 && !error && (
-        <Empty action={anyFilter ? <button className="btn" onClick={clearAll}>清除筛选</button>
-          : session ? <Link className="btn btn-primary" href="/leader/raids/new">发起一个团</Link> : null}>
-          {anyFilter ? "没有符合条件的活动。换个条件试试。" : "现在还没有招募中的活动。"}
+        <Empty action={anyFilter ? <button className="btn" onClick={clearAll}>{tt("清除筛选")}</button>
+          : session ? <Link className="btn btn-primary" href="/leader/raids/new">{tt("发起一个团")}</Link> : null}>
+          {anyFilter ? tt("没有符合条件的活动。换个条件试试。") : tt("现在还没有招募中的活动。")}
         </Empty>
       )}
       <div className="cards">
         {items.map((ev) => <EventCard key={ev.id} ev={ev} dict={dict} tags={rtags} />)}
       </div>
       <div className="row" style={{ justifyContent: "center", marginTop: 16 }}>
-        {loading && <span className="muted small">加载中…</span>}
+        {loading && <span className="muted small">{tt("加载中…")}</span>}
         {!loading && items.length < total && (
-          <button className="btn" onClick={() => load(page + 1)}>加载更多（还有 {total - items.length} 个）</button>
+          <button className="btn" onClick={() => load(page + 1)}>{tt("加载更多（还有 {0} 个）", total - items.length)}</button>
         )}
       </div>
     </>
   );
 }
 
-function Select({ label, value, onChange, options, disabled, allLabel = "全部" }: {
+function Select({ label, value, onChange, options, disabled, allLabel = tt("全部") }: {
   label: string; value: string; onChange: (v: string) => void; options?: [string, string][]; disabled?: boolean; allLabel?: string;
 }) {
   return (

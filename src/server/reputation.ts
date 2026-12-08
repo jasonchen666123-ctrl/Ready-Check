@@ -14,6 +14,7 @@ import { withTx, type Queryable } from "./db";
 import { isUuid, lockEventAsLeader } from "./guards";
 import { audit, emit, syncReminders } from "./notifications";
 import { cancelOpenReadyChecks } from "./ready-check";
+import { tt } from "@/lib/i18n";
 
 export type RepKind = "leader" | "member";
 export type Visibility = "all" | "no_text" | "hidden";
@@ -39,8 +40,8 @@ export async function updateSettings(pool: Pool, adminId: string, raw: Record<st
   for (const [k, v] of entries) {
     const b = SETTING_BOUNDS[k];
     const n = Number(v);
-    if (!b) throw new AppError("VALIDATION", `未知参数：${k}`);
-    if (!Number.isFinite(n) || n < b[0] || n > b[1]) throw new AppError("VALIDATION", `${k} 应在 ${b[0]}–${b[1]} 之间`);
+    if (!b) throw new AppError("VALIDATION", tt("未知参数：{0}", k));
+    if (!Number.isFinite(n) || n < b[0] || n > b[1]) throw new AppError("VALIDATION", tt("{0} 应在 {1}–{2} 之间", k, b[0], b[1]));
   }
   return withTx(pool, async (c) => {
     for (const [k, v] of entries) {
@@ -67,16 +68,16 @@ const ABUSE = [
 ];
 export function checkComment(text: string): string | null {
   const t = text.normalize("NFKC");
-  if (CONTACT.some((r) => r.test(t))) return "文字评价不能包含联系方式、链接或账号等个人信息";
-  if (ABUSE.some((r) => r.test(t))) return "文字评价不能包含侮辱或人身攻击的内容，请就事论事";
+  if (CONTACT.some((r) => r.test(t))) return tt("文字评价不能包含联系方式、链接或账号等个人信息");
+  if (ABUSE.some((r) => r.test(t))) return tt("文字评价不能包含侮辱或人身攻击的内容，请就事论事");
   return null;
 }
 
 // ───────────────────────── 活动生命周期 ─────────────────────────
 async function loadEvent(c: Queryable, eventId: string) {
-  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!isUuid(eventId)) throw new AppError("NOT_FOUND", tt("活动不存在"));
   const { rows } = await c.query("select * from events where id = $1", [eventId]);
-  if (!rows[0]) throw new AppError("NOT_FOUND", "活动不存在");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("活动不存在"));
   return rows[0];
 }
 
@@ -94,10 +95,10 @@ export async function startEvent(pool: Pool, organizerId: string, eventId: strin
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, organizerId);
     if (ev.started_at) return { id: eventId, started_at: ev.started_at }; // 幂等
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "只有已发布的活动可以开始");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("只有已发布的活动可以开始"));
     const s = await getSettings(c);
     if (Date.now() < new Date(ev.start_at).getTime() - s.start_early_minutes * 60000)
-      throw new AppError("INVALID_STATE", `最早在开打前 ${s.start_early_minutes} 分钟开始活动`);
+      throw new AppError("INVALID_STATE", tt("最早在开打前 {0} 分钟开始活动", s.start_early_minutes));
     await c.query(
       `insert into raid_members (event_id, user_id, character_id, char_snapshot, member_role, combat_role)
        select s.event_id, s.user_id, s.character_id, s.char_snapshot,
@@ -131,7 +132,7 @@ export async function undoStartEvent(pool: Pool, organizerId: string, eventId: s
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, organizerId);
     if (!ev.started_at) return { id: eventId, started_at: null }; // 幂等
-    if (ev.status !== "published") throw new AppError("INVALID_STATE", "活动已结束，不能取消开始");
+    if (ev.status !== "published") throw new AppError("INVALID_STATE", tt("活动已结束，不能取消开始"));
     await c.query("delete from raid_members where event_id = $1", [eventId]);
     await c.query("update events set started_at = null, updated_at = now() where id = $1", [eventId]);
     await cancelOpenReadyChecks(c, eventId);
@@ -146,7 +147,7 @@ export async function endEvent(pool: Pool, organizerId: string, eventId: string)
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, organizerId);
     if (ev.status === "completed") return { id: eventId, status: "completed", review_deadline: ev.review_deadline };
-    if (!ev.started_at) throw new AppError("INVALID_STATE", "请先开始活动");
+    if (!ev.started_at) throw new AppError("INVALID_STATE", tt("请先开始活动"));
     const s = await getSettings(c);
     const { rows } = await c.query(
       `update events set status = 'completed', ended_at = now(), updated_at = now(),
@@ -170,13 +171,13 @@ export async function endEvent(pool: Pool, organizerId: string, eventId: string)
 export async function setNoShow(pool: Pool, organizerId: string, eventId: string, userId: string, noShow: boolean) {
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, organizerId);
-    if (!ev.started_at || ev.status === "completed") throw new AppError("INVALID_STATE", "只能在活动进行中标记未到场");
+    if (!ev.started_at || ev.status === "completed") throw new AppError("INVALID_STATE", tt("只能在活动进行中标记未到场"));
     const s = await getSettings(c);
     if (Date.now() > new Date(ev.started_at).getTime() + s.no_show_grace_minutes * 60000)
-      throw new AppError("INVALID_STATE", `开始 ${s.no_show_grace_minutes} 分钟后不能再修改到场状态`);
-    if (userId === ev.commander_id) throw new AppError("VALIDATION", "实际指挥不能标为未到场");
+      throw new AppError("INVALID_STATE", tt("开始 {0} 分钟后不能再修改到场状态", s.no_show_grace_minutes));
+    if (userId === ev.commander_id) throw new AppError("VALIDATION", tt("实际指挥不能标为未到场"));
     const { rowCount } = await c.query("update raid_members set no_show = $3 where event_id=$1 and user_id=$2", [eventId, userId, noShow]);
-    if (!rowCount) throw new AppError("NOT_FOUND", "该玩家不在本场成员中");
+    if (!rowCount) throw new AppError("NOT_FOUND", tt("该玩家不在本场成员中"));
     await audit(c, organizerId, eventId, noShow ? "member.no_show" : "member.present", { user_id: userId });
     return { ok: true };
   });
@@ -218,15 +219,15 @@ export async function setLeadership(
   raw: { position?: unknown; user_id?: unknown },
 ) {
   const position = raw.position === "assistant" ? "assistant" : raw.position === "commander" ? "commander" : null;
-  if (!position) throw new AppError("VALIDATION", "position 应为 commander 或 assistant");
+  if (!position) throw new AppError("VALIDATION", tt("position 应为 commander 或 assistant"));
   const userId = raw.user_id == null || raw.user_id === "" ? null : String(raw.user_id);
   return withTx(pool, async (c) => {
     const ev = await lockEventAsLeader(c, eventId, organizerId);
     if (ev.started_at || ev.status !== "published" && ev.status !== "draft")
-      throw new AppError("INVALID_STATE", "活动开始后不能更换指挥或副团长");
+      throw new AppError("INVALID_STATE", tt("活动开始后不能更换指挥或副团长"));
     let characterId: string | null = null;
     if (userId === null) {
-      if (position === "commander") throw new AppError("VALIDATION", "必须有实际指挥");
+      if (position === "commander") throw new AppError("VALIDATION", tt("必须有实际指挥"));
     } else if (userId === organizerId) {
       characterId = ev.leader_character_id;
     } else {
@@ -234,14 +235,14 @@ export async function setLeadership(
         "select character_id from signups where event_id=$1 and user_id=$2 and status='accepted'",
         [eventId, userId],
       );
-      if (!rows[0]) throw new AppError("VALIDATION", "只能指定创建者本人或已录取的成员");
+      if (!rows[0]) throw new AppError("VALIDATION", tt("只能指定创建者本人或已录取的成员"));
       characterId = rows[0].character_id;
     }
     if (position === "commander") {
       if (userId === ev.assistant_id) await c.query("update events set assistant_id=null, assistant_character_id=null where id=$1", [eventId]);
       await c.query("update events set commander_id=$2, commander_character_id=$3, updated_at=now() where id=$1", [eventId, userId, characterId]);
     } else {
-      if (userId && userId === ev.commander_id) throw new AppError("VALIDATION", "副团长不能与实际指挥是同一人");
+      if (userId && userId === ev.commander_id) throw new AppError("VALIDATION", tt("副团长不能与实际指挥是同一人"));
       await c.query("update events set assistant_id=$2, assistant_character_id=$3, updated_at=now() where id=$1", [eventId, userId, characterId]);
     }
     await audit(c, organizerId, eventId, `event.set_${position}`, { user_id: userId });
@@ -254,7 +255,7 @@ export async function setLeadership(
 export function assertReviewToggleAllowed(cur: { started_at: string | null; start_at: string; review_enabled: boolean }, next: boolean) {
   if (cur.review_enabled === next) return;
   if (cur.started_at || Date.now() >= new Date(cur.start_at).getTime())
-    throw new AppError("INVALID_STATE", "活动开始后不能修改评价开关");
+    throw new AppError("INVALID_STATE", tt("活动开始后不能修改评价开关"));
 }
 
 // ───────────────────────── 双盲公开与统计 ─────────────────────────
@@ -339,9 +340,9 @@ async function reviewContext(db: Queryable, userId: string, eventId: string) {
 }
 
 function assertWindow(ev: Record<string, any>) {
-  if (!ev.review_enabled) throw new AppError("INVALID_STATE", "本次活动未开启评价");
-  if (ev.status !== "completed" || !ev.review_deadline) throw new AppError("INVALID_STATE", "活动结束后才能评价");
-  if (new Date(ev.review_deadline).getTime() <= Date.now()) throw new AppError("INVALID_STATE", "评价窗口已关闭");
+  if (!ev.review_enabled) throw new AppError("INVALID_STATE", tt("本次活动未开启评价"));
+  if (ev.status !== "completed" || !ev.review_deadline) throw new AppError("INVALID_STATE", tt("活动结束后才能评价"));
+  if (new Date(ev.review_deadline).getTime() <= Date.now()) throw new AppError("INVALID_STATE", tt("评价窗口已关闭"));
 }
 
 const kindOf = (memberRole: string): RepKind => (memberRole === "leader" ? "leader" : "member");
@@ -349,7 +350,7 @@ const kindOf = (memberRole: string): RepKind => (memberRole === "leader" ? "lead
 /** 评价页：本场所有可评价的人、各自可选的标签、我已提交的状态 */
 export async function getReviewSheet(db: Queryable, userId: string, eventId: string) {
   const { ev, members, me } = await reviewContext(db, userId, eventId);
-  if (!me || me.no_show) throw new AppError("FORBIDDEN", "只有实际参加本次活动的玩家可以评价");
+  if (!me || me.no_show) throw new AppError("FORBIDDEN", tt("只有实际参加本次活动的玩家可以评价"));
   const { rows: tags } = await db.query(
     "select id, target, category, polarity, name_zh, name_en from review_tags where active order by polarity desc, sort, id",
   );
@@ -404,7 +405,7 @@ export async function submitReviews(pool: Pool, reviewerId: string, eventId: str
   const batch = reviewBatch.parse(raw);
   return withTx(pool, async (c) => {
     const { ev, members, me } = await reviewContext(c, reviewerId, eventId);
-    if (!me || me.no_show) throw new AppError("FORBIDDEN", "只有实际参加本次活动的玩家可以评价");
+    if (!me || me.no_show) throw new AppError("FORBIDDEN", tt("只有实际参加本次活动的玩家可以评价"));
     assertWindow(ev);
     const settings = await getSettings(c);
     const { rows: tagRows } = await c.query("select id, target, category from review_tags where active");
@@ -418,16 +419,16 @@ export async function submitReviews(pool: Pool, reviewerId: string, eventId: str
       const parsed = reviewItem.safeParse(rawItem);
       const rid = (rawItem as { reviewee_id?: string })?.reviewee_id ?? "";
       if (!parsed.success) {
-        results.push({ reviewee_id: rid, ok: false, error: parsed.error.issues[0]?.message ?? "格式错误" });
+        results.push({ reviewee_id: rid, ok: false, error: parsed.error.issues[0]?.message ?? tt("格式错误") });
         continue;
       }
       const it = parsed.data;
       const fail = (error: string) => results.push({ reviewee_id: it.reviewee_id, ok: false, error });
-      if (it.reviewee_id === reviewerId) { fail("不能评价自己"); continue; }
-      if (seen.has(it.reviewee_id)) { fail("同一批次里重复评价了同一位玩家"); continue; }
+      if (it.reviewee_id === reviewerId) { fail(tt("不能评价自己")); continue; }
+      if (seen.has(it.reviewee_id)) { fail(tt("同一批次里重复评价了同一位玩家")); continue; }
       seen.add(it.reviewee_id);
       const target = memberMap.get(it.reviewee_id);
-      if (!target || target.no_show) { fail("对方没有参加本次活动"); continue; }
+      if (!target || target.no_show) { fail(tt("对方没有参加本次活动")); continue; }
       const kind = kindOf(target.member_role);
       const cats = kind === "leader" ? ["leader"] : ["general", target.combat_role];
       const tagIds = [...new Set(it.tag_ids)];
@@ -435,7 +436,7 @@ export async function submitReviews(pool: Pool, reviewerId: string, eventId: str
         const t = tagMap.get(id);
         return !t || t.target !== kind || !cats.includes(t.category);
       });
-      if (badTag) { fail(`标签不适用于对方在本场的身份：${badTag}`); continue; }
+      if (badTag) { fail(tt("标签不适用于对方在本场的身份：{0}", badTag)); continue; }
       const textErr = it.comment ? checkComment(it.comment) : null;
       if (textErr) { fail(textErr); continue; }
 
@@ -452,7 +453,7 @@ export async function submitReviews(pool: Pool, reviewerId: string, eventId: str
           [eventId, reviewerId, it.reviewee_id, me.member_role, kind, target.member_role,
             kind === "member" ? target.combat_role : null, it.rating, it.comment, flags],
         );
-        if (!rows[0]) { await c.query("release savepoint rv"); fail("你已经评价过这位玩家，评价提交后不能修改"); continue; }
+        if (!rows[0]) { await c.query("release savepoint rv"); fail(tt("你已经评价过这位玩家，评价提交后不能修改")); continue; }
         if (tagIds.length)
           await c.query(
             "insert into review_tag_mappings (review_id, tag_id) select $1, unnest($2::text[])",
@@ -602,10 +603,10 @@ function topTags(tags: Record<string, number>, k: number) {
 
 // ───────────────────────── 个人信用主页 ─────────────────────────
 export async function getPlayerReputation(pool: Pool, viewer: { id: string; isAdmin?: boolean } | null, userId: string) {
-  if (!isUuid(userId)) throw new AppError("NOT_FOUND", "玩家不存在");
+  if (!isUuid(userId)) throw new AppError("NOT_FOUND", tt("玩家不存在"));
   await publishExpiredReviews(pool);
   const { rows: prof } = await pool.query("select id, display_name, created_at from profiles where id=$1", [userId]);
-  if (!prof[0]) throw new AppError("NOT_FOUND", "玩家不存在");
+  if (!prof[0]) throw new AppError("NOT_FOUND", tt("玩家不存在"));
   const privacy = await getPrivacy(pool, userId);
   const self = viewer?.id === userId;
   const { rows: chars } = await pool.query(
@@ -725,14 +726,14 @@ const reportInput = z.object({
   reason: z.string().trim().min(2, "请写明原因").max(500),
 });
 export async function reportReview(pool: Pool, userId: string, reviewId: string, raw: unknown) {
-  if (!isUuid(reviewId)) throw new AppError("NOT_FOUND", "评价不存在");
+  if (!isUuid(reviewId)) throw new AppError("NOT_FOUND", tt("评价不存在"));
   const r = reportInput.parse(raw);
   const { rows } = await pool.query("select reviewer_id, reviewee_id, status from raid_reviews where id=$1", [reviewId]);
   const rv = rows[0];
   // 未公开（双盲中）的评价只有被评价者以外的人看不到：对外一律当作不存在
-  if (!rv || rv.status !== "published") throw new AppError("NOT_FOUND", "评价不存在");
-  if (rv.reviewer_id === userId) throw new AppError("VALIDATION", "不能举报自己写的评价");
-  if (r.kind === "appeal" && rv.reviewee_id !== userId) throw new AppError("FORBIDDEN", "只有被评价者本人可以申诉");
+  if (!rv || rv.status !== "published") throw new AppError("NOT_FOUND", tt("评价不存在"));
+  if (rv.reviewer_id === userId) throw new AppError("VALIDATION", tt("不能举报自己写的评价"));
+  if (r.kind === "appeal" && rv.reviewee_id !== userId) throw new AppError("FORBIDDEN", tt("只有被评价者本人可以申诉"));
   try {
     const { rows: ins } = await pool.query(
       "insert into review_reports (review_id, reporter_id, kind, reason) values ($1,$2,$3,$4) returning id, status",
@@ -740,14 +741,14 @@ export async function reportReview(pool: Pool, userId: string, reviewId: string,
     );
     return ins[0];
   } catch (e) {
-    if ((e as { code?: string }).code === "23505") throw new AppError("VALIDATION", "你对这条评价已有处理中的举报或申诉");
+    if ((e as { code?: string }).code === "23505") throw new AppError("VALIDATION", tt("你对这条评价已有处理中的举报或申诉"));
     throw e;
   }
 }
 
 // ───────────────────────── 管理员 ─────────────────────────
 function assertAdmin(actor: { isAdmin?: boolean }) {
-  if (!actor.isAdmin) throw new AppError("FORBIDDEN", "需要管理员权限");
+  if (!actor.isAdmin) throw new AppError("FORBIDDEN", tt("需要管理员权限"));
 }
 
 /** 审核队列：未处理的举报/申诉 + 被风控标记且未处理的评价。后台可看到评价者身份 */
@@ -783,14 +784,14 @@ export async function moderateReview(
   raw: { action?: unknown; note?: unknown; report_id?: unknown },
 ) {
   assertAdmin(actor);
-  if (!isUuid(reviewId)) throw new AppError("NOT_FOUND", "评价不存在");
+  if (!isUuid(reviewId)) throw new AppError("NOT_FOUND", tt("评价不存在"));
   const action = String(raw.action ?? "");
-  if (!["invalidate", "restore", "keep"].includes(action)) throw new AppError("VALIDATION", "action 应为 invalidate / restore / keep");
+  if (!["invalidate", "restore", "keep"].includes(action)) throw new AppError("VALIDATION", tt("action 应为 invalidate / restore / keep"));
   const note = String(raw.note ?? "").slice(0, 500);
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from raid_reviews where id=$1 for update", [reviewId]);
     const rv = rows[0];
-    if (!rv) throw new AppError("NOT_FOUND", "评价不存在");
+    if (!rv) throw new AppError("NOT_FOUND", tt("评价不存在"));
     if (action === "invalidate" && rv.status !== "invalid") {
       await c.query("update raid_reviews set status='invalid', invalidated_at=now() where id=$1", [reviewId]);
     } else if (action === "restore" && rv.status === "invalid") {
@@ -815,7 +816,7 @@ export async function moderateReview(
       await emit(c, {
         type: "review_moderated", to: closed.map((x) => x.reporter_id), eventId: rv.event_id,
         params: {
-          text: (action === "invalidate" ? "你举报或申诉的评价已被判定无效。" : "你举报或申诉的评价经审核予以保留。") + (note ? ` ${note}` : ""),
+          text: (action === "invalidate" ? tt("你举报或申诉的评价已被判定无效。") : tt("你举报或申诉的评价经审核予以保留。")) + (note ? ` ${note}` : ""),
           text_en: (action === "invalidate" ? "The review you reported was removed." : "The review you reported was kept after review.") + (note ? ` ${note}` : ""),
         },
       });
@@ -851,15 +852,15 @@ export async function upsertTag(pool: Pool, actor: { id: string; isAdmin?: boole
                 active=coalesce($5,active), polarity=coalesce($6,polarity), updated_at=now() where id=$1 returning *`,
         [existingId, t.name_zh ?? null, t.name_en ?? null, t.sort ?? null, t.active ?? null, t.polarity ?? null],
       );
-      if (!rows[0]) throw new AppError("NOT_FOUND", "标签不存在");
+      if (!rows[0]) throw new AppError("NOT_FOUND", tt("标签不存在"));
       await c.query("insert into review_moderation_logs (tag_id, actor_id, action, detail) values ($1,$2,'tag.update',$3)", [
         existingId, actor.id, JSON.stringify(t),
       ]);
       return rows[0];
     }
     if (!t.id || !t.target || !t.category || !t.polarity || !t.name_zh || !t.name_en)
-      throw new AppError("VALIDATION", "新标签需要 id、对象、分类、正负面和中英文名称");
-    if ((t.target === "leader") !== (t.category === "leader")) throw new AppError("VALIDATION", "团长标签的分类必须是 leader");
+      throw new AppError("VALIDATION", tt("新标签需要 id、对象、分类、正负面和中英文名称"));
+    if ((t.target === "leader") !== (t.category === "leader")) throw new AppError("VALIDATION", tt("团长标签的分类必须是 leader"));
     try {
       const { rows } = await c.query(
         `insert into review_tags (id, target, category, polarity, name_zh, name_en, sort) values ($1,$2,$3,$4,$5,$6,$7) returning *`,
@@ -870,7 +871,7 @@ export async function upsertTag(pool: Pool, actor: { id: string; isAdmin?: boole
       ]);
       return rows[0];
     } catch (e) {
-      if ((e as { code?: string }).code === "23505") throw new AppError("VALIDATION", "标签 id 已存在");
+      if ((e as { code?: string }).code === "23505") throw new AppError("VALIDATION", tt("标签 id 已存在"));
       throw e;
     }
   });

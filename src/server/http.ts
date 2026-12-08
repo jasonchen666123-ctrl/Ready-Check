@@ -4,6 +4,7 @@ import { ZodError } from "zod";
 import { AppError } from "./errors";
 import { getSession, requireSession, type Session, currentRegion } from "./auth";
 import { getPool } from "./db";
+import { tt } from "@/lib/i18n";
 
 /** 写操作限流：每个账号每分钟最多 N 次（单实例内存实现；多实例部署可换成 Redis） */
 const buckets = new Map<string, { n: number; reset: number }>();
@@ -16,7 +17,7 @@ function rateLimit(key: string) {
     buckets.set(key, { n: 1, reset: now + 60_000 });
     return;
   }
-  if (++b.n > LIMIT) throw new AppError("VALIDATION", "操作太频繁，请稍后再试");
+  if (++b.n > LIMIT) throw new AppError("VALIDATION", tt("操作太频繁，请稍后再试"));
 }
 
 export function errorResponse(e: unknown) {
@@ -24,12 +25,12 @@ export function errorResponse(e: unknown) {
   if (e instanceof ZodError) {
     const first = e.issues[0];
     return NextResponse.json(
-      { error: first?.message ?? "输入有误", code: "VALIDATION", field: first?.path.join(".") },
+      { error: first?.message ? tt(first.message) : tt("输入有误"), code: "VALIDATION", field: first?.path.join(".") },
       { status: 400 },
     );
   }
   console.error(e);
-  return NextResponse.json({ error: "服务器错误，请稍后重试", code: "INTERNAL" }, { status: 500 });
+  return NextResponse.json({ error: tt("服务器错误，请稍后重试"), code: "INTERNAL" }, { status: 500 });
 }
 
 type Ctx<P> = { params: Promise<P> };
@@ -71,6 +72,6 @@ export async function body<T = Record<string, unknown>>(req: Request): Promise<T
   try {
     return (await req.json()) as T;
   } catch {
-    throw new AppError("VALIDATION", "请求体不是有效的 JSON");
+    throw new AppError("VALIDATION", tt("请求体不是有效的 JSON"));
   }
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { withTx, type Queryable } from "./db";
 import { AppError } from "./errors";
 import { isUuid } from "./guards";
+import { tt } from "@/lib/i18n";
 
 /**
  * 私聊与群聊
@@ -52,11 +53,11 @@ async function areRaidmates(db: Queryable, a: string, b: string) {
 /** 对方是否接受 viewer 发起私聊 / 拉进群 */
 async function assertReachable(db: Queryable, viewer: string, other: string) {
   const { rows } = await db.query("select id, dm_policy from profiles where id = $1", [other]);
-  if (!rows[0]) throw new AppError("NOT_FOUND", "玩家不存在");
-  if (await blockedEither(db, viewer, other)) throw new AppError("FORBIDDEN", "你们之间有拉黑关系，不能发起会话");
-  if (rows[0].dm_policy === "nobody") throw new AppError("FORBIDDEN", "对方设置了不接收新的私聊和群邀请");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("玩家不存在"));
+  if (await blockedEither(db, viewer, other)) throw new AppError("FORBIDDEN", tt("你们之间有拉黑关系，不能发起会话"));
+  if (rows[0].dm_policy === "nobody") throw new AppError("FORBIDDEN", tt("对方设置了不接收新的私聊和群邀请"));
   if (rows[0].dm_policy === "raidmates" && !(await areRaidmates(db, viewer, other)))
-    throw new AppError("FORBIDDEN", "对方只接收一起打过团的玩家的私聊");
+    throw new AppError("FORBIDDEN", tt("对方只接收一起打过团的玩家的私聊"));
 }
 
 async function broadcast(db: Queryable, convId: string, payload: Record<string, unknown>) {
@@ -77,7 +78,7 @@ async function systemMessage(db: Queryable, convId: string, body: string) {
 }
 
 const nameOf = async (db: Queryable, id: string) =>
-  ((await db.query("select display_name from profiles where id = $1", [id])).rows[0]?.display_name as string) ?? "玩家";
+  ((await db.query("select display_name from profiles where id = $1", [id])).rows[0]?.display_name as string) ?? tt("玩家");
 
 /* ═════════════ 找人 ═════════════ */
 
@@ -105,7 +106,7 @@ export async function searchPlayers(db: Queryable, viewer: string, q: string) {
 /* ═════════════ 建会话 ═════════════ */
 
 export async function openDirect(pool: Pool, viewer: string, other: string) {
-  if (!isUuid(other) || other === viewer) throw new AppError("VALIDATION", "不能和自己私聊");
+  if (!isUuid(other) || other === viewer) throw new AppError("VALIDATION", tt("不能和自己私聊"));
   return withTx(pool, async (c) => {
     const key = [viewer, other].sort().join(":");
     const { rows: ex } = await c.query("select id from conversations where direct_key = $1", [key]);
@@ -133,9 +134,9 @@ const groupInput = z.object({
 
 export async function createGroup(pool: Pool, viewer: string, raw: unknown) {
   const p = groupInput.safeParse(raw);
-  if (!p.success) throw new AppError("VALIDATION", p.error.issues[0]?.message ?? "群信息无效");
+  if (!p.success) throw new AppError("VALIDATION", p.error.issues[0]?.message ?? tt("群信息无效"));
   const ids = [...new Set(p.data.member_ids.filter((x) => x !== viewer))];
-  if (!ids.length) throw new AppError("VALIDATION", "至少再选 1 个人");
+  if (!ids.length) throw new AppError("VALIDATION", tt("至少再选 1 个人"));
   return withTx(pool, async (c) => {
     for (const id of ids) await assertReachable(c, viewer, id);
     const { rows } = await c.query("insert into conversations (kind, title, created_by) values ('group', $1, $2) returning id", [p.data.title, viewer]);
@@ -145,7 +146,7 @@ export async function createGroup(pool: Pool, viewer: string, raw: unknown) {
       "insert into conversation_members (conversation_id, user_id, role) select $1, u, 'member' from unnest($2::uuid[]) u",
       [conv, ids],
     );
-    await systemMessage(c, conv, `${await nameOf(c, viewer)} 创建了群聊「${p.data.title}」`);
+    await systemMessage(c, conv, tt("{0} 创建了群聊「{1}」", await nameOf(c, viewer), p.data.title));
     return { id: conv };
   });
 }
@@ -175,7 +176,7 @@ export async function listConversations(db: Queryable, viewer: string) {
     return {
       id: r.id as string,
       kind: r.kind as "direct" | "group",
-      title: r.kind === "group" ? (r.title as string) : (others[0]?.display_name ?? "玩家"),
+      title: r.kind === "group" ? (r.title as string) : (others[0]?.display_name ?? tt("玩家")),
       other_user_id: r.kind === "direct" ? (others[0]?.id ?? null) : null,
       member_count: (r.members ?? []).length,
       unread: r.unread as number,
@@ -188,9 +189,9 @@ export async function listConversations(db: Queryable, viewer: string) {
 }
 
 export async function getConversation(db: Queryable, viewer: string, convId: string) {
-  if (!isUuid(convId)) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!isUuid(convId)) throw new AppError("NOT_FOUND", tt("会话不存在"));
   const role = await isMember(db, convId, viewer);
-  if (!role) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!role) throw new AppError("NOT_FOUND", tt("会话不存在"));
   const { rows } = await db.query("select id, kind, title, created_at from conversations where id = $1", [convId]);
   const { rows: members } = await db.query(
     `select p.id, p.display_name, m.role,
@@ -206,7 +207,7 @@ export async function getConversation(db: Queryable, viewer: string, convId: str
   return {
     id: rows[0].id as string,
     kind: rows[0].kind as "direct" | "group",
-    title: rows[0].kind === "group" ? rows[0].title : (other?.display_name ?? "玩家"),
+    title: rows[0].kind === "group" ? rows[0].title : (other?.display_name ?? tt("玩家")),
     my_role: role,
     members,
     can_send: !blocked,
@@ -215,15 +216,15 @@ export async function getConversation(db: Queryable, viewer: string, convId: str
 }
 
 export async function listMessages(db: Queryable, viewer: string, convId: string, opts: { before?: string; limit?: number } = {}) {
-  if (!isUuid(convId)) throw new AppError("NOT_FOUND", "会话不存在");
-  if (!(await isMember(db, convId, viewer))) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!isUuid(convId)) throw new AppError("NOT_FOUND", tt("会话不存在"));
+  if (!(await isMember(db, convId, viewer))) throw new AppError("NOT_FOUND", tt("会话不存在"));
   const { rows: jm } = await db.query("select joined_at from conversation_members where conversation_id=$1 and user_id=$2", [convId, viewer]);
   const limit = Math.min(Math.max(Number(opts.limit) || 50, 1), 100);
   const args: unknown[] = [convId, limit + 1, jm[0].joined_at];
   let cond = "";
   if (opts.before) {
     const [ts, id] = opts.before.split("|");
-    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", "游标无效");
+    if (!ts || !isUuid(id ?? "") || Number.isNaN(Date.parse(ts))) throw new AppError("VALIDATION", tt("游标无效"));
     args.push(ts, id);
     cond = "and (m.created_at, m.id) < ($4::timestamptz, $5::uuid)";
   }
@@ -259,22 +260,22 @@ export async function getMessage(db: Queryable, viewer: string, id: string) {
 const bodyInput = z.string().trim().min(1, "消息不能为空").max(1000, "单条消息最多 1000 字");
 
 export async function sendMessage(pool: Pool, viewer: string, convId: string, raw: unknown) {
-  if (!isUuid(convId)) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!isUuid(convId)) throw new AppError("NOT_FOUND", tt("会话不存在"));
   const b = bodyInput.safeParse((raw as { body?: unknown })?.body);
-  if (!b.success) throw new AppError("VALIDATION", b.error.issues[0]?.message ?? "消息无效");
+  if (!b.success) throw new AppError("VALIDATION", b.error.issues[0]?.message ?? tt("消息无效"));
   return withTx(pool, async (c) => {
-    if (!(await isMember(c, convId, viewer))) throw new AppError("NOT_FOUND", "会话不存在");
+    if (!(await isMember(c, convId, viewer))) throw new AppError("NOT_FOUND", tt("会话不存在"));
     const { rows: cv } = await c.query("select kind from conversations where id = $1 for share", [convId]);
     if (cv[0].kind === "direct") {
       const { rows: o } = await c.query("select user_id from conversation_members where conversation_id = $1 and user_id <> $2", [convId, viewer]);
-      if (o[0] && (await blockedEither(c, viewer, o[0].user_id))) throw new AppError("FORBIDDEN", "你们之间有拉黑关系，不能发送消息");
+      if (o[0] && (await blockedEither(c, viewer, o[0].user_id))) throw new AppError("FORBIDDEN", tt("你们之间有拉黑关系，不能发送消息"));
     }
     await c.query("select pg_advisory_xact_lock(hashtext($1))", [`dm:${convId}:${viewer}`]);
     const { rows: last } = await c.query(
       "select 1 from conversation_messages where conversation_id = $1 and user_id = $2 and created_at > clock_timestamp() - interval '1 second'",
       [convId, viewer],
     );
-    if (last[0]) throw new AppError("VALIDATION", "发得太快了，请稍等一下");
+    if (last[0]) throw new AppError("VALIDATION", tt("发得太快了，请稍等一下"));
     const { rows } = await c.query(
       "insert into conversation_messages (conversation_id, user_id, body) values ($1,$2,$3) returning id, created_at",
       [convId, viewer, b.data],
@@ -287,26 +288,26 @@ export async function sendMessage(pool: Pool, viewer: string, convId: string, ra
 }
 
 export async function markConversationRead(db: Queryable, viewer: string, convId: string) {
-  if (!isUuid(convId)) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!isUuid(convId)) throw new AppError("NOT_FOUND", tt("会话不存在"));
   const { rowCount } = await db.query(
     "update conversation_members set last_read_at = clock_timestamp() where conversation_id = $1 and user_id = $2 and left_at is null",
     [convId, viewer],
   );
-  if (!rowCount) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!rowCount) throw new AppError("NOT_FOUND", tt("会话不存在"));
   await db.query("select pg_notify('rc_notify', json_build_object('u', $1::text, 't', 'dm_read', 'conversation_id', $2::text)::text)", [viewer, convId]);
   return { ok: true };
 }
 
 export async function deleteMessage(pool: Pool, viewer: string, messageId: string) {
-  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", "消息不存在");
+  if (!isUuid(messageId)) throw new AppError("NOT_FOUND", tt("消息不存在"));
   return withTx(pool, async (c) => {
     const { rows } = await c.query("select * from conversation_messages where id = $1 for update", [messageId]);
     const m = rows[0];
-    if (!m || m.deleted_at) throw new AppError("NOT_FOUND", "消息不存在");
+    if (!m || m.deleted_at) throw new AppError("NOT_FOUND", tt("消息不存在"));
     const role = await isMember(c, m.conversation_id, viewer);
-    if (!role) throw new AppError("NOT_FOUND", "消息不存在");
+    if (!role) throw new AppError("NOT_FOUND", tt("消息不存在"));
     // 自己的消息可以撤回；群主、管理员可以删除群里任何人的消息
-    if (m.user_id !== viewer && role === "member") throw new AppError("FORBIDDEN", "只能撤回自己的消息");
+    if (m.user_id !== viewer && role === "member") throw new AppError("FORBIDDEN", tt("只能撤回自己的消息"));
     await c.query("update conversation_messages set deleted_at = now() where id = $1", [messageId]);
     await broadcast(c, m.conversation_id, { message_id: messageId, deleted: true });
     return { ok: true };
@@ -317,36 +318,36 @@ export async function deleteMessage(pool: Pool, viewer: string, messageId: strin
 
 async function groupRole(c: Queryable, convId: string, viewer: string) {
   const { rows } = await c.query("select kind from conversations where id = $1 for update", [convId]);
-  if (!rows[0]) throw new AppError("NOT_FOUND", "会话不存在");
-  if (rows[0].kind !== "group") throw new AppError("VALIDATION", "私聊不能做这个操作");
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("会话不存在"));
+  if (rows[0].kind !== "group") throw new AppError("VALIDATION", tt("私聊不能做这个操作"));
   const role = await isMember(c, convId, viewer);
-  if (!role) throw new AppError("NOT_FOUND", "会话不存在");
+  if (!role) throw new AppError("NOT_FOUND", tt("会话不存在"));
   return role;
 }
 
 export async function renameGroup(pool: Pool, viewer: string, convId: string, title: unknown) {
-  const t = z.string().trim().min(1, "群名不能为空").max(40, "群名最多 40 字").safeParse(title);
-  if (!t.success) throw new AppError("VALIDATION", t.error.issues[0]?.message ?? "群名无效");
+  const t = z.string().trim().min(1, tt("群名不能为空")).max(40, tt("群名最多 40 字")).safeParse(title);
+  if (!t.success) throw new AppError("VALIDATION", t.error.issues[0]?.message ?? tt("群名无效"));
   return withTx(pool, async (c) => {
     const role = await groupRole(c, convId, viewer);
-    if (role === "member") throw new AppError("FORBIDDEN", "只有群主或管理员可以改群名");
+    if (role === "member") throw new AppError("FORBIDDEN", tt("只有群主或管理员可以改群名"));
     await c.query("update conversations set title = $2 where id = $1", [convId, t.data]);
-    await systemMessage(c, convId, `${await nameOf(c, viewer)} 把群名改为「${t.data}」`);
+    await systemMessage(c, convId, tt("{0} 把群名改为「{1}」", await nameOf(c, viewer), t.data));
     return { title: t.data };
   });
 }
 
 export async function addMembers(pool: Pool, viewer: string, convId: string, raw: unknown) {
   const ids = z.array(z.string().uuid()).min(1).max(GROUP_MAX).safeParse((raw as { user_ids?: unknown })?.user_ids);
-  if (!ids.success) throw new AppError("VALIDATION", "请选择要加入的玩家");
+  if (!ids.success) throw new AppError("VALIDATION", tt("请选择要加入的玩家"));
   return withTx(pool, async (c) => {
     const role = await groupRole(c, convId, viewer);
-    if (role === "member") throw new AppError("FORBIDDEN", "只有群主或管理员可以拉人");
+    if (role === "member") throw new AppError("FORBIDDEN", tt("只有群主或管理员可以拉人"));
     const { rows: n } = await c.query("select count(*)::int n from conversation_members where conversation_id = $1 and left_at is null", [convId]);
     const add = [...new Set(ids.data)].filter((x) => x !== viewer);
     const { rows: cur } = await c.query("select user_id from conversation_members where conversation_id = $1 and left_at is null and user_id = any($2::uuid[])", [convId, add]);
     const fresh = add.filter((x) => !cur.some((r) => r.user_id === x));
-    if (n[0].n + fresh.length > GROUP_MAX) throw new AppError("VALIDATION", `群最多 ${GROUP_MAX} 人`);
+    if (n[0].n + fresh.length > GROUP_MAX) throw new AppError("VALIDATION", tt("群最多 {0} 人", GROUP_MAX));
     for (const id of fresh) await assertReachable(c, viewer, id);
     for (const id of fresh) {
       await c.query(
@@ -354,37 +355,37 @@ export async function addMembers(pool: Pool, viewer: string, convId: string, raw
          on conflict (conversation_id, user_id) do update set left_at = null, role = 'member', joined_at = now(), last_read_at = now()`,
         [convId, id],
       );
-      await systemMessage(c, convId, `${await nameOf(c, viewer)} 邀请 ${await nameOf(c, id)} 加入了群聊`);
+      await systemMessage(c, convId, tt("{0} 邀请 {1} 加入了群聊", await nameOf(c, viewer), await nameOf(c, id)));
     }
     return { added: fresh.length };
   });
 }
 
 export async function removeMember(pool: Pool, viewer: string, convId: string, target: string) {
-  if (!isUuid(target)) throw new AppError("VALIDATION", "玩家无效");
+  if (!isUuid(target)) throw new AppError("VALIDATION", tt("玩家无效"));
   return withTx(pool, async (c) => {
     const role = await groupRole(c, convId, viewer);
     const tRole = await isMember(c, convId, target);
-    if (!tRole) throw new AppError("NOT_FOUND", "对方不在群里");
-    if (target === viewer) throw new AppError("VALIDATION", "退出群聊请用「退出」");
+    if (!tRole) throw new AppError("NOT_FOUND", tt("对方不在群里"));
+    if (target === viewer) throw new AppError("VALIDATION", tt("退出群聊请用「退出」"));
     if (role === "member" || tRole === "owner" || (role === "admin" && tRole === "admin"))
-      throw new AppError("FORBIDDEN", "没有权限移出这个人");
+      throw new AppError("FORBIDDEN", tt("没有权限移出这个人"));
     await c.query("update conversation_members set left_at = now() where conversation_id = $1 and user_id = $2", [convId, target]);
     await c.query("select pg_notify('rc_notify', json_build_object('u', $1::text, 't', 'dm', 'conversation_id', $2::text, 'removed', true)::text)", [target, convId]);
-    await systemMessage(c, convId, `${await nameOf(c, viewer)} 将 ${await nameOf(c, target)} 移出了群聊`);
+    await systemMessage(c, convId, tt("{0} 将 {1} 移出了群聊", await nameOf(c, viewer), await nameOf(c, target)));
     return { ok: true };
   });
 }
 
 export async function setAdmin(pool: Pool, viewer: string, convId: string, target: string, admin: boolean) {
-  if (!isUuid(target)) throw new AppError("VALIDATION", "玩家无效");
+  if (!isUuid(target)) throw new AppError("VALIDATION", tt("玩家无效"));
   return withTx(pool, async (c) => {
     const role = await groupRole(c, convId, viewer);
-    if (role !== "owner") throw new AppError("FORBIDDEN", "只有群主可以设置管理员");
+    if (role !== "owner") throw new AppError("FORBIDDEN", tt("只有群主可以设置管理员"));
     const tRole = await isMember(c, convId, target);
-    if (!tRole || tRole === "owner") throw new AppError("VALIDATION", "不能设置这个人");
+    if (!tRole || tRole === "owner") throw new AppError("VALIDATION", tt("不能设置这个人"));
     await c.query("update conversation_members set role = $3 where conversation_id = $1 and user_id = $2", [convId, target, admin ? "admin" : "member"]);
-    await systemMessage(c, convId, `${await nameOf(c, target)} ${admin ? "成为了管理员" : "不再是管理员"}`);
+    await systemMessage(c, convId, `${await nameOf(c, target)} ${admin ? tt("成为了管理员") : tt("不再是管理员")}`);
     return { ok: true };
   });
 }
@@ -400,8 +401,8 @@ export async function leaveGroup(pool: Pool, viewer: string, convId: string) {
             order by case role when 'admin' then 0 else 1 end, joined_at limit 1) returning user_id`,
         [convId],
       );
-      if (rows[0]) await systemMessage(c, convId, `${await nameOf(c, viewer)} 退出了群聊，${await nameOf(c, rows[0].user_id)} 成为新群主`);
-    } else await systemMessage(c, convId, `${await nameOf(c, viewer)} 退出了群聊`);
+      if (rows[0]) await systemMessage(c, convId, tt("{0} 退出了群聊，{1} 成为新群主", await nameOf(c, viewer), await nameOf(c, rows[0].user_id)));
+    } else await systemMessage(c, convId, tt("{0} 退出了群聊", await nameOf(c, viewer)));
     return { ok: true };
   });
 }
@@ -409,7 +410,7 @@ export async function leaveGroup(pool: Pool, viewer: string, convId: string) {
 /* ═════════════ 拉黑与私聊设置 ═════════════ */
 
 export async function setBlock(db: Queryable, viewer: string, target: string, blocked: boolean) {
-  if (!isUuid(target) || target === viewer) throw new AppError("VALIDATION", "玩家无效");
+  if (!isUuid(target) || target === viewer) throw new AppError("VALIDATION", tt("玩家无效"));
   if (blocked) await db.query("insert into user_blocks (blocker_id, blocked_id) values ($1,$2) on conflict do nothing", [viewer, target]);
   else await db.query("delete from user_blocks where blocker_id = $1 and blocked_id = $2", [viewer, target]);
   return { blocked };
@@ -429,7 +430,7 @@ export async function getDmPolicy(db: Queryable, viewer: string) {
 }
 
 export async function setDmPolicy(db: Queryable, viewer: string, policy: unknown) {
-  if (!DM_POLICIES.includes(policy as (typeof DM_POLICIES)[number])) throw new AppError("VALIDATION", "设置无效");
+  if (!DM_POLICIES.includes(policy as (typeof DM_POLICIES)[number])) throw new AppError("VALIDATION", tt("设置无效"));
   await db.query("update profiles set dm_policy = $2 where id = $1", [viewer, policy]);
   return { dm_policy: policy };
 }

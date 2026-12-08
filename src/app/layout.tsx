@@ -10,12 +10,14 @@ import { RegionGate } from "@/components/region";
 import { unreadCount } from "@/server/notifications";
 import { getPool } from "@/server/db";
 import { ATMO_HTML } from "@/lib/art-data";
+import { tr } from "@/lib/i18n";
+import { lang } from "@/lib/i18n";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = tr({
   title: { default: "Ready Check · 魔兽无限组团助手", template: "%s · Ready Check" },
   description: "Find raids. Sign up. Build your roster. 为《魔兽世界：无限》找团、报名和排名单。",
   icons: { icon: "/icon.svg" },
-};
+});
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0e1420" };
 
@@ -26,7 +28,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const unread = session ? await unreadCount(getPool(), session.id).catch(() => 0) : 0;
   const regionId = await currentRegion(session).catch(() => null);
   return (
-    <html lang="zh-CN">
+    <html lang={lang() === "en" ? "en" : "zh-CN"}>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
