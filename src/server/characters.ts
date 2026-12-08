@@ -4,7 +4,7 @@ import { AppError, isUniqueViolation } from "./errors";
 import type { Queryable } from "./db";
 import { requireRegion } from "./regions";
 import { tt } from "@/lib/i18n";
-import { lookupCharacter, type BlizzardCharacter } from "./blizzard";
+import { fetchArmory, lookupCharacter, type BlizzardCharacter } from "./blizzard";
 
 const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
 
@@ -185,4 +185,29 @@ export async function removeCharacter(db: Pool, userId: string, id: string) {
   }
   await db.query("delete from characters where id=$1", [id]);
   return { archived: false };
+}
+
+/**
+ * 悬浮卡片：角色的副本经验和装备（来自暴雪）。
+ * 能看的人：角色本人；或这个角色报过名的活动的团长、实际指挥、副团长。
+ * 只给「暴雪同步」过的角色查，保证名字和姓氏确实对应这个角色。
+ */
+export async function characterArmory(db: Queryable, viewerId: string, id: string, uiLang: "en" | "zh") {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new AppError("NOT_FOUND", tt("角色不存在"));
+  const { rows } = await db.query(
+    `select c.user_id, c.name, c.surname, c.bnet_synced_at, c.bnet_item_level, c.level, r.region_id,
+            (c.user_id = $2 or exists (
+               select 1 from signups s join events e on e.id = s.event_id
+                where s.character_id = c.id and $2 in (e.leader_id, e.commander_id, e.assistant_id))) as allowed
+       from characters c join realms r on r.id = c.realm_id where c.id = $1`,
+    [id, viewerId],
+  );
+  const c = rows[0];
+  if (!c || !c.allowed) throw new AppError("NOT_FOUND", tt("角色不存在"));
+  const base = { name: c.name, surname: c.surname, level: c.level, item_level: c.bnet_item_level, synced_at: c.bnet_synced_at };
+  if (!c.bnet_synced_at) return { ...base, source: "self" as const };
+  // 台服用繁体中文的装备名，其余大区用英文（美服、欧服接口没有中文）
+  const locale = uiLang === "zh" && c.region_id === "tw" ? "zh_TW" : "en_US";
+  const armory = await fetchArmory(c.region_id, c.name, c.surname, locale);
+  return { ...base, source: "blizzard" as const, ...armory };
 }

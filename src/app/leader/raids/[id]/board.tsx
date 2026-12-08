@@ -7,6 +7,7 @@ import { formatDate, formatLocal } from "@/lib/time";
 import { RaidIcon, WowIcon, specIconKey } from "@/components/art";
 import { nm, tt } from "@/lib/i18n";
 import { intlLocale } from "@/lib/i18n";
+import { CharHover } from "@/components/char-hover";
 
 type ActFn = (key: string, fn: () => Promise<unknown>, ok?: string) => Promise<void>;
 type Pos = "tank" | "healer" | "ranged" | "melee";
@@ -85,10 +86,10 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
   const Entry = ({ s }: { s: any }) => (
     <button className={`lbe ${s.status === "accepted" ? "on" : ""} ${s.status === "bench" ? "bn" : ""} ${s.status === "rejected" ? "rj" : ""}`}
       aria-pressed={s.status === "accepted"} disabled={!editable || !!busy} onClick={() => toggle(s)}
-      title={`${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
+      title={s.bnet_synced_at ? undefined : `${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
       <SpecMark s={s} />
       <span className="no num">{order.get(s.id)}</span>
-      <span className="nm">{s.char_snapshot.name}</span>
+      <span className="nm"><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} inButton>{s.char_snapshot.name}</CharHover></span>
       {s.status === "bench" && <span className="at">{tt("替补")}</span>}
       {s.status === "rejected" && <span className="at">{tt("未录取")}</span>}
       {s.status !== "bench" && s.status !== "rejected" && s.attendance !== "confirmed" && <span className="at">{ATTENDANCE_LABEL[s.attendance as "late"]}</span>}
@@ -188,7 +189,7 @@ export function Composer({ ev, signups, dict, act, busy, onBoard, onPublish }: {
 
   const Chip = ({ s }: { s: any }) => (
     <button className={`gch ${pick === s.id ? "picked" : ""}`} disabled={!!busy} onClick={(e) => { e.stopPropagation(); setPick(pick === s.id ? null : s.id); }}>
-      <SpecMark s={s} /><span className="nm" style={{ color: L.cls[s.char_snapshot.class_id]?.color }}>{s.char_snapshot.name}</span>
+      <SpecMark s={s} /><span className="nm" style={{ color: L.cls[s.char_snapshot.class_id]?.color }}><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} inButton>{s.char_snapshot.name}</CharHover></span>
       <span className={`r-${s.role} gr`} aria-label={ROLE_LABEL[s.role as Role]} />
     </button>
   );

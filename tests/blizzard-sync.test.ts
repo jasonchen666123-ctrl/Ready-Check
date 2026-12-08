@@ -4,11 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 const fake = vi.hoisted(() => ({ data: null as any }));
 vi.mock("@/server/blizzard", async (orig) => {
   const real: any = await orig();
-  return { ...real, lookupCharacter: vi.fn(async () => fake.data) };
+  return { ...real, lookupCharacter: vi.fn(async () => fake.data), fetchArmory: vi.fn(async () => ({ raids: [], equipment: [], fetched_at: new Date().toISOString(), partial: false })) };
 });
 
-import { mapRuleset, parseProfile, characterSlug } from "@/server/blizzard";
-import { createCharacter, updateCharacter, previewBlizzard } from "@/server/characters";
+import { mapRuleset, parseProfile, characterSlug, parseRaids, parseEquipment } from "@/server/blizzard";
+import { createCharacter, updateCharacter, previewBlizzard, characterArmory } from "@/server/characters";
 import { makePool, reset } from "./helpers";
 import type { Pool } from "pg";
 
@@ -72,5 +72,36 @@ describe("保存角色时核对暴雪资料", () => {
     await createCharacter(pool, U, "us", { name: "Alex", surname: "Storm", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
     await createCharacter(pool, U, "us", { name: "Alex", surname: "Wind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
     await expect(createCharacter(pool, U, "us", { name: "alex", surname: "storm", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 })).rejects.toThrow();
+  });
+});
+
+describe("悬浮卡片：副本经验和装备", () => {
+  it("整理副本击杀：首领进度、全通次数、最近一次", () => {
+    const raids = parseRaids({ expansions: [{ instances: [{
+      instance: { name: "Onyxia's Lair" },
+      modes: [{ progress: { completed_count: 1, total_count: 1, encounters: [{ encounter: { name: "Onyxia" }, completed_count: 3, last_kill_timestamp: 1764979200000 }] } }],
+    }, {
+      instance: { name: "Hyjal Summit" },
+      modes: [{ progress: { completed_count: 2, total_count: 5, encounters: [
+        { completed_count: 2, last_kill_timestamp: 1764900000000 }, { completed_count: 1, last_kill_timestamp: 1764800000000 }] } }],
+    }] }] });
+    expect(raids[0]).toMatchObject({ name: "Onyxia's Lair", bosses_killed: 1, bosses_total: 1, full_clears: 3, boss_kills: 3 });
+    expect(raids[1]).toMatchObject({ name: "Hyjal Summit", bosses_killed: 2, bosses_total: 5, full_clears: 0, boss_kills: 3 });
+  });
+  it("整理装备：部位、名字、品质、装等、附魔", () => {
+    const eq = parseEquipment({ equipped_items: [
+      { slot: { name: "Head" }, name: "Netherwind Crown", quality: { type: "EPIC" }, level: { value: 76 }, enchantments: [{ display_string: "+8 Intellect" }] },
+      { slot: { name: "Neck" }, name: "", quality: { type: "RARE" } },
+    ] });
+    expect(eq).toEqual([{ slot: "Head", name: "Netherwind Crown", quality: "EPIC", item_level: 76, enchants: ["+8 Intellect"] }]);
+  });
+  it("只有本人和报过名的活动的团长能看；自填角色不去查暴雪", async () => {
+    const self = await createCharacter(pool, U, "us", { name: "Self", surname: "Made", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 60 });
+    expect(await characterArmory(pool, U, self.id, "zh")).toMatchObject({ source: "self" });
+    const synced = await createCharacter(pool, U, "us", { name: "Thalia", surname: "Brightwind", realm_id: "us-pvp", race_id: "gnome", class_id: "mage", level: 42, sync: true });
+    expect(await characterArmory(pool, U, synced.id, "zh")).toMatchObject({ source: "blizzard", raids: [] });
+    const stranger = "00000000-0000-4000-8000-000000000778";
+    await pool.query("insert into profiles (id, display_name, region_id) values ($1,'路人','us') on conflict do nothing", [stranger]);
+    await expect(characterArmory(pool, stranger, synced.id, "zh")).rejects.toThrow(/角色不存在/);
   });
 });

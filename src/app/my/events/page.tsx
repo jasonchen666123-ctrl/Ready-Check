@@ -8,6 +8,7 @@ import { AttendanceTag, ClassName, Empty, ErrorBox, LocalTime, PhaseTag, StatusT
 import { useSession } from "@/components/session";
 import { RaidIcon } from "@/components/art";
 import { nm, tt } from "@/lib/i18n";
+import { CharHover } from "@/components/char-hover";
 
 export default function MyEventsPage() {
   const session = useSession();
@@ -53,7 +54,7 @@ export default function MyEventsPage() {
                   <LocalTime value={s.start_at} /> <span>{nm(L.inst[s.instance_id])}</span>
                 </div>
                 <div className="row small">
-                  <span>{s.char_snapshot.name}</span>
+                  <span><CharHover characterId={s.character_id}>{s.char_snapshot.name}</CharHover></span>
                   <ClassName dict={dict} classId={s.char_snapshot.class_id} specId={s.spec_id} />
                   <span className="muted">{ROLE_LABEL[s.role as "dps"]}</span>
                   <span className="muted">{tt("审核")}</span><StatusTag status={s.status} />

@@ -1,0 +1,157 @@
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { api, useDictionary } from "@/lib/client";
+import { intlLocale, nm, tt } from "@/lib/i18n";
+
+type Raid = { name: string; bosses_killed: number; bosses_total: number; full_clears: number; boss_kills: number; last_kill: string | null };
+type Item = { slot: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
+type Data = {
+  name: string; surname: string | null; level: number; item_level: number | null; synced_at: string | null;
+  source: "self" | "blizzard"; raids?: Raid[]; equipment?: Item[]; fetched_at?: string; partial?: boolean;
+};
+
+// 同一页面里多次悬停同一个角色只请求一次
+const cache = new Map<string, Promise<Data>>();
+function load(id: string) {
+  let p = cache.get(id);
+  if (!p) {
+    p = api(`/api/characters/${id}/armory`);
+    p.catch(() => cache.delete(id));
+    cache.set(id, p);
+  }
+  return p;
+}
+
+const QUALITY: Record<string, string> = {
+  POOR: "#9d9d9d", COMMON: "#e6e6e6", UNCOMMON: "#1eff00", RARE: "#4da3ff", EPIC: "#b872ff", LEGENDARY: "#ff8000", ARTIFACT: "#e6cc80",
+};
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+
+/**
+ * 鼠标悬停在角色名上 0.35 秒后，弹出这个角色的副本经验和装备（来自暴雪）。
+ * 键盘聚焦也会弹出；触屏设备上长按名字。characterId 为空时只显示名字。
+ */
+export function CharHover({ characterId, children, synced, inButton = false }: { characterId?: string | null; children: ReactNode; synced?: boolean; /** 在按钮里时不单独接收键盘焦点 */ inButton?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [open, setOpen] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  if (!characterId) return <>{children}</>;
+
+  const show = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(true), 350); };
+  const hide = () => { if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setOpen(false), 150); };
+
+  return (
+    <span ref={ref} className={`char-hover ${synced ? "is-synced" : ""}`} tabIndex={inButton ? undefined : 0}
+      onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
+      onTouchStart={show} onTouchEnd={() => { if (timer.current) clearTimeout(timer.current); }}
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      {children}
+      {open && <Card id={characterId} anchor={ref.current} onEnter={() => timer.current && clearTimeout(timer.current)} onLeave={hide} onClose={() => setOpen(false)} />}
+    </span>
+  );
+}
+
+function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: HTMLElement | null; onEnter: () => void; onLeave: () => void; onClose: () => void }) {
+  const dict = useDictionary();
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    load(id).then((d) => alive && setData(d)).catch((e) => alive && setError((e as Error).message));
+    return () => { alive = false; };
+  }, [id]);
+
+  // 放在名字下方；下方放不下就放上方，左右不超出屏幕
+  useLayoutEffect(() => {
+    if (!anchor || !box.current) return;
+    const a = anchor.getBoundingClientRect();
+    const b = box.current.getBoundingClientRect();
+    const left = Math.max(8, Math.min(a.left, window.innerWidth - b.width - 8));
+    const below = a.bottom + 6;
+    const top = below + b.height > window.innerHeight - 8 ? Math.max(8, a.top - b.height - 6) : below;
+    setPos({ left, top });
+  }, [anchor, data, error]);
+
+  useEffect(() => {
+    const off = () => onClose();
+    window.addEventListener("scroll", off, true);
+    return () => window.removeEventListener("scroll", off, true);
+  }, [onClose]);
+
+  const instanceName = (raw: string) => {
+    const hit = dict?.instances.find((i) => norm(i.name_en) === norm(raw) || norm(raw).includes(norm(i.name_en)));
+    return hit ? nm(hit) : raw;
+  };
+  const date = (s: string | null) => (s ? new Intl.DateTimeFormat(intlLocale(), { month: "numeric", day: "numeric" }).format(new Date(s)) : "");
+  const ago = (s?: string) => {
+    if (!s) return "";
+    const m = Math.max(0, Math.round((Date.now() - new Date(s).getTime()) / 60000));
+    return m < 1 ? tt("刚刚") : tt("{0} 分钟前", m);
+  };
+
+  const body = (
+    <div ref={box} className="char-card" role="tooltip" onMouseEnter={onEnter} onMouseLeave={onLeave}
+      style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}>
+      {!data && !error && <div className="small muted">{tt("正在读取…")}</div>}
+      {error && <div className="small" style={{ color: "#ff9b8a" }}>{error}</div>}
+      {data && (
+        <>
+          <div className="cc-head">
+            <b>{data.surname ? `${data.name} ${data.surname}` : data.name}</b>
+            <span className="small muted">
+              {tt("{0} 级", data.level)}
+              {data.item_level ? tt(" · 装备等级 {0}", data.item_level) : ""}
+            </span>
+          </div>
+          {data.source === "self" ? (
+            <p className="small muted">{tt("这个角色是自填资料，没有从暴雪同步过，看不到副本经验和装备。")}</p>
+          ) : (
+            <>
+              <div className="cc-sec">{tt("副本经验")}</div>
+              {data.raids?.length ? (
+                <ul className="cc-raids">
+                  {data.raids.slice(0, 6).map((r) => (
+                    <li key={r.name}>
+                      <span className="nm">{instanceName(r.name)}</span>
+                      <span className="small">
+                        {r.bosses_total ? tt("{0}/{1} 首领", r.bosses_killed, r.bosses_total) : ""}
+                        {r.full_clears > 0 ? tt(" · 全通 {0} 次", r.full_clears) : tt(" · 共击杀首领 {0} 次", r.boss_kills)}
+                        {r.last_kill ? tt(" · 最近 {0}", date(r.last_kill)) : ""}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="small muted">{tt("暴雪记录里还没有团本击杀。")}</p>
+              )}
+              <div className="cc-sec">{tt("当前装备")}</div>
+              {data.equipment?.length ? (
+                <ul className="cc-gear">
+                  {data.equipment.map((it, i) => (
+                    <li key={i}>
+                      <span className="slot">{it.slot}</span>
+                      <span className="item" style={{ color: QUALITY[it.quality ?? ""] ?? undefined }}>{it.name}</span>
+                      {it.item_level ? <span className="il num">{it.item_level}</span> : <span />}
+                      {it.enchants.length > 0 && <span className="ench">{it.enchants.join(" · ")}</span>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="small muted">{tt("暂时读不到装备。")}</p>
+              )}
+              <div className="cc-foot small faint">
+                {tt("数据来自暴雪 · {0}", ago(data.fetched_at))}
+                {data.partial ? tt(" · 部分数据暂时读不到") : ""}
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+  return typeof document !== "undefined" ? createPortal(body, document.body) : null;
+}

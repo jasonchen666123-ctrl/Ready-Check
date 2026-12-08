@@ -204,3 +204,85 @@ export async function blizzardSelfCheck() {
     console.error("[blizzard] self-check failed:", (e as Error).message);
   }
 }
+
+// ───────────── 角色详情：副本击杀 + 装备（悬浮卡片用） ─────────────
+
+export type ArmoryRaid = { name: string; bosses_killed: number; bosses_total: number; full_clears: number; boss_kills: number; last_kill: string | null };
+export type ArmoryItem = { slot: string; name: string; quality: string | null; item_level: number | null; enchants: string[] };
+export type Armory = { raids: ArmoryRaid[]; equipment: ArmoryItem[]; fetched_at: string; partial: boolean };
+
+const armoryCache = new Map<string, { at: number; data: Armory }>();
+const ARMORY_TTL = 30 * 60_000;
+let loggedArmory = false;
+
+/** 把副本击杀记录整理成「每个副本：首领进度、全通次数、首领击杀总数、最近一次击杀」 */
+export function parseRaids(j: any): ArmoryRaid[] {
+  const instances: any[] = (j?.expansions ?? []).flatMap((e: any) => e?.instances ?? []).concat(j?.instances ?? []);
+  const out: ArmoryRaid[] = [];
+  for (const inst of instances) {
+    const name = String(inst?.instance?.name ?? inst?.name ?? "").trim();
+    if (!name) continue;
+    let best: ArmoryRaid | null = null;
+    for (const m of inst?.modes ?? [inst]) {
+      const p = m?.progress ?? m;
+      const encs: any[] = p?.encounters ?? [];
+      const total = Number(p?.total_count ?? encs.length) || encs.length;
+      const killed = Number(p?.completed_count ?? encs.filter((e) => (e?.completed_count ?? 0) > 0).length);
+      const counts = encs.map((e) => Number(e?.completed_count ?? 0));
+      const full = total > 0 && counts.length >= total ? Math.min(...counts) : 0;
+      const last = encs.map((e) => Number(e?.last_kill_timestamp ?? 0)).reduce((a, b) => Math.max(a, b), 0);
+      const r: ArmoryRaid = {
+        name, bosses_killed: killed, bosses_total: total, full_clears: full,
+        boss_kills: counts.reduce((a, b) => a + b, 0), last_kill: last ? new Date(last).toISOString() : null,
+      };
+      if (!best || r.boss_kills > best.boss_kills) best = r;
+    }
+    if (best && best.boss_kills > 0) out.push(best);
+  }
+  return out.sort((a, b) => (b.last_kill ?? "").localeCompare(a.last_kill ?? ""));
+}
+
+export function parseEquipment(j: any): ArmoryItem[] {
+  return (j?.equipped_items ?? []).map((it: any) => ({
+    slot: String(it?.slot?.name ?? it?.slot?.type ?? ""),
+    name: String(it?.name ?? it?.item?.name ?? ""),
+    quality: it?.quality?.type ? String(it.quality.type) : null,
+    item_level: Number.isFinite(it?.level?.value) ? it.level.value : Number.isFinite(it?.item_level) ? it.item_level : null,
+    enchants: (it?.enchantments ?? []).map((e: any) => String(e?.display_string ?? e?.source_item?.name ?? "")).filter(Boolean),
+  })).filter((x: ArmoryItem) => x.name);
+}
+
+/** 读取角色的副本击杀和当前装备；两项各自失败不影响另一项 */
+export async function fetchArmory(regionId: string, name: string, surname: string | null, locale: string): Promise<Armory> {
+  if (!blizzardConfigured() || !(BLIZZARD_REGIONS as readonly string[]).includes(regionId)) {
+    throw new AppError("VALIDATION", tt("暂时不能从暴雪同步，请手动填写。"));
+  }
+  const region = regionId as BRegion;
+  const slug = characterSlug(name, surname);
+  const key = `${region}:${slug}:${locale}`;
+  const hit = armoryCache.get(key);
+  if (hit && Date.now() - hit.at < ARMORY_TTL) return hit.data;
+  const base = `/profile/wow/character/${encodeURIComponent(slug)}`;
+  const get = async (path: string) => {
+    try {
+      const r = await bget(region, base + path, "profile", locale);
+      if (!r.ok) { if (r.status !== 404) console.error(`[blizzard] ${path} ${region} status ${r.status}`); return null; }
+      return await r.json();
+    } catch (e) {
+      console.error(`[blizzard] ${path} failed:`, (e as Error).message);
+      return null;
+    }
+  };
+  const [enc, eq] = await Promise.all([get("/encounters/raids"), get("/equipment")]);
+  if (!loggedArmory && (enc || eq)) {
+    loggedArmory = true;
+    console.log("[blizzard] encounters keys:", enc ? Object.keys(enc).join(",") : "none",
+      "first instance:", JSON.stringify((enc?.expansions?.[0]?.instances ?? enc?.instances ?? [])[0] ?? null)?.slice(0, 600),
+      "| equipment item keys:", eq?.equipped_items?.[0] ? Object.keys(eq.equipped_items[0]).join(",") : "none");
+  }
+  if (!enc && !eq) throw new AppError("UPSTREAM", tt("暴雪服务器暂时没有响应，请稍后再试或手动填写。"));
+  const data: Armory = { raids: enc ? parseRaids(enc) : [], equipment: eq ? parseEquipment(eq) : [], fetched_at: new Date().toISOString(), partial: !enc || !eq };
+  armoryCache.set(key, { at: Date.now(), data });
+  if (armoryCache.size > 3000) armoryCache.delete(armoryCache.keys().next().value!);
+  return data;
+}

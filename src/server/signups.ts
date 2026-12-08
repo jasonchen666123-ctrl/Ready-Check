@@ -423,8 +423,8 @@ export async function listSignupsForLeader(
   const { rows } = await db.query(
     `select s.id, s.user_id, p.display_name, s.char_snapshot, s.spec_id, s.role, s.alt_role, s.attendance, s.late_eta,
             s.experience, s.progress, s.private_note, s.status, s.reject_reason, s.bench_order, s.group_no,
-            s.slot_order, s.created_at, s.reviewed_at
-       from signups s join profiles p on p.id = s.user_id
+            s.slot_order, s.created_at, s.reviewed_at, s.character_id, ch.bnet_synced_at, ch.bnet_item_level
+       from signups s join profiles p on p.id = s.user_id left join characters ch on ch.id = s.character_id
       where ${where.join(" and ")}
       order by case s.status when 'pending' then 0 when 'accepted' then 1 when 'bench' then 2 when 'rejected' then 3 else 4 end,
                s.bench_order nulls last, s.created_at`,
@@ -438,7 +438,7 @@ export async function listSignupsForLeader(
 export async function listMySignups(db: Queryable, userId: string) {
   const { rows } = await db.query(
     `select s.id, s.event_id, s.char_snapshot, s.spec_id, s.role, s.attendance, s.late_eta, s.status,
-            s.reject_reason, s.bench_order, s.group_no, s.created_at,
+            s.reject_reason, s.bench_order, s.group_no, s.created_at, s.character_id,
             e.title, e.instance_id, e.realm_id, e.faction, e.start_at, e.gather_at, e.signup_deadline,
             e.status as event_status
        from signups s join events e on e.id = s.event_id

@@ -5,6 +5,7 @@ import { FACTION_LABEL, ROLE_LABEL } from "@/lib/constants";
 import { CharacterForm, type CharacterValue } from "./character-form";
 import { ClassName, ErrorBox } from "./ui";
 import { intlLocale, nm, tt } from "@/lib/i18n";
+import { CharHover } from "@/components/char-hover";
 
 type Row = CharacterValue & { faction: "alliance" | "horde" };
 
@@ -63,7 +64,7 @@ export function CharactersSection() {
           <div key={c.id} className="charrow">
             <div className="stack" style={{ gap: 2 }}>
               <div className="row" style={{ gap: 6 }}>
-                <b>{c.surname ? `${c.name} ${c.surname}` : c.name}</b><ClassName dict={dict} classId={c.class_id} specId={c.spec_id ?? undefined} />
+                <b><CharHover characterId={c.id} synced={!!c.bnet_synced_at}>{c.surname ? `${c.name} ${c.surname}` : c.name}</CharHover></b><ClassName dict={dict} classId={c.class_id} specId={c.spec_id ?? undefined} />
                 {c.bnet_synced_at
                   ? <span className="tag tag-bnet" title={tt("资料来自暴雪，{0}", new Date(c.bnet_synced_at).toLocaleString(intlLocale()))}>{tt("暴雪同步")}</span>
                   : <span className="tag tag-self">{tt("自填")}</span>}

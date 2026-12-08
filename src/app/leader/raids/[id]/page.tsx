@@ -15,6 +15,7 @@ import { Board, Composer, EventPicker } from "./board";
 import { nm, tr, tt } from "@/lib/i18n";
 import { lang } from "@/lib/i18n";
 import { tj } from "@/lib/i18n";
+import { CharHover } from "@/components/char-hover";
 
 type Tab = "board" | "compose" | "review" | "arrange" | "publish" | "run" | "settings" | "log";
 const TABS: [Tab, string][] = tr([["board", "报名表"], ["compose", "编组"], ["review", "审核列表"], ["arrange", "替补与顺序"], ["publish", "发布名单"], ["run", "开团与评价"], ["settings", "活动设置"], ["log", "记录"]]);
@@ -246,8 +247,8 @@ function Review({ ev, signups, dict, act, busy, accepted }: { ev: any; signups: 
             <div key={s.id} className="panel panel-tight stack" style={{ gap: 8 }}>
               <div className="spread">
                 <div>
-                  <b>{s.char_snapshot.name}</b> <ClassName dict={dict} classId={s.char_snapshot.class_id} specId={s.spec_id} />
-                  <span className="small muted"> {s.char_snapshot.level}{" "}{tt("级 ·")}{" "}{nm(L.realm[s.char_snapshot.realm_id])}</span>
+                  <b><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at}>{s.char_snapshot.name}</CharHover></b> <ClassName dict={dict} classId={s.char_snapshot.class_id} specId={s.spec_id} />
+                  <span className="small muted"> {s.char_snapshot.level}{" "}{tt("级 ·")}{" "}{nm(L.realm[s.char_snapshot.realm_id])}{s.bnet_item_level ? tt(" · 装备等级 {0}", s.bnet_item_level) : ""}</span>
                   <div className="small"><PlayerLink id={s.user_id} name={tt("{0} 的信用主页", s.display_name)} /></div>
                 </div>
                 <StatusTag status={s.status} />
@@ -333,7 +334,7 @@ function Arrange({ ev, signups, dict, act, busy }: { ev: any; signups: any[]; di
               {list.map((m) => (
                 <div key={m.id} className={`member role-${role}`} style={{ flexWrap: "wrap" }}>
                   <span className="r" aria-hidden />
-                  <span className="name">{m.char_snapshot.name}</span>
+                  <span className="name"><CharHover characterId={m.character_id} synced={!!m.bnet_synced_at}>{m.char_snapshot.name}</CharHover></span>
                   <ClassName dict={dict} classId={m.char_snapshot.class_id} specId={m.spec_id} />
                   <span className="row" style={{ marginLeft: "auto", gap: 4 }}>
                     <select className="input" style={{ width: "auto", minHeight: 32, padding: "4px 8px", fontSize: 13 }} aria-label={tt("分队")}
@@ -362,7 +363,7 @@ function Arrange({ ev, signups, dict, act, busy }: { ev: any; signups: any[]; di
           <div key={b.id} className={`member role-${b.role}`}>
             <span className="r" aria-hidden />
             <span className="num faint">{b.bench_order}</span>
-            <span className="name">{b.char_snapshot.name}</span>
+            <span className="name"><CharHover characterId={b.character_id} synced={!!b.bnet_synced_at}>{b.char_snapshot.name}</CharHover></span>
             <ClassName dict={dict} classId={b.char_snapshot.class_id} specId={b.spec_id} />
             <span className="row" style={{ marginLeft: "auto", gap: 4 }}>
               <button className="btn btn-sm btn-ghost" disabled={i === 0 || !!busy} onClick={() => moveBench(i, -1)}>{tt("上移")}</button>
