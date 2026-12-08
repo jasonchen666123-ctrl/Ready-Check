@@ -7,3 +7,4 @@ app/build/
 local.properties
 
 # 构建说明见 .github/workflows/android.yml
+# 第一次编译：2026-12-08
