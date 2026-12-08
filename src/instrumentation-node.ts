@@ -1,5 +1,6 @@
 import { getPool } from "./server/db";
 import { runNotificationJobs } from "./server/jobs";
+import { blizzardSelfCheck } from "./server/blizzard";
 import { registerServerLang, LANG_COOKIE, DEFAULT_LANG } from "./lib/i18n";
 // Next 的请求上下文：服务端组件、页面渲染、接口都在里面跑；拿当前请求的 cookie 决定界面语言
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -18,3 +19,6 @@ if (process.env.NOTIFY_SCHEDULER !== "off" && process.env.DATABASE_URL) {
   setInterval(tick, 30_000).unref?.();
   setTimeout(tick, 5_000);
 }
+
+// 启动后检查暴雪接口账号，结果写进日志
+void blizzardSelfCheck();

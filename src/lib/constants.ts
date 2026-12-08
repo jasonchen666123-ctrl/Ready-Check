@@ -105,6 +105,8 @@ export type Dictionary = {
   specs: { id: string; class_id: string; name_zh: string; name_en: string; roles: Role[] }[];
   raidStyles: { id: string; name_zh: string; name_en: string }[];
   lootMethods: { id: string; name_zh: string; name_en: string }[];
+  /** 能从暴雪同步角色的大区（服务器没配置接口账号时为空） */
+  blizzardSync?: string[];
 };
 
 /** 美服（美洲及大洋洲，US）、欧服（EU） */

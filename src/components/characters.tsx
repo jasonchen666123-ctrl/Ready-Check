@@ -4,7 +4,7 @@ import { api, lookup, toast, useDictionary } from "@/lib/client";
 import { FACTION_LABEL, ROLE_LABEL } from "@/lib/constants";
 import { CharacterForm, type CharacterValue } from "./character-form";
 import { ClassName, ErrorBox } from "./ui";
-import { nm, tt } from "@/lib/i18n";
+import { intlLocale, nm, tt } from "@/lib/i18n";
 
 type Row = CharacterValue & { faction: "alliance" | "horde" };
 
@@ -17,6 +17,17 @@ export function CharactersSection() {
   const [error, setError] = useState<string | null>(null);
   const load = () => api("/api/characters").then(setList).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
+
+  const canSync = !!dict?.blizzardSync?.length;
+  const [syncing, setSyncing] = useState<string | null>(null);
+  async function resync(c: Row) {
+    setSyncing(c.id!); setError(null);
+    try {
+      await api(`/api/characters/${c.id}/sync`, { body: {} });
+      toast(tt("已从暴雪更新"));
+      load();
+    } catch (e) { setError((e as Error).message); } finally { setSyncing(null); }
+  }
 
   async function remove(c: Row) {
     if (!confirm(tt("删除角色「{0}」？", c.name))) return;
@@ -51,15 +62,26 @@ export function CharactersSection() {
         {list?.map((c) => (
           <div key={c.id} className="charrow">
             <div className="stack" style={{ gap: 2 }}>
-              <div className="row" style={{ gap: 6 }}><b>{c.name}</b><ClassName dict={dict} classId={c.class_id} specId={c.spec_id ?? undefined} /></div>
+              <div className="row" style={{ gap: 6 }}>
+                <b>{c.surname ? `${c.name} ${c.surname}` : c.name}</b><ClassName dict={dict} classId={c.class_id} specId={c.spec_id ?? undefined} />
+                {c.bnet_synced_at
+                  ? <span className="tag tag-bnet" title={tt("资料来自暴雪，{0}", new Date(c.bnet_synced_at).toLocaleString(intlLocale()))}>{tt("暴雪同步")}</span>
+                  : <span className="tag tag-self">{tt("自填")}</span>}
+              </div>
               <div className="small muted">
                 {c.level}{" "}{tt("级 ·")}{" "}{nm(L.realm[c.realm_id])} · {nm(dict?.races.find((r) => r.id === c.race_id)) ?? tt("未填种族")}
                 {c.roles.length > 0 && tt(" · 可打 {0}", c.roles.map((r) => ROLE_LABEL[r]).join("、"))}
                 {c.off_spec_id && tt(" · 备用 {0}", nm(L.spec[c.off_spec_id]))}
+                {c.bnet_item_level ? tt(" · 装备等级 {0}", c.bnet_item_level) : ""}
               </div>
             </div>
             <div className="row">
               <span className={`tag tag-${c.faction}`}>{FACTION_LABEL[c.faction]}</span>
+              {canSync && c.surname !== undefined && (
+                <button className="btn btn-sm" disabled={syncing === c.id} onClick={() => resync(c)} title={tt("用暴雪的最新资料更新等级和装备等级")}>
+                  {syncing === c.id ? tt("同步中…") : tt("同步")}
+                </button>
+              )}
               <button className="btn btn-sm" onClick={() => setEditing(c)}>{tt("编辑")}</button>
               <button className="btn btn-sm btn-danger" onClick={() => remove(c)}>{tt("删除")}</button>
             </div>

@@ -4,6 +4,7 @@ import { AppError, isUniqueViolation } from "./errors";
 import type { Queryable } from "./db";
 import { requireRegion } from "./regions";
 import { tt } from "@/lib/i18n";
+import { lookupCharacter, type BlizzardCharacter } from "./blizzard";
 
 const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
 
@@ -13,6 +14,9 @@ const optSpec = z.string().trim().nullish().transform((v) => (v ? v : null));
  */
 export const characterInput = z.object({
   name: z.string().trim().min(2, "角色名至少 2 个字").max(24, "角色名最多 24 个字"),
+  surname: z.string().trim().max(24, "姓氏最多 24 个字").nullish().transform((v) => (v ? v : null)),
+  /** true：保存前由服务器向暴雪核对，并用暴雪的资料覆盖等级、种族、职业（和能认出的规则类型） */
+  sync: z.boolean().optional(),
   realm_id: z.string().min(1, "请选择区服"),
   race_id: z.string().min(1, "请选择种族"),
   class_id: z.string().min(1, "请选择职业"),
@@ -52,8 +56,27 @@ async function validateRefs(db: Queryable, regionId: string, c: CharacterInput):
   return r.race_faction;
 }
 
-const COLS = `c.id, c.name, c.realm_id, r.region_id, c.race_id, c.faction, c.class_id, c.level, c.spec_id,
-  c.off_spec_id, c.roles, c.archived_at, c.created_at`;
+const COLS = `c.id, c.name, c.surname, c.realm_id, r.region_id, c.race_id, c.faction, c.class_id, c.level, c.spec_id,
+  c.off_spec_id, c.roles, c.bnet_synced_at, c.bnet_item_level, c.archived_at, c.created_at`;
+
+/**
+ * 用暴雪的资料覆盖玩家填写的字段。规则类型认得出就换成同大区对应的区服；
+ * 职业变了就清掉专精和职责（它们属于原职业）。
+ */
+async function applyBlizzard(regionId: string, c: CharacterInput): Promise<{ c: CharacterInput; b: BlizzardCharacter }> {
+  const b = await lookupCharacter(regionId, c.name, c.surname);
+  if (!b) throw new AppError("VALIDATION", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
+  const out = { ...c };
+  if (b.level) out.level = b.level;
+  if (b.race_id) out.race_id = b.race_id;
+  if (b.class_id && b.class_id !== c.class_id) {
+    out.class_id = b.class_id; out.spec_id = null; out.off_spec_id = null; out.roles = [];
+  }
+  if (b.ruleset_id) out.realm_id = `${regionId}-${b.ruleset_id}`;
+  if (b.name) out.name = b.name;
+  if (b.surname) out.surname = b.surname;
+  return { c: out, b };
+}
 
 /** 角色列表；传入大区时只返回该大区下的角色 */
 export async function listCharacters(db: Queryable, userId: string, regionId?: string | null, includeArchived = false) {
@@ -77,13 +100,16 @@ const DUP = "该区服下已有同名角色（不区分大小写）";
 /** 新增角色：每次都是新记录，不会覆盖已有角色 */
 export async function createCharacter(db: Pool, userId: string, regionId: string | null, raw: unknown) {
   const region = requireRegion(regionId);
-  const c = characterInput.parse(raw);
+  let c = characterInput.parse(raw);
+  let b: BlizzardCharacter | null = null;
+  if (c.sync) ({ c, b } = await applyBlizzard(region, c));
   const faction = await validateRefs(db, region, c);
   try {
     const { rows } = await db.query(
-      `insert into characters (user_id, name, realm_id, race_id, faction, class_id, level, spec_id, off_spec_id, roles)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
-      [userId, c.name, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles],
+      `insert into characters (user_id, name, surname, realm_id, race_id, faction, class_id, level, spec_id, off_spec_id, roles,
+                               bnet_synced_at, bnet_item_level)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11, case when $12 then now() end, $13) returning id`,
+      [userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null],
     );
     return selectOne(db, rows[0].id);
   } catch (e) {
@@ -94,14 +120,25 @@ export async function createCharacter(db: Pool, userId: string, regionId: string
 
 export async function updateCharacter(db: Pool, userId: string, regionId: string | null, id: string, raw: unknown) {
   const region = requireRegion(regionId);
-  const c = characterInput.parse(raw);
+  let c = characterInput.parse(raw);
+  let b: BlizzardCharacter | null = null;
+  if (c.sync) ({ c, b } = await applyBlizzard(region, c));
   const faction = await validateRefs(db, region, c);
   try {
+    // 没有重新同步时：名字、姓氏、区服、种族、职业、等级只要改了一项，就不再算「暴雪同步」
     const { rows } = await db.query(
-      `update characters set name=$3, realm_id=$4, race_id=$5, faction=$6, class_id=$7, level=$8, spec_id=$9,
-              off_spec_id=$10, roles=$11, updated_at=now()
+      `update characters set name=$3, surname=$4, realm_id=$5, race_id=$6, faction=$7, class_id=$8, level=$9, spec_id=$10,
+              off_spec_id=$11, roles=$12, updated_at=now(),
+              bnet_synced_at = case when $13 then now()
+                                    when name is distinct from $3 or surname is distinct from $4 or realm_id is distinct from $5
+                                      or race_id is distinct from $6 or class_id is distinct from $8 or level is distinct from $9
+                                    then null else bnet_synced_at end,
+              bnet_item_level = case when $13 then $14
+                                     when name is distinct from $3 or surname is distinct from $4 or realm_id is distinct from $5
+                                       or race_id is distinct from $6 or class_id is distinct from $8 or level is distinct from $9
+                                     then null else bnet_item_level end
         where id=$1 and user_id=$2 and archived_at is null returning id`,
-      [id, userId, c.name, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles],
+      [id, userId, c.name, c.surname, c.realm_id, c.race_id, faction, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles, !!b, b?.item_level ?? null],
     );
     if (!rows[0]) throw new AppError("NOT_FOUND", tt("角色不存在"));
     return selectOne(db, id);
@@ -109,6 +146,28 @@ export async function updateCharacter(db: Pool, userId: string, regionId: string
     if (isUniqueViolation(e)) throw new AppError("VALIDATION", DUP);
     throw e;
   }
+}
+
+/** 用暴雪的最新资料刷新已有角色（等级、装备等级等） */
+export async function resyncCharacter(db: Pool, userId: string, regionId: string | null, id: string) {
+  const region = requireRegion(regionId);
+  const { rows } = await db.query(
+    `select c.name, c.surname, c.realm_id, c.race_id, c.class_id, c.level, c.spec_id, c.off_spec_id, c.roles
+       from characters c join realms r on r.id = c.realm_id
+      where c.id=$1 and c.user_id=$2 and c.archived_at is null and r.region_id=$3`,
+    [id, userId, region],
+  );
+  if (!rows[0]) throw new AppError("NOT_FOUND", tt("角色不存在"));
+  return updateCharacter(db, userId, regionId, id, { ...rows[0], sync: true });
+}
+
+/** 只查不存：添加角色前先看暴雪那边的资料 */
+export async function previewBlizzard(regionId: string | null, raw: unknown) {
+  const region = requireRegion(regionId);
+  const q = z.object({ name: z.string().trim().min(1).max(24), surname: z.string().trim().max(24).nullish() }).parse(raw);
+  const b = await lookupCharacter(region, q.name, q.surname);
+  if (!b) throw new AppError("NOT_FOUND", tt("没找到这个角色。请检查名字和姓氏；角色要 10 级以上，并且下线过一次后才能查到。"));
+  return { ...b, realm_id: b.ruleset_id ? `${region}-${b.ruleset_id}` : null };
 }
 
 /** 删除角色；被报名或建团引用过的角色改为归档（报名快照不受影响） */

@@ -1,5 +1,6 @@
 import type { Dictionary } from "@/lib/constants";
 import type { Queryable } from "./db";
+import { blizzardRegions } from "./blizzard";
 
 let cache: { at: number; data: Dictionary } | null = null;
 const TTL = 60_000;
@@ -30,6 +31,7 @@ export async function loadDictionary(db: Queryable, fresh = false): Promise<Dict
     classes: classes.rows,
     specs: specs.rows,
     raidStyles: raidStyles.rows,
+    blizzardSync: blizzardRegions(),
     races: races.rows,
     raceClasses: raceClasses.rows,
     lootMethods: lootMethods.rows,

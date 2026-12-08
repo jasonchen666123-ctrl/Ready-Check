@@ -10,7 +10,8 @@ export type ErrorCode =
   | "CAPACITY_FULL"
   | "ROLE_FULL"
   | "INVALID_STATE"
-  | "REGION_REQUIRED";
+  | "REGION_REQUIRED"
+  | "UPSTREAM";
 
 const STATUS: Record<ErrorCode, number> = {
   UNAUTHENTICATED: 401,
@@ -25,6 +26,7 @@ const STATUS: Record<ErrorCode, number> = {
   ROLE_FULL: 409,
   INVALID_STATE: 409,
   REGION_REQUIRED: 428,
+  UPSTREAM: 502,
 };
 
 export class AppError extends Error {
