@@ -11,7 +11,8 @@ import { RaidIcon, Scene, hasArt } from "./art";
 import { useSession } from "./session";
 import { nm, tt } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
-import { openRaid } from "@/lib/raid-transition";
+import { useEffect, useRef } from "react";
+import { openRaid, warmRaid, warmWhenSeen } from "@/lib/raid-transition";
 import { alt } from "@/lib/i18n";
 
 export type EventRow = {
@@ -66,8 +67,12 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
   const href = `/raids/${ev.id}`;
   const router = useRouter();
   const enter = (e: React.MouseEvent) => openRaid(e, ev.id, href, router);
+  const warm = () => warmRaid(href, router);
+  const box = useRef<HTMLElement>(null);
+  // 触屏没有「鼠标移上去」：卡片在屏幕上停留一会儿就预先取好详情页
+  useEffect(() => (box.current ? warmWhenSeen(box.current, href, router) : undefined), [href, router]);
   return (
-    <article className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`}>
+    <article ref={box} className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`} onPointerEnter={warm} onTouchStart={warm}>
       <div className="scene-wrap"><Scene instanceId={ev.instance_id} /></div>
       <Link href={href} className="cover" data-raid-open onClick={enter} aria-label={`${nm(inst) ?? ev.instance_id} · ${ev.title}`} />
       <div className="body">

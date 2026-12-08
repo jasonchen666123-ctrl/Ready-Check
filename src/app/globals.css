@@ -787,16 +787,26 @@ html[data-nav="entering"] main.page > * { animation: page-in .38s cubic-bezier(.
 .char-card .cc-ilvl .num { font: 600 26px/1 "Barlow Condensed", Inter, sans-serif; color: #b872ff; }
 
 /* 点开团：卡片场景图放大成详情页大图 */
-.hero[data-raid] > .scene { view-transition-name: raid-scene; }
-::view-transition-group(raid-scene) { animation-duration: .48s; animation-timing-function: cubic-bezier(.2,.75,.15,1); z-index: 2; }
-::view-transition-old(raid-scene), ::view-transition-new(raid-scene) { height: 100%; width: 100%; object-fit: cover; }
-::view-transition-old(raid-scene) { animation: vt-fade-out .3s ease-out both; }
-::view-transition-new(raid-scene) { animation: vt-fade-in .3s ease-in both; }
-html[data-vt="raid"]::view-transition-old(root) { animation: vt-fade-out .22s ease-out both; }
-html[data-vt="raid"]::view-transition-new(root) { animation: vt-rise-in .42s cubic-bezier(.2,.7,.2,1) .12s both; }
+.hero[data-raid] { view-transition-name: raid-scene; }
+/* 手机点卡片时的高亮色会被拍进过渡画面里（卡片发蓝），去掉 */
+.rc .cover, .rc a[data-raid-open] { -webkit-tap-highlight-color: transparent; }
+/* 点开团：卡片图平滑放大成详情大图；旧页面轻轻后退淡出，新页面稍晚浮上来，几段动画互相重叠，不会一下子切换 */
+::view-transition-group(raid-scene) { animation-duration: .62s; animation-timing-function: cubic-bezier(.32,.72,0,1); z-index: 2; overflow: clip; }
+::view-transition-image-pair(raid-scene) { isolation: isolate; }
+::view-transition-old(raid-scene), ::view-transition-new(raid-scene) { height: 100%; width: 100%; object-fit: cover; mix-blend-mode: plus-lighter; }
+/* 两张图交叉淡化：旧图慢慢退、新图早点出来，亮度不会中途变暗 */
+::view-transition-old(raid-scene) { animation: vt-xfade-out .62s cubic-bezier(.4,0,.2,1) both; }
+::view-transition-new(raid-scene) { animation: vt-xfade-in .62s cubic-bezier(.4,0,.2,1) both; }
+html[data-vt="raid"]::view-transition-old(root) { animation: vt-recede .34s cubic-bezier(.4,0,1,1) both; }
+html[data-vt="raid"]::view-transition-new(root) { animation: vt-rise-in .5s cubic-bezier(.22,1,.36,1) .16s both; }
+/* 过渡期间页面自己的进场动画先停掉，免得和过渡叠在一起抖动 */
+html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: none; }
+@keyframes vt-xfade-out { 0% { opacity: 1; } 15% { opacity: 1; } 70% { opacity: 0; } 100% { opacity: 0; } }
+@keyframes vt-xfade-in { 0% { opacity: 0; } 20% { opacity: 0; } 75% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes vt-recede { to { opacity: 0; transform: scale(.985); } }
 @keyframes vt-fade-out { to { opacity: 0; } }
 @keyframes vt-fade-in { from { opacity: 0; } }
-@keyframes vt-rise-in { from { opacity: 0; transform: translateY(18px); } }
+@keyframes vt-rise-in { from { opacity: 0; transform: translateY(10px); } }
 
 /* 暴雪账号认证 */
 .bnet-ok { display: inline-flex; vertical-align: -1px; margin-left: 4px; }
