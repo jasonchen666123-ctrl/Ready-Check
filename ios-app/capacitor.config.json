@@ -1,0 +1,16 @@
+{
+  "appId": "com.readycheck.raids",
+  "appName": "Ready Check",
+  "webDir": "www",
+  "backgroundColor": "#141a24",
+  "server": {
+    "url": "https://web-production-745c5197.up.railway.app/raids",
+    "allowNavigation": ["web-production-745c5197.up.railway.app", "*.battle.net", "*.blizzard.com", "*.supabase.co"],
+    "errorPath": "index.html"
+  },
+  "ios": {
+    "contentInset": "never",
+    "scheme": "Ready Check",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}
