@@ -56,7 +56,7 @@ export function characterSlug(name: string, surname?: string | null) {
 
 /** 暴雪的职业编号 → 本站职业 */
 const CLASS_BY_ID: Record<number, string> = { 1: "warrior", 2: "paladin", 3: "hunter", 4: "rogue", 5: "priest", 7: "shaman", 8: "mage", 9: "warlock", 11: "druid" };
-const RACE_BY_ID: Record<number, string> = { 1: "human", 2: "orc", 3: "dwarf", 4: "nightelf", 5: "undead", 6: "tauren", 7: "gnome", 8: "troll" };
+const RACE_BY_ID: Record<number, string> = { 1: "human", 2: "orc", 3: "dwarf", 4: "nightelf", 5: "undead", 6: "tauren", 7: "gnome", 8: "troll", 95: "skyborne_a", 96: "skyborne_h" };
 const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
 
 function mapClass(c: any): string | null {
@@ -68,8 +68,11 @@ function mapClass(c: any): string | null {
 function mapRace(r: any, faction: "alliance" | "horde" | null): string | null {
   if (!r) return null;
   const n = norm(r.name ?? r.key);
-  if (n.includes("skyborne")) return faction === "horde" ? "skyborne_h" : faction === "alliance" ? "skyborne_a" : null;
   if (RACE_BY_ID[r.id]) return RACE_BY_ID[r.id];
+  // 天裔：至高秩序（联盟）/ 御风者（部落）
+  if (n.includes("highorder")) return "skyborne_a";
+  if (n.includes("windshaper")) return "skyborne_h";
+  if (n.includes("skyborne")) return faction === "horde" ? "skyborne_h" : faction === "alliance" ? "skyborne_a" : null;
   const byName: Record<string, string> = { human: "human", orc: "orc", dwarf: "dwarf", nightelf: "nightelf", undead: "undead", scourge: "undead", tauren: "tauren", gnome: "gnome", troll: "troll" };
   return byName[n] ?? null;
 }
@@ -152,9 +155,30 @@ export async function lookupCharacter(regionId: string, name: string, surname?: 
     console.log("[blizzard] profile keys:", Object.keys(j).join(","), "class:", JSON.stringify(j?.character_class), "race:", JSON.stringify(j?.race), "ruleset:", JSON.stringify(j?.ruleset ?? j?.realm));
   }
   const data = parseProfile(j);
+  // 角色资料里的规则类型可能只有编号没有名字：再查一次规则类型的名字
+  const rsId = Number((j?.ruleset ?? j?.realm)?.id);
+  if (!data.ruleset_id && Number.isFinite(rsId)) {
+    const r = await rulesetName(region, rsId);
+    if (r) { data.ruleset_name = r; data.ruleset_id = mapRuleset({ name: r }); }
+  }
   cache.set(key, { at: Date.now(), data });
   if (cache.size > 5000) cache.delete(cache.keys().next().value!);
   return data;
+}
+
+const rulesetNames = new Map<string, string | null>();
+/** 规则类型编号 → 名字（英文），按大区缓存 */
+async function rulesetName(region: BRegion, id: number): Promise<string | null> {
+  const k = `${region}:${id}`;
+  if (rulesetNames.has(k)) return rulesetNames.get(k)!;
+  try {
+    const r = await bget(region, `/data/wow/ruleset/${id}`, "dynamic");
+    const name = r.ok ? String(((await r.json()) as any)?.name ?? "") || null : null;
+    rulesetNames.set(k, name);
+    return name;
+  } catch {
+    return null;
+  }
 }
 
 /** 服务器启动时检查接口账号是否可用，并把规则类型列表写进日志，方便核对映射 */
@@ -167,8 +191,9 @@ export async function blizzardSelfCheck() {
       const r = await bget(region, "/data/wow/ruleset/index", "dynamic");
       if (!r.ok) { console.log(`[blizzard] ruleset index ${region}: ${r.status}`); continue; }
       const j: any = await r.json();
-      const list = (j.rulesets ?? j.results ?? []).map((x: any) => `${x.id}:${x.name ?? x.key?.href ?? ""}`);
-      console.log(`[blizzard] rulesets ${region}:`, list.join(" | ").slice(0, 1500));
+      const ids: number[] = (j.rulesets ?? j.results ?? []).map((x: any) => Number(x.id)).filter(Number.isFinite);
+      const named = await Promise.all(ids.map(async (id) => `${id}:${(await rulesetName(region, id)) ?? "?"}→${mapRuleset({ name: rulesetNames.get(`${region}:${id}`) ?? "" }) ?? "?"}`));
+      console.log(`[blizzard] rulesets ${region}:`, named.join(" | "));
     }
     const rr = await bget("us", "/data/wow/playable-race/index", "static");
     if (rr.ok) {
