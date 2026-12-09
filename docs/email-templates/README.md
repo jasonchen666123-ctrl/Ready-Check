@@ -4,8 +4,8 @@
 
 | 模板 | Subject | Body 文件 |
 |---|---|---|
-| Confirm signup | Confirm your Ready Check email · 确认你的邮箱 | confirm-signup.html |
-| Magic link | Your Ready Check login link · 登录链接 | magic-link.html |
-| Reset password | Reset your Ready Check password · 重置密码 | reset-password.html |
+| Confirm signup | Confirm your Ready Check email | confirm-signup.html |
+| Magic link | Your Ready Check login link | magic-link.html |
+| Reset password | Reset your Ready Check password | reset-password.html |
 
 发件人名字（Sender name）要在 Authentication → Emails → SMTP Settings 开启自定义 SMTP 后才能改成 Ready Check。
