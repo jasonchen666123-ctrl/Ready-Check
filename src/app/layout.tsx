@@ -13,7 +13,8 @@ import { unreadCount } from "@/server/notifications";
 import { getPool } from "@/server/db";
 import { ATMO_HTML } from "@/lib/art-data";
 import { tr } from "@/lib/i18n";
-import { lang } from "@/lib/i18n";
+import { lang, intlLocale } from "@/lib/i18n";
+import { I18N_V } from "@/lib/i18n-version";
 
 export const metadata: Metadata = tr({
   title: { default: "Ready Check · 魔兽无限组团助手", template: "%s · Ready Check" },
@@ -33,8 +34,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     currentRegion(session).catch(() => null),
   ]);
   return (
-    <html lang={lang() === "en" ? "en" : "zh-CN"}>
+    <html lang={intlLocale()}>
       <head>
+        {/* 英文、简体以外的语言：先加载这一种语言的词典（浏览器会缓存），再渲染页面 */}
+        {lang() !== "en" && lang() !== "zh" && <script src={`/i18n/${lang()}.js?v=${I18N_V}`} />}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="manifest" href="/manifest.webmanifest" />

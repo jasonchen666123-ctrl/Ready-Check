@@ -19,6 +19,8 @@ const nextConfig = {
       { source: "/wi/:path*", headers: cache },
       { source: "/art/:path*", headers: cache },
       { source: "/icon.svg", headers: cache },
+      // 词典带版本号参数，内容一改地址就变，可以放心长缓存
+      { source: "/i18n/:path*", headers: cache },
     ];
   },
 };

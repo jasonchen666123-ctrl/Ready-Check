@@ -1,4 +1,4 @@
-import { lang, nm, tr, tt } from "@/lib/i18n";
+import { lang, isZh, nm, tr, tt } from "@/lib/i18n";
 export const ROLES = ["tank", "healer", "dps"] as const;
 export type Role = (typeof ROLES)[number];
 
@@ -111,7 +111,7 @@ export type Dictionary = {
 
 /** 美服（美洲及大洋洲，US）、欧服（EU） */
 export const regionLabel = (g: { id?: string; name_zh: string; name_en: string; short_zh?: string }) =>
-  lang() === "en" ? `${nm(g)} (${g.name_en})` : g.name_zh.endsWith("）") ? `${g.name_zh.slice(0, -1)}，${g.name_en}）` : `${g.name_zh}（${g.name_en}）`;
+  !isZh() ? `${nm(g)} (${g.name_en})` : nm(g).endsWith("）") ? `${nm(g).slice(0, -1)}，${g.name_en}）` : `${nm(g)}（${g.name_en}）`;
 /** 角色扮演 PvP（Roleplay-PvP）；中英文相同时只显示一次 */
 export const rulesetLabel = (s: { name_zh: string; name_en: string }) =>
-  lang() === "en" || s.name_zh === s.name_en ? nm(s) : `${s.name_zh}（${s.name_en}）`;
+  !isZh() || s.name_zh === s.name_en ? nm(s) : `${nm(s)}（${s.name_en}）`;

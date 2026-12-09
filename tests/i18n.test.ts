@@ -24,3 +24,52 @@ describe("界面翻译", () => {
     expect(nm({ name_zh: "深穴", name_en: "Barrow Deeps" })).toBe("深穴");
   });
 });
+
+import "@/lib/i18n-all";
+import { tl, pickLang, parseAcceptLanguage, LANGS } from "@/lib/i18n";
+import zhTW from "@/lib/i18n-data/zh-TW.json";
+import ko from "@/lib/i18n-data/ko.json";
+import de from "@/lib/i18n-data/de.json";
+import fr from "@/lib/i18n-data/fr.json";
+import es from "@/lib/i18n-data/es.json";
+import { renderNotification } from "@/lib/notify-templates";
+
+describe("其他语言", () => {
+  const dicts: Record<string, Record<string, string>> = { "zh-TW": zhTW, ko, de, fr, es };
+  it("每种语言都翻译了代码里的每一句", () => {
+    const keys: string[] = extract();
+    for (const [l, d] of Object.entries(dicts)) expect([l, keys.filter((k) => !(k in d))]).toEqual([l, []]);
+  });
+  it("译文里的占位符和原文一致", () => {
+    for (const [l, d] of Object.entries(dicts)) {
+      const bad = Object.entries(d).filter(([zh, x]) => (zh.match(/\{\d+\}/g) ?? []).sort().join() !== (x.match(/\{\d+\}/g) ?? []).sort().join());
+      expect([l, bad]).toEqual([l, []]);
+    }
+  });
+  it("按指定语言翻译，没有的句子退回英文 / 简体", () => {
+    expect(tl("ko", "{0} 分钟", 15)).toBe("15분");
+    expect(tl("de", "报名")).toBe("Anmelden");
+    expect(tl("zh-TW", "报名")).toBe("報名");
+    expect(tl("fr", "这句话词典里没有")).toBe("这句话词典里没有");
+    expect(tl("zh", "报名")).toBe("报名");
+  });
+  it("浏览器语言 → 网站语言", () => {
+    expect(pickLang(parseAcceptLanguage("zh-TW,zh;q=0.9,en;q=0.8"))).toBe("zh-TW");
+    expect(pickLang(parseAcceptLanguage("zh-HK"))).toBe("zh-TW");
+    expect(pickLang(parseAcceptLanguage("zh-CN,zh;q=0.9"))).toBe("zh");
+    expect(pickLang(parseAcceptLanguage("ko-KR,ko;q=0.9"))).toBe("ko");
+    expect(pickLang(parseAcceptLanguage("fr;q=0.5,de-AT;q=0.9"))).toBe("de");
+    expect(pickLang(parseAcceptLanguage("es-MX"))).toBe("es");
+    expect(pickLang(parseAcceptLanguage("ja-JP,pt;q=0.8"))).toBe("en");
+    expect(pickLang(parseAcceptLanguage(""))).toBe("en");
+    expect(LANGS.map((l) => l.id)).toEqual(["en", "zh", "zh-TW", "ko", "de", "fr", "es"]);
+  });
+  it("通知按收件人的语言生成", () => {
+    const p = { raid: "MC", order: 2 };
+    expect(renderNotification({ kind: "benched", params: p }, "zh-CN").body).toBe("你已进入「MC」的替补名单（第 2 位）。");
+    expect(renderNotification({ kind: "benched", params: p }, "zh-TW").body).toBe("你已進入「MC」的替補名單（第 2 位）。");
+    expect(renderNotification({ kind: "benched", params: p }, "de").body).toBe("Du bist auf der Ersatzbank für „MC“ (Nr. 2).");
+    expect(renderNotification({ kind: "benched", params: p }, "en").body).toBe("You're on the bench for “MC” (#2).");
+    expect(renderNotification({ kind: "starting_soon", params: { raid: "MC", minutes: 30 } }, "ko").body).toBe("“MC”이(가) 30분 후 시작합니다.");
+  });
+});

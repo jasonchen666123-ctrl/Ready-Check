@@ -23,7 +23,7 @@ export default function ReadyCheckPage({ params }: { params: Promise<{ id: strin
   const { id } = use(params);
   const session = useSession();
   const { locale } = useNotify();
-  const x = TX[locale];
+  const x = locale === "en" ? TX.en : TX["zh-CN"];
   const L = lookup(useDictionary());
   const [d, setD] = useState<any>(null);
   const [err, setErr] = useState<string | null>(null);

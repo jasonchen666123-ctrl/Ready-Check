@@ -693,7 +693,10 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 /* 语言切换 */
 .lang-sw { height: 32px; min-width: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(14,20,32,.6); color: var(--muted); font: 600 12.5px/1 Inter, system-ui, sans-serif; cursor: pointer; }
 .lang-sw:hover { color: var(--text); border-color: var(--lava, #4d94ff); }
-.lang-sw:focus-visible { outline: 2px solid var(--lava, #4d94ff); outline-offset: 2px; }
+.lang-sw:focus-within { outline: 2px solid var(--lava, #4d94ff); outline-offset: 2px; }
+/* 语言菜单：看得见的是简短标记，点开是系统原生下拉列表（手机上体验最好） */
+label.lang-sw { position: relative; display: inline-grid; place-items: center; }
+label.lang-sw select { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 16px; }
 
 /* 从暴雪读取角色 */
 .bnet-sync { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }

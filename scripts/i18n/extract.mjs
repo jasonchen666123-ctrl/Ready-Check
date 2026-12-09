@@ -7,7 +7,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
 const CJK = /[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef]/;
-const SKIP = ["src/lib/i18n.ts", "src/lib/i18n-en.ts", "src/lib/notify-templates.ts", "src/lib/art-data.ts", "src/server/db.ts", "src/server/jobs.ts", "src/server/realtime.ts", "src/instrumentation.ts", "src/instrumentation-node.ts", "src/middleware.ts", "src/lib/safe-next.ts"];
+const SKIP = ["src/lib/i18n.ts", "src/lib/i18n-en.ts", "src/lib/art-data.ts", "src/server/db.ts", "src/server/jobs.ts", "src/server/realtime.ts", "src/instrumentation.ts", "src/instrumentation-node.ts", "src/middleware.ts", "src/lib/safe-next.ts"];
 const SQL = /\b(select|insert into|update\s+\w+\s+set|delete from)\b/i;
 
 function files(dir) {
@@ -33,6 +33,13 @@ export function extract() {
     const sf = ts.createSourceFile(abs, fs.readFileSync(abs, "utf8"), ts.ScriptTarget.Latest, true, abs.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
     const visit = (n) => {
       if (ts.isCallExpression(n) && ["tt", "tj"].includes(n.expression.getText(sf)) && n.arguments[0] && (ts.isStringLiteral(n.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(n.arguments[0]))) {
+        keys.add(n.arguments[0].text);
+      }
+      // tl(语言, "…") 和通知模板里的 T("…")
+      if (ts.isCallExpression(n) && n.expression.getText(sf) === "tl" && n.arguments[1] && (ts.isStringLiteral(n.arguments[1]) || ts.isNoSubstitutionTemplateLiteral(n.arguments[1]))) {
+        keys.add(n.arguments[1].text);
+      }
+      if (ts.isCallExpression(n) && n.expression.getText(sf) === "T" && n.arguments[0] && (ts.isStringLiteral(n.arguments[0]) || ts.isNoSubstitutionTemplateLiteral(n.arguments[0]))) {
         keys.add(n.arguments[0].text);
       }
       if ((ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) && CJK.test(n.text) && !SQL.test(n.text)) {

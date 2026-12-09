@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 import { AppError, isUniqueViolation } from "./errors";
 import type { Queryable } from "./db";
 import { requireRegion } from "./regions";
-import { tt } from "@/lib/i18n";
+import { tt, type Lang } from "@/lib/i18n";
 import { fetchArmory, lookupCharacter, type BlizzardCharacter } from "./blizzard";
 import { ownedCharacterKey, verifiedByOther } from "./bnet-account";
 
@@ -221,7 +221,7 @@ export async function removeCharacter(db: Pool, userId: string, id: string) {
  * 能看的人：角色本人；或这个角色报过名的活动的团长、实际指挥、副团长。
  * 只给「暴雪同步」过的角色查，保证名字和姓氏确实对应这个角色。
  */
-export async function characterArmory(db: Queryable, viewerId: string, id: string, uiLang: "en" | "zh") {
+export async function characterArmory(db: Queryable, viewerId: string, id: string, uiLang: Lang) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new AppError("NOT_FOUND", tt("角色不存在"));
   const { rows } = await db.query(
     `select c.user_id, c.name, c.surname, c.bnet_synced_at, c.bnet_item_level, c.level, r.region_id,

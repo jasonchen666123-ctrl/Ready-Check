@@ -1,4 +1,5 @@
 import { getSession } from "@/server/auth";
+import { NOTIFY_LOCALES, type NotifyLocale } from "@/lib/notify-templates";
 import { getPool } from "@/server/db";
 import { getNotification, unreadCounts } from "@/server/notifications";
 import { subscribe } from "@/server/realtime";
@@ -15,7 +16,8 @@ export async function GET(req: Request) {
   const session = await getSession().catch(() => null);
   if (!session) return new Response("unauthorized", { status: 401 });
   const pool = getPool();
-  const loc = new URL(req.url).searchParams.get("locale") === "en" ? "en" : "zh-CN";
+  const raw = new URL(req.url).searchParams.get("locale") ?? "";
+  const loc: NotifyLocale = (NOTIFY_LOCALES as string[]).includes(raw) ? (raw as NotifyLocale) : "zh-CN";
   const enc = new TextEncoder();
   let cleanup = () => {};
   const stream = new ReadableStream({

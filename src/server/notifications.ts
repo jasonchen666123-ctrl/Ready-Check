@@ -4,7 +4,7 @@ import { withTx, type Queryable } from "./db";
 import { AppError } from "./errors";
 import { isUuid } from "./guards";
 import {
-  metaOf, renderNotification, NOTIFY_CATEGORIES, REMINDER_OFFSETS, SETTING_KEYS,
+  metaOf, renderNotification, notifyLocaleOf, NOTIFY_LOCALES, NOTIFY_CATEGORIES, REMINDER_OFFSETS, SETTING_KEYS,
   type NotifyCategory, type NotifyLocale, type NotifyParams, type NotifyPriority, type NotifyType, type SettingKey,
 } from "@/lib/notify-templates";
 import { tt } from "@/lib/i18n";
@@ -97,13 +97,13 @@ const settingsInput = z.object({
   quiet_start: hhmm,
   quiet_end: hhmm,
   timezone: z.string().max(64).refine((tz) => { try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; } }, "时区无效"),
-  locale: z.enum(["zh-CN", "en"]),
+  locale: z.enum(NOTIFY_LOCALES as [NotifyLocale, ...NotifyLocale[]]),
   reminder_offsets: z.array(z.number().int().refine((n) => (REMINDER_OFFSETS as readonly number[]).includes(n), "提醒时间无效")).max(5),
 }).partial();
 
 function rowToSettings(r: Record<string, any> | undefined): NotifySettings {
   // 还没保存过设置：通知语言跟随当前界面语言（网站默认英文）
-  if (!r) return { ...DEFAULT_SETTINGS, locale: lang() === "en" ? "en" : "zh-CN" };
+  if (!r) return { ...DEFAULT_SETTINGS, locale: notifyLocaleOf(lang()) };
   return {
     ...DEFAULT_SETTINGS,
     ...Object.fromEntries(Object.keys(DEFAULT_SETTINGS).filter((k) => r[k] !== undefined).map((k) => [k, r[k]])),
@@ -222,7 +222,7 @@ const listQuery = z.object({
   unread: z.coerce.boolean().default(false),
   cursor: z.string().optional(),
   limit: z.coerce.number().int().min(1).max(50).default(20),
-  locale: z.enum(["zh-CN", "en"]).optional(),
+  locale: z.enum(NOTIFY_LOCALES as [NotifyLocale, ...NotifyLocale[]]).optional(),
 });
 
 /** 分页：按 (created_at, id) 游标倒序 */

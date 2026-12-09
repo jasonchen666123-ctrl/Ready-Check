@@ -9,6 +9,7 @@
  */
 import { AppError } from "./errors";
 import { getPool } from "./db";
+import { blizzardLocales, type Lang } from "@/lib/i18n";
 import { tt } from "@/lib/i18n";
 
 export const BLIZZARD_REGIONS = ["us", "eu", "kr", "tw"] as const;
@@ -256,17 +257,17 @@ export function parseRaids(j: any): ArmoryRaid[] {
   return out.sort((a, b) => (b.last_kill ?? "").localeCompare(a.last_kill ?? ""));
 }
 
-/** 多语言名字（不带 locale 请求时是对象）取当前语言：中文优先简体，没有就繁体，再没有用英文 */
-export function pickName(v: unknown, lang: "en" | "zh"): string {
+/** 多语言名字（不带 locale 请求时是对象）取当前界面语言；没有就退到相近语言，再没有用英文 */
+export function pickName(v: unknown, lang: Lang): string {
   if (v == null) return "";
   if (typeof v === "string") return v;
   const o = v as Record<string, string>;
-  const order = lang === "zh" ? ["zh_CN", "zh_TW", "en_US", "en_GB"] : ["en_US", "en_GB"];
+  const order = blizzardLocales(lang);
   for (const k of order) if (o[k]) return o[k];
   return Object.values(o).find((x) => typeof x === "string") ?? "";
 }
 
-export function parseItemDetail(it: any, lang: "en" | "zh"): ArmoryItemDetail {
+export function parseItemDetail(it: any, lang: Lang): ArmoryItemDetail {
   const ds = (x: any) => { const v = pickName(x?.display_string ?? x, lang); return v ? v : null; };
   const arr = (x: any) => (Array.isArray(x) ? x : []);
   const req = it?.requirements ?? {};
@@ -296,7 +297,7 @@ export function parseItemDetail(it: any, lang: "en" | "zh"): ArmoryItemDetail {
   };
 }
 
-export function parseEquipment(j: any, lang: "en" | "zh" = "en"): ArmoryItem[] {
+export function parseEquipment(j: any, lang: Lang = "en"): ArmoryItem[] {
   return (j?.equipped_items ?? []).map((it: any) => ({
     id: Number(it?.item?.id) || null,
     slot: pickName(it?.slot?.name, lang) || String(it?.slot?.type ?? ""),
@@ -391,7 +392,7 @@ export function averageItemLevel(items: ArmoryItem[]) {
 }
 
 /** 读取角色的副本击杀和当前装备；两项各自失败不影响另一项。名字按界面语言给（美服欧服也能给中文） */
-export async function fetchArmory(regionId: string, name: string, surname: string | null, lang: "en" | "zh"): Promise<Armory> {
+export async function fetchArmory(regionId: string, name: string, surname: string | null, lang: Lang): Promise<Armory> {
   if (!blizzardConfigured() || !(BLIZZARD_REGIONS as readonly string[]).includes(regionId)) {
     throw new AppError("VALIDATION", tt("暂时不能从暴雪同步，请手动填写。"));
   }

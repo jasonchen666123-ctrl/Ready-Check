@@ -6,7 +6,7 @@ import { ATTENDANCE_LABEL, ROLE_LABEL, type Role } from "@/lib/constants";
 import { formatDate, formatLocal } from "@/lib/time";
 import { RaidIcon, WowIcon, specIconKey } from "@/components/art";
 import { nm, tt } from "@/lib/i18n";
-import { lang } from "@/lib/i18n";
+import { lang, isZh } from "@/lib/i18n";
 import { intlLocale } from "@/lib/i18n";
 import { CharHover } from "@/components/char-hover";
 
@@ -87,7 +87,7 @@ export function Board({ ev, signups, dict, act, busy, onEdit, onCompose }: {
   const Entry = ({ s }: { s: any }) => (
     <button className={`lbe ${s.status === "accepted" ? "on" : ""} ${s.status === "bench" ? "bn" : ""} ${s.status === "rejected" ? "rj" : ""}`}
       aria-pressed={s.status === "accepted"} disabled={!editable || !!busy} onClick={() => toggle(s)}
-      aria-label={`${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${lang() === "en" ? " " : ""}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
+      aria-label={`${s.char_snapshot.name} · ${nm(L.spec[s.spec_id]) ?? ""}${isZh() ? "" : " "}${nm(L.cls[s.char_snapshot.class_id]) ?? ""} · ${ROLE_LABEL[s.role as Role]}`}>
       <SpecMark s={s} />
       <span className="no num">{order.get(s.id)}</span>
       <span className="nm"><CharHover characterId={s.character_id} synced={!!s.bnet_synced_at} verified={!!s.bnet_verified_at} inButton>{s.char_snapshot.name}</CharHover></span>

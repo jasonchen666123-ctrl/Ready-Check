@@ -13,7 +13,7 @@ import { PlayerLink, RepLine, useReviewTags, type RepSummary } from "@/component
 import { RaidLifecycle } from "@/components/raid-lifecycle";
 import { Board, Composer, EventPicker } from "./board";
 import { nm, tr, tt } from "@/lib/i18n";
-import { lang } from "@/lib/i18n";
+import { lang, isZh } from "@/lib/i18n";
 import { tj } from "@/lib/i18n";
 import { CharHover } from "@/components/char-hover";
 
@@ -203,7 +203,7 @@ function Review({ ev, signups, dict, act, busy, accepted }: { ev: any; signups: 
           </select>
           <select className="input" value={f.spec} onChange={(e) => setF({ ...f, spec: e.target.value })} aria-label={tt("专精")}>
             <option value="">{tt("全部专精")}</option>
-            {dict?.specs.filter((s: any) => !f.class || s.class_id === f.class).map((s: any) => <option key={s.id} value={s.id}>{nm(s)}{lang() === "en" ? " " : ""}{nm(L.cls[s.class_id])}</option>)}
+            {dict?.specs.filter((s: any) => !f.class || s.class_id === f.class).map((s: any) => <option key={s.id} value={s.id}>{nm(s)}{isZh() ? "" : " "}{nm(L.cls[s.class_id])}</option>)}
           </select>
           <select className="input" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })} aria-label={tt("职责")}>
             <option value="">{tt("全部职责")}</option>{(["tank", "healer", "dps"] as Role[]).map((r) => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}

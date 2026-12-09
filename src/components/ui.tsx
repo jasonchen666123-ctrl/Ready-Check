@@ -7,7 +7,7 @@ import {
 import { formatLocal, tzAbbr } from "@/lib/time";
 import { lookup, useTimeZone, useToast } from "@/lib/client";
 import { SpecIcon } from "./art";
-import { nm, tt, lang } from "@/lib/i18n";
+import { nm, tt, lang, isZh } from "@/lib/i18n";
 
 export function StatusTag({ status }: { status: SignupStatus }) {
   return <span className={`tag tag-${status}`}>{STATUS_LABEL[status]}</span>;
@@ -37,7 +37,7 @@ export function ClassName({ dict, classId, specId }: { dict: Dictionary | null; 
   return (
     <span className="cls" style={{ color: c?.color }}>
       <SpecIcon specId={specId} classId={classId} inline />
-      {s ? nm(s) + (lang() === "en" ? " " : "") : ""}{nm(c) ?? classId}
+      {s ? nm(s) + (isZh() ? "" : " ") : ""}{nm(c) ?? classId}
     </span>
   );
 }

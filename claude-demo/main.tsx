@@ -6,6 +6,7 @@
  *   - 页面：按 src/app 的目录结构路由，布局与页面原样渲染
  */
 import "./runtime/polyfills";
+import "../src/lib/i18n-all"; // 演示版：所有语言的词典都打包进来
 import AppLoading from "../src/app/loading";
 import { Component, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode, isValidElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";

@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { api, lookup, useDictionary } from "@/lib/client";
 import { useSession } from "./session";
 import {
-  metaOf, renderNotification, NOTIFY_CATEGORIES, type NotifyCategory, type NotifyLocale, type NotifyParams,
+  metaOf, renderNotification, notifyLocaleOf, NOTIFY_CATEGORIES, type NotifyCategory, type NotifyLocale, type NotifyParams,
 } from "@/lib/notify-templates";
 import { nm, tr, tt } from "@/lib/i18n";
 import { lang } from "@/lib/i18n";
@@ -89,8 +89,8 @@ export function NotificationProvider({ initialUnread, children }: { initialUnrea
   const [urgent, setUrgent] = useState<Item | null>(null);
   // 默认中文（与站内其他页面一致）；玩家可在通知设置里切换为 English
   // 通知中心跟随界面语言；推送和邮件提醒用通知设置里的语言
-  const locale: NotifyLocale = lang() === "en" ? "en" : "zh-CN";
-  const t = UI[locale];
+  const locale: NotifyLocale = notifyLocaleOf(lang());
+  const t = locale === "en" ? UI.en : UI["zh-CN"];
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const render = useCallback((n: Item) => renderNotification(n, locale), [locale]);

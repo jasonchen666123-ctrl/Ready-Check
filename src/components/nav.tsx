@@ -6,7 +6,8 @@ import { NotificationBell, useNotify } from "./notifications";
 import { BetaBadge } from "./beta";
 import { useSession } from "./session";
 import { LOGO_SVG } from "@/lib/art-data";
-import { lang, setLang } from "@/lib/i18n";
+import { lang, setLang, LANGS, type Lang } from "@/lib/i18n";
+import { notifyLocaleOf } from "@/lib/notify-templates";
 import { tr, tt } from "@/lib/i18n";
 
 const I = {
@@ -24,23 +25,27 @@ const ITEMS = tr([
   { href: "/me", label: "我的", icon: I.me, match: ["/me", "/my/characters", "/login", "/signup", "/admin"] },
 ]);
 
-/** 语言切换：显示要切过去的语言，点了写 cookie 并刷新页面 */
+/** 语言菜单：每种语言用它自己的写法显示；选了写 cookie 并刷新页面 */
 export function LangSwitch({ className = "" }: { className?: string }) {
+  // 菜单上的简短标记（每种语言自己的写法，不翻译）
+  const SHORT: Record<Lang, string> = { en: "EN", zh: "简", "zh-TW": "繁", ko: "한", de: "DE", fr: "FR", es: "ES" };
   const cur = lang();
-  const to = cur === "en" ? "zh" : "en";
   const session = useSession();
-  const go = async () => {
+  const go = async (to: Lang) => {
+    if (to === cur) return;
     // 登录用户顺便把推送和邮件提醒的语言也改过去（失败不影响切换）
     if (session) {
-      await fetch("/api/me/notification-settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: to === "en" ? "en" : "zh-CN" }) }).catch(() => {});
+      await fetch("/api/me/notification-settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ locale: notifyLocaleOf(to) }) }).catch(() => {});
     }
     setLang(to);
   };
   return (
-    <button type="button" className={`lang-sw ${className}`} onClick={go}
-      aria-label={cur === "en" ? "切换到中文" : "Switch to English"} title={cur === "en" ? "切换到中文" : "Switch to English"}>
-      {cur === "en" ? "中文" : "EN"}
-    </button>
+    <label className={`lang-sw ${className}`} title="Language / 语言">
+      <span aria-hidden>{SHORT[cur]}</span>
+      <select value={cur} onChange={(e) => go(e.target.value as Lang)} aria-label="Language / 语言">
+        {LANGS.map((l) => <option key={l.id} value={l.id} lang={l.intl}>{l.label}</option>)}
+      </select>
+    </label>
   );
 }
 

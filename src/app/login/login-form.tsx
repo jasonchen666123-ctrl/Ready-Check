@@ -85,7 +85,7 @@ export function LoginForm({ mode, demoUsers }: { mode: "supabase" | "demo"; demo
 
   return (
     <div style={{ maxWidth: 420, margin: "24px auto" }} className="stack">
-      <header className="auth-head"><Logo /><h1>{tt("登录 Ready Check")}</h1><p className="muted">Find raids. Sign up. Build your roster.</p></header>
+      <header className="auth-head"><Logo /><h1>{tt("登录 Ready Check")}</h1><p className="muted">{tt("找团、报名、排名单。")}</p></header>
       <ErrorBox error={error} />
       {mode === "demo" ? (
         <div className="panel stack">

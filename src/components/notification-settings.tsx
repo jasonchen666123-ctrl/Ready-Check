@@ -1,4 +1,6 @@
 "use client";
+import { LANGS } from "@/lib/i18n";
+import { notifyLocaleOf } from "@/lib/notify-templates";
 import { useEffect, useState } from "react";
 import { api, toast } from "@/lib/client";
 import { useNotify } from "./notifications";
@@ -38,7 +40,7 @@ function b64(s: string) {
 
 export function NotificationSettings() {
   const { settings, setSettings, locale } = useNotify();
-  const x = TXT[locale];
+  const x = locale === "en" ? TXT.en : TXT["zh-CN"];
   const [cfg, setCfg] = useState<{ web: { available: boolean; public_key: string | null } } | null>(null);
   const [device, setDevice] = useState<"on" | "off" | "denied" | "unsupported">("off");
   const [busy, setBusy] = useState(false);
@@ -130,7 +132,7 @@ export function NotificationSettings() {
 
       <label className="field"><span>{x.lang}</span>
         <select className="input" value={settings.locale} onChange={(e) => save({ locale: e.target.value })}>
-          <option value="zh-CN">{tt("简体中文")}</option><option value="en">English</option>
+          {LANGS.map((l) => <option key={l.id} value={notifyLocaleOf(l.id)}>{l.label}</option>)}
         </select>
       </label>
     </section>

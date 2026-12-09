@@ -1,8 +1,14 @@
+import { tl, type Lang } from "./i18n";
+
 /**
- * 通知类型表与中英文文案。服务端（推送、站内消息回退文案）与客户端（消息中心按设备语言、时区渲染）共用。
+ * 通知类型表与各语言文案（英文单独写；简体原文同时是其他语言的翻译键）。服务端（推送、站内消息回退文案）与客户端（消息中心按设备语言、时区渲染）共用。
  * 文案只引用通知里保存的参数，时间统一存 ISO（UTC），显示时再换算成接收者的时区。
  */
-export type NotifyLocale = "zh-CN" | "en";
+export type NotifyLocale = "zh-CN" | "en" | "zh-TW" | "ko" | "de" | "fr" | "es";
+export const NOTIFY_LOCALES: NotifyLocale[] = ["zh-CN", "en", "zh-TW", "ko", "de", "fr", "es"];
+/** 界面语言 ↔ 通知语言（只有简体中文写法不同） */
+export const notifyLocaleOf = (l: Lang): NotifyLocale => (l === "zh" ? "zh-CN" : l);
+export const langOfNotify = (n: NotifyLocale): Lang => (n === "zh-CN" ? "zh" : n);
 export type NotifyCategory = "raid" | "application" | "ready_check" | "reputation" | "system";
 export type NotifyPriority = "normal" | "important" | "urgent";
 /** 设置页里的开关，控制推送 / 弹窗 / 提示音；站内消息始终保留 */
@@ -69,41 +75,47 @@ type Tpl = (p: NotifyParams, f: Fmt) => [title: string, body: string];
 const q = (p: NotifyParams) => p.raid ?? "";
 const extra = (s: unknown, pre = " ") => (s ? `${pre}${s}` : "");
 
-const ZH: Record<NotifyType, Tpl> = {
-  signup_submitted: (p) => ["报名成功", `你已成功报名「${q(p)}」，请等待团长审核。`],
-  accepted: (p) => ["报名通过", `你的入团申请已通过：「${q(p)}」${extra(p.name, " · ")}`],
-  rejected: (p) => ["报名未通过", `你的入团申请未被接受：「${q(p)}」。${extra(p.reason, "")}`.trim()],
-  benched: (p) => ["进入替补名单", `你已进入「${q(p)}」的替补名单${p.order ? `（第 ${p.order} 位）` : ""}。`],
-  roster_selected: (p) => ["恭喜入选正式名单", `「${q(p)}」已发布正式名单，你已入选${p.group ? `（第 ${p.group} 组）` : ""}。快来查看吧！`],
-  roster_bench: (p) => ["名单已发布：你在替补", `「${q(p)}」已发布正式名单，你目前是替补${p.order ? `第 ${p.order} 位` : ""}。`],
-  roster_not_selected: (p) => ["名单已发布：本次未入选", `「${q(p)}」已发布正式名单，你这次没有入选。`],
-  promoted: (p) => ["替补转正", `你已从替补名单转入「${q(p)}」的正式名单。`],
-  roster_changed: (p) => ["名单调整", `你所在团队「${q(p)}」的成员名单发生变更${p.version ? `（第 ${p.version} 版）` : ""}。`],
-  removed: (p) => ["已被移出团队", `你已被移出「${q(p)}」，请查看详情。${extra(p.reason, "")}`.trim()],
-  rescheduled: (p, f) => ["团队时间变更", `你报名的「${q(p)}」活动时间已调整为 ${p.start_at ? f.time(String(p.start_at)) : "新时间"}。`],
-  info_changed: (p, f) => ["团队信息变更", `「${q(p)}」的${(p.fields as string[] | undefined)?.map(f.field).join("、") || "招募要求或分配规则"}发生变更。`],
-  starting_soon: (p, f) => ["即将开团", `你参加的「${q(p)}」将在 ${f.dur(Number(p.minutes ?? 30))}后开始。`],
-  ready_check: (p) => ["Ready Check", `「${q(p)}」团长发起了就绪确认，请在 ${p.seconds ?? 60} 秒内确认是否准备完毕。`],
-  cancelled: (p) => ["团队已取消", `你报名的「${q(p)}」已取消。${extra(p.reason, "")}`.trim()],
-  raid_ended: (p) => ["活动已结束", `「${q(p)}」本次团队活动已结束。`],
-  raid_announcement: (p) => ["团长公告", `「${q(p)}」：${p.text ?? ""}`],
-  review_open: (p) => ["开放评价", `「${q(p)}」已开放评价，快来评价你的队友和团长。`],
-  new_applicant: (p, f) => ["新玩家申请", `${p.name ?? "有玩家"}${p.role ? `（${f.role(String(p.role))}）` : ""}申请加入「${q(p)}」。`],
-  signup_withdrawn: (p) => ["玩家取消报名", `${p.name ?? "一位玩家"} 取消了「${q(p)}」的报名。`],
-  member_left: (p) => ["正式团员退出", `已入选的 ${p.name ?? "成员"} 退出了「${q(p)}」，正式名单少 1 人。`],
-  bench_left: (p) => ["替补退出", `替补 ${p.name ?? "成员"} 退出了「${q(p)}」。`],
-  raid_full: (p) => ["团队人数已满", `「${q(p)}」正式名单已满（${p.total} 人）。`],
-  raid_vacancy: (p) => ["团队有空缺", `「${q(p)}」还有 ${p.open} 个空位（${p.accepted}/${p.total}）。`],
-  leader_starting_soon: (p, f) => ["即将开团", `「${q(p)}」将在 ${f.dur(Number(p.minutes ?? 30))}后开始。${Number(p.open) > 0 ? `还有 ${p.open} 个空位。` : "名单已满员。"}`],
-  ready_check_complete: (p) => ["Ready Check 已完成", `「${q(p)}」${p.ready} 人全部就绪。`],
-  ready_check_incomplete: (p) => ["部分团员尚未确认", `「${q(p)}」就绪确认结束：${p.pending} 人未回应，${p.not_ready ?? 0} 人未就绪。`],
-  ready_check_declined: (p) => ["团员拒绝就绪", `${p.name ?? "一位团员"} 在「${q(p)}」的就绪确认中选择了未就绪。`],
-  reviews_published: (p) => ["评价结果已公开", `你在「${q(p)}」收到的评价已公开，去信用档案看看。`],
-  review_moderated: (p) => ["举报处理结果", String(p.text ?? "你提交的举报已处理。")],
-  system: (p) => [String(p.title ?? "系统通知"), String(p.body ?? "")],
-  roster_published: (p) => ["名单已发布", String(p.body ?? `「${q(p)}」名单已发布`)],
-  withdrawn: (p) => ["玩家撤回报名", String(p.body ?? "")],
-  review_published: (p) => ["评价已公开", String(p.body ?? "")],
+/** 简体原文；其他语言（繁體、韩、德、法、西）按同一句话查词典 */
+const LOCAL = (L: Lang): Record<NotifyType, Tpl> => {
+  const T = (zh: string, ...a: unknown[]) => tl(L, zh, ...a);
+  const sp = L === "zh" || L === "zh-TW" ? "" : " ";
+  const why = (r: unknown) => (r ? `${sp}${r}` : "");
+  return {
+    signup_submitted: (p) => [T("报名成功"), T("你已成功报名「{0}」，请等待团长审核。", q(p))],
+    accepted: (p) => [T("报名通过"), T("你的入团申请已通过：「{0}」", q(p)) + extra(p.name, " · ")],
+    rejected: (p) => [T("报名未通过"), T("你的入团申请未被接受：「{0}」。", q(p)) + why(p.reason)],
+    benched: (p) => [T("进入替补名单"), p.order ? T("你已进入「{0}」的替补名单（第 {1} 位）。", q(p), p.order) : T("你已进入「{0}」的替补名单。", q(p))],
+    roster_selected: (p) => [T("恭喜入选正式名单"), p.group ? T("「{0}」已发布正式名单，你已入选（第 {1} 组）。快来查看吧！", q(p), p.group) : T("「{0}」已发布正式名单，你已入选。快来查看吧！", q(p))],
+    roster_bench: (p) => [T("名单已发布：你在替补"), p.order ? T("「{0}」已发布正式名单，你目前是替补第 {1} 位。", q(p), p.order) : T("「{0}」已发布正式名单，你目前是替补。", q(p))],
+    roster_not_selected: (p) => [T("名单已发布：本次未入选"), T("「{0}」已发布正式名单，你这次没有入选。", q(p))],
+    promoted: (p) => [T("替补转正"), T("你已从替补名单转入「{0}」的正式名单。", q(p))],
+    roster_changed: (p) => [T("名单调整"), p.version ? T("你所在团队「{0}」的成员名单发生变更（第 {1} 版）。", q(p), p.version) : T("你所在团队「{0}」的成员名单发生变更。", q(p))],
+    removed: (p) => [T("已被移出团队"), T("你已被移出「{0}」，请查看详情。", q(p)) + why(p.reason)],
+    rescheduled: (p, f) => [T("团队时间变更"), T("你报名的「{0}」活动时间已调整为 {1}。", q(p), p.start_at ? f.time(String(p.start_at)) : T("新时间"))],
+    info_changed: (p, f) => [T("团队信息变更"), T("「{0}」的{1}发生变更。", q(p), (p.fields as string[] | undefined)?.map(f.field).join(T("、")) || T("招募要求或分配规则"))],
+    starting_soon: (p, f) => [T("即将开团"), T("你参加的「{0}」将在 {1}后开始。", q(p), f.dur(Number(p.minutes ?? 30)))],
+    ready_check: (p) => ["Ready Check", T("「{0}」团长发起了就绪确认，请在 {1} 秒内确认是否准备完毕。", q(p), p.seconds ?? 60)],
+    cancelled: (p) => [T("团队已取消"), T("你报名的「{0}」已取消。", q(p)) + why(p.reason)],
+    raid_ended: (p) => [T("活动已结束"), T("「{0}」本次团队活动已结束。", q(p))],
+    raid_announcement: (p) => [T("团长公告"), T("「{0}」：{1}", q(p), p.text ?? "")],
+    review_open: (p) => [T("开放评价"), T("「{0}」已开放评价，快来评价你的队友和团长。", q(p))],
+    new_applicant: (p, f) => [T("新玩家申请"), p.role ? T("{0}（{1}）申请加入「{2}」。", p.name ?? T("有玩家"), f.role(String(p.role)), q(p)) : T("{0}申请加入「{1}」。", p.name ?? T("有玩家"), q(p))],
+    signup_withdrawn: (p) => [T("玩家取消报名"), T("{0} 取消了「{1}」的报名。", p.name ?? T("一位玩家"), q(p))],
+    member_left: (p) => [T("正式团员退出"), T("已入选的 {0} 退出了「{1}」，正式名单少 1 人。", p.name ?? T("成员"), q(p))],
+    bench_left: (p) => [T("替补退出"), T("替补 {0} 退出了「{1}」。", p.name ?? T("成员"), q(p))],
+    raid_full: (p) => [T("团队人数已满"), T("「{0}」正式名单已满（{1} 人）。", q(p), p.total)],
+    raid_vacancy: (p) => [T("团队有空缺"), T("「{0}」还有 {1} 个空位（{2}/{3}）。", q(p), p.open, p.accepted, p.total)],
+    leader_starting_soon: (p, f) => [T("即将开团"), T("「{0}」将在 {1}后开始。", q(p), f.dur(Number(p.minutes ?? 30))) + sp + (Number(p.open) > 0 ? T("还有 {0} 个空位。", p.open) : T("名单已满员。"))],
+    ready_check_complete: (p) => [T("Ready Check 已完成"), T("「{0}」{1} 人全部就绪。", q(p), p.ready)],
+    ready_check_incomplete: (p) => [T("部分团员尚未确认"), T("「{0}」就绪确认结束：{1} 人未回应，{2} 人未就绪。", q(p), p.pending, p.not_ready ?? 0)],
+    ready_check_declined: (p) => [T("团员拒绝就绪"), T("{0} 在「{1}」的就绪确认中选择了未就绪。", p.name ?? T("一位团员"), q(p))],
+    reviews_published: (p) => [T("评价结果已公开"), T("你在「{0}」收到的评价已公开，去信用档案看看。", q(p))],
+    review_moderated: (p) => [T("举报处理结果"), String((L !== "zh" && L !== "zh-TW" ? p.text_en : null) ?? p.text ?? T("你提交的举报已处理。"))],
+    system: (p) => [String((L !== "zh" && L !== "zh-TW" ? p.title_en : null) ?? p.title ?? T("系统通知")), String((L !== "zh" && L !== "zh-TW" ? p.body_en : null) ?? p.body ?? "")],
+    roster_published: (p) => [T("名单已发布"), String(p.body ?? T("「{0}」名单已发布", q(p)))],
+    withdrawn: (p) => [T("玩家撤回报名"), String(p.body ?? "")],
+    review_published: (p) => [T("评价已公开"), String(p.body ?? "")],
+  };
 };
 
 const EN: Record<NotifyType, Tpl> = {
@@ -151,7 +163,8 @@ const FIELDS: Record<string, [string, string]> = {
 const ROLES: Record<string, [string, string]> = { tank: ["坦克", "tank"], healer: ["治疗", "healer"], dps: ["DPS", "DPS"] };
 
 export function formatter(locale: NotifyLocale, timeZone?: string): Fmt {
-  const zh = locale === "zh-CN";
+  const L = langOfNotify(locale);
+  const zh = L !== "en";
   return {
     time: (iso) =>
       new Intl.DateTimeFormat(locale, {
@@ -160,10 +173,10 @@ export function formatter(locale: NotifyLocale, timeZone?: string): Fmt {
       }).format(new Date(iso)),
     dur: (min) =>
       min >= 60
-        ? zh ? `${Math.round(min / 60)} 小时` : `${Math.round(min / 60)} hour${min >= 120 ? "s" : ""}`
-        : zh ? `${min} 分钟` : `${min} minutes`,
-    role: (r) => ROLES[r]?.[zh ? 0 : 1] ?? r,
-    field: (f) => FIELDS[f]?.[zh ? 0 : 1] ?? f,
+        ? zh ? tl(L, "{0} 小时", Math.round(min / 60)) : `${Math.round(min / 60)} hour${min >= 120 ? "s" : ""}`
+        : zh ? tl(L, "{0} 分钟", min) : `${min} minutes`,
+    role: (r) => (zh ? (ROLES[r] ? tl(L, ROLES[r][0]) : r) : ROLES[r]?.[1] ?? r),
+    field: (f) => (zh ? (FIELDS[f] ? tl(L, FIELDS[f][0]) : f) : FIELDS[f]?.[1] ?? f),
   };
 }
 
@@ -172,7 +185,7 @@ export function renderNotification(
   locale: NotifyLocale,
   timeZone?: string,
 ): { title: string; body: string } {
-  const tpl = (locale === "en" ? EN : ZH)[n.kind as NotifyType];
+  const tpl = (locale === "en" ? EN : LOCAL(langOfNotify(locale)))[n.kind as NotifyType];
   if (!tpl) return { title: n.title ?? "", body: n.body ?? "" };
   const [title, body] = tpl(n.params ?? {}, formatter(locale, timeZone));
   return { title, body };
