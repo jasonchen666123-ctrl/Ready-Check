@@ -58,7 +58,11 @@ export function Gaps({ ev, head = true, state }: { ev: GapEv; head?: boolean; st
 }
 
 /** 找团列表卡：与演示版一致，左侧信息、右侧团本场景 + 团队配置 */
-export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: EventRow; dict: Dictionary | null; showSignup?: boolean; tags?: Record<string, ReviewTag> }) {
+export function EventCard({ ev, dict, showSignup = true, tags = {}, onOpen, selected }: {
+  ev: EventRow; dict: Dictionary | null; showSignup?: boolean; tags?: Record<string, ReviewTag>;
+  /** 宽屏分栏时：点卡片在右边显示详情，不跳页 */
+  onOpen?: (id: string) => void; selected?: boolean;
+}) {
   const tz = useTimeZone();
   const session = useSession();
   const L = lookup(dict);
@@ -66,13 +70,16 @@ export function EventCard({ ev, dict, showSignup = true, tags = {} }: { ev: Even
   const open = ev.status === "published" && Date.now() < Date.parse(ev.signup_deadline);
   const href = `/raids/${ev.id}`;
   const router = useRouter();
-  const enter = (e: React.MouseEvent) => openRaid(e, ev.id, href, router);
+  const enter = (e: React.MouseEvent) => {
+    if (onOpen && !e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) { e.preventDefault(); onOpen(ev.id); return; }
+    openRaid(e, ev.id, href, router);
+  };
   const warm = () => warmRaid(href, router);
   const box = useRef<HTMLElement>(null);
   // 触屏没有「鼠标移上去」：卡片在屏幕上停留一会儿就预先取好详情页
   useEffect(() => (box.current ? warmWhenSeen(box.current, href, router) : undefined), [href, router]);
   return (
-    <article ref={box} className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""}`} onPointerEnter={warm} onTouchStart={warm}>
+    <article ref={box} className={`rc dim ${hasArt(ev.instance_id) ? "art" : ""} ${selected ? "sel" : ""}`} aria-current={selected || undefined} onPointerEnter={warm} onTouchStart={warm}>
       <div className="scene-wrap"><Scene instanceId={ev.instance_id} /></div>
       <Link href={href} className="cover" data-raid-open onClick={enter} aria-label={`${nm(inst) ?? ev.instance_id} · ${ev.title}`} />
       <div className="body">

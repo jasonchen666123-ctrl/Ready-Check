@@ -85,6 +85,28 @@ export function Nav() {
           )}
         </div>
       </header>
+      {/* 折叠屏 / 横屏：右侧两组竖排按钮（上：大区、语言、消息；下：主导航和头像），代替顶栏和底部标签栏 */}
+      <aside className="rail" aria-label={tt("主导航")}>
+        <div className="rail-g rail-tools">
+          <RegionBadge compact />
+          <LangSwitch className="rail-btn" />
+          <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />
+        </div>
+        <nav className="rail-g rail-nav">
+          {ITEMS.filter((it) => it.icon && it.href !== "/me").map((it) => (
+            <Link key={it.href} href={it.href} prefetch={false} className="rail-btn" title={it.label} aria-label={it.label}
+              aria-current={isActive(it.match) ? "page" : undefined}>
+              {it.icon}{badge(it.href)}
+            </Link>
+          ))}
+          {session ? (
+            <Link href="/me" prefetch={false} className="rail-me" title={tt("我的")} aria-label={tt("我的")}
+              aria-current={isActive(ITEMS[ITEMS.length - 1].match) ? "page" : undefined}><i aria-hidden>{session.displayName.slice(0, 1)}</i></Link>
+          ) : (
+            <Link href="/login" className="rail-btn" title={tt("登录")} aria-label={tt("登录")}>{I.me}</Link>
+          )}
+        </nav>
+      </aside>
       <nav className="tabbar" aria-label={tt("主导航")}>
         {ITEMS.map((it) => {
           const active = isActive(it.match);

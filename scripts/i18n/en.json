@@ -1464,5 +1464,6 @@
   "可转 {0}": "Can play {0}",
   "还没有人报名。": "No sign-ups yet.",
   "报名表只列出谁报了名，不代表录取。最终名单以团长发布的为准。": "This only shows who signed up, not who's in. The leader's published roster is final.",
-  "公开后，报了名的玩家能在活动页看到所有报名的人（角色、职业、职责）。备注、装备和录取情况仍然只有团长能看到。": "When shared, signed-up players can see everyone who signed up (character, class, role) on the raid page. Notes, gear and who's accepted stay visible only to you."
+  "公开后，报了名的玩家能在活动页看到所有报名的人（角色、职业、职责）。备注、装备和录取情况仍然只有团长能看到。": "When shared, signed-up players can see everyone who signed up (character, class, role) on the raid page. Notes, gear and who's accepted stay visible only to you.",
+  "点左边的团查看详情": "Pick a raid on the left to see details"
 }

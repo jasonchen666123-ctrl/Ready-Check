@@ -1053,6 +1053,7 @@ export const EN: Record<string, string> = {
  "演示登录未启用": "Demo login is not enabled",
  "演示账号": "Demo account",
  "点名字录取，再点一次移到替补。玩家会收到录取或替补通知；名单要到「发布名单」发布后才公开。": "Click a name to accept; click again to bench. Players are notified either way. The roster only goes public after you publish it.",
+ "点左边的团查看详情": "Pick a raid on the left to see details",
  "点开看装备资料": "Click to see item details",
  "点星星评分": "Tap the stars to rate",
  "点这里查看": "Tap to see",

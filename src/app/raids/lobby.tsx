@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api, getActiveCharacterId, lookup, setActiveCharacterId, useDictionary, useTimeZone } from "@/lib/client";
 import { localDayRange, tonightRange, tzAbbr } from "@/lib/time";
 import { FACTION_LABEL, ROLE_LABEL, type Dictionary, type Role } from "@/lib/constants";
@@ -12,6 +12,17 @@ import { useRegionId, useSession } from "@/components/session";
 import { RealmPicker, RegionChooser } from "@/components/region";
 import { nm, tt, tj } from "@/lib/i18n";
 import { alt } from "@/lib/i18n";
+import { EventDetail } from "./[id]/detail";
+
+/** 宽屏折叠屏（iPhone Duo 展开）、手机横放、iPad 横放：找团分成左右两栏 */
+const SPLIT_MQ = "(pointer: coarse) and (min-aspect-ratio: 1/1) and (min-width: 860px)";
+function useMedia(q: string) {
+  return useSyncExternalStore(
+    (cb) => { const m = matchMedia(q); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); },
+    () => matchMedia(q).matches,
+    () => false,
+  );
+}
 
 type Character = {
   id: string; name: string; realm_id: string; faction: "alliance" | "horde"; class_id: string;
@@ -55,6 +66,17 @@ export function Lobby() {
   const L = lookup(dict);
   const region = dict?.regions.find((g) => g.id === regionId);
   const rtags = useReviewTags();
+  // 宽屏折叠屏 / 横屏：左边列表，右边直接显示选中的团
+  const split = useMedia(SPLIT_MQ);
+  const [sel, setSel] = useState<string | null>(null);
+  const [selData, setSelData] = useState<any | null>(null);
+  useEffect(() => {
+    if (!split || !sel) { setSelData(null); return; }
+    let live = true;
+    setSelData(null);
+    api(`/api/events/${sel}`).then((d) => { if (live) setSelData(d); }).catch(() => { if (live) setSelData(null); });
+    return () => { live = false; };
+  }, [split, sel]);
 
   const [chars, setChars] = useState<Character[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -137,6 +159,12 @@ export function Lobby() {
 
   const anyFilter = quick.tonight || quick.sameRealm || quick.myRole ||
     JSON.stringify({ ...f, phase: "" }) !== JSON.stringify({ ...EMPTY, phase: "" }) || f.phase !== "upcoming";
+  // 分栏时默认显示列表里的第一个团；选中的团被筛掉了就换成新的第一个
+  useEffect(() => {
+    if (!split) return;
+    if (!items.length) { setSel(null); return; }
+    if (!sel || !items.some((x) => x.id === sel)) setSel(items[0].id);
+  }, [split, items, sel]);
   const clearAll = () => { setQuick({ tonight: false, sameRealm: false, myRole: false }); setF(EMPTY); };
   const set = (k: keyof Filters, v: string | string[]) => setF((x) => ({ ...x, [k]: v }));
   const toggleRole = (r: Role) => setF((x) => ({ ...x, roles: x.roles.includes(r) ? x.roles.filter((y) => y !== r) : [...x.roles, r] }));
@@ -146,7 +174,7 @@ export function Lobby() {
   const nMore = [f.q, f.realm, f.faction, f.instance, f.date, f.style, f.loot, f.minScore, f.minRaids, f.review, f.leaderPublic, f.sort].filter(Boolean).length
     + f.roles.length + f.leaderTags.length + (f.phase !== "upcoming" ? 1 : 0);
   const tzName = tz ? tzAbbr(new Date(), tz) : "";
-  return (
+  const list = (
     <>
       <header className="page-head lobby-head">
         <div>
@@ -275,7 +303,8 @@ export function Lobby() {
         </Empty>
       )}
       <div className="cards">
-        {items.map((ev) => <EventCard key={ev.id} ev={ev} dict={dict} tags={rtags} />)}
+        {items.map((ev) => <EventCard key={ev.id} ev={ev} dict={dict} tags={rtags}
+          onOpen={split ? setSel : undefined} selected={split && sel === ev.id} />)}
       </div>
       <div className="row" style={{ justifyContent: "center", marginTop: 16 }}>
         {loading && <span className="muted small">{tt("加载中…")}</span>}
@@ -284,6 +313,17 @@ export function Lobby() {
         )}
       </div>
     </>
+  );
+  if (!split) return list;
+  return (
+    <div className="lobby-split">
+      <div className="ls-list">{list}</div>
+      <aside className="ls-detail" aria-label={tt("活动详情")}>
+        {selData ? (
+          <div className="ls-inner"><Suspense><EventDetail key={selData.event.id} initial={selData} /></Suspense></div>
+        ) : <div className="ls-empty">{sel ? tt("加载中…") : tt("点左边的团查看详情")}</div>}
+      </aside>
+    </div>
   );
 }
 
