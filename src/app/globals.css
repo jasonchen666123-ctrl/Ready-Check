@@ -886,7 +886,14 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
   .rail-me i { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; color: #fff;
     background: var(--lava); }
   .rail-me[aria-current="page"] i { box-shadow: 0 0 0 2px rgba(14,20,32,.9), 0 0 0 4px var(--lava); }
-  .page { padding: max(16px, env(safe-area-inset-top)) calc(var(--rail-w) + var(--rail-r) + 12px) calc(32px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  :root { --pad-t: max(16px, env(safe-area-inset-top)); --pad-r: calc(var(--rail-w) + var(--rail-r) + 12px); --pad-l: max(16px, env(safe-area-inset-left)); }
+  .page { padding: var(--pad-t) var(--pad-r) calc(32px + env(safe-area-inset-bottom)) var(--pad-l); }
+  /* 详情页头图：两边留白不一样（右边是按钮条），不能再用「居中铺满」的算法，否则整张头图会往左偏、标题被切掉 */
+  .hero { margin: calc(-1 * var(--pad-t)) calc(-1 * var(--pad-r)) 24px calc(-1 * var(--pad-l)); }
+  .hero .in { max-width: none; padding: calc(var(--pad-t) + 52px) var(--pad-r) 26px var(--pad-l); }
+  .hero .back { left: var(--pad-l); top: calc(var(--pad-t) + 4px); }
+  /* 反馈按钮放到按钮条左边，不压住头像 */
+  .fb-btn { right: calc(var(--pad-r) - 4px); bottom: max(12px, env(safe-area-inset-bottom)); }
   .sticky-cta { bottom: 12px; }
   .toast { bottom: 24px; }
   .dm-members { inset: 0 calc(var(--rail-w) + var(--rail-r) + 8px) 0 auto; }
@@ -906,7 +913,7 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 .ls-detail .ls-empty { height: 100%; display: grid; place-items: center; color: var(--faint); font-size: 14px; }
 .lobby-split .cards { grid-template-columns: 1fr; }
 .lobby-split .rc.sel { outline: 2px solid var(--lava); outline-offset: 2px; }
-.ls-detail .hero { margin: -16px -16px 16px; min-height: 260px; }
+.ls-detail .hero { margin: -16px -16px 16px !important; min-height: 260px; }
+.ls-detail .hero .in { padding: 48px 20px 20px !important; }
 .ls-detail .hero .back { display: none; }
-.ls-detail .hero .in { padding: 48px 20px 20px; }
 .ls-detail .hero .ttl { font-size: clamp(26px, 3.2vw, 40px); }
