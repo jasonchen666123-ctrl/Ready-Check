@@ -16,7 +16,7 @@ const blank = (): EventFormValue => ({
   style_id: "", loot_id: "", loot_note: "", gather_at: "", start_at: "", signup_deadline: "",
   max_size: 0, quota_tank: 0, quota_healer: 0, quota_dps: 0, group_size: 5, min_level: 60,
   class_preferences: "", gather_location: "", voice_requirement: "", progress_note: "", gear_requirements: "",
-  discord_invite: "", rules: "", review_enabled: true,
+  discord_invite: "", rules: "", review_enabled: true, leader_joins: true,
 });
 
 /**
@@ -146,6 +146,12 @@ export function EventForm({
               </div>
             )}
           </div>
+          {!initial && leaders && leaders.length > 0 && (
+            <label className="check-line" style={{ gridColumn: "1 / -1" }}>
+              <input type="checkbox" checked={v.leader_joins !== false} onChange={(e) => set("leader_joins", e.target.checked)} />
+              <span>{tt("我也上：出团角色自动进入正式名单，占一个名额")}</span>
+            </label>
+          )}
           <div className="field"><span>{tt("区服")}</span>
             <div className="readonly-value">{v.realm_id ? nm(L.realm[v.realm_id]) ?? v.realm_id : tt("由出团角色带入")}</div>
           </div>

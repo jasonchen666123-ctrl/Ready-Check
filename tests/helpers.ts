@@ -86,7 +86,8 @@ export async function eventAs(
   const { realm_id: _r, faction: _f, ...rest } = input;
   void _r; void _f;
   const leader_character_id = (input.leader_character_id as string) ?? (await leaderCharacter(pool, userId, realm, faction));
-  return createEvent(pool, { id: userId, emailVerified: true, regionId: regionOf(realm) }, { ...rest, leader_character_id }, opts);
+  // 老测试默认团长不占名额；需要时传 leader_joins: true
+  return createEvent(pool, { id: userId, emailVerified: true, regionId: regionOf(realm) }, { leader_joins: false, ...rest, leader_character_id }, opts);
 }
 
 export async function smallEvent(pool: Pool, over: Record<string, unknown> = {}) {

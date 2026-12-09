@@ -676,6 +676,7 @@ export const EN: Record<string, string> = {
  "愿意替补": "Happy to bench",
  "成为了管理员": "became an admin",
  "成员": "Members",
+ "我也上：出团角色自动进入正式名单，占一个名额": "I'm playing too: my leader character joins the roster and takes a slot",
  "我已报名": "Signed up",
  "我已经点了链接，去登录": "I clicked the link — log in",
  "我的": "Me",

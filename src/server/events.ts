@@ -53,6 +53,8 @@ export const eventInput = z.object({
   rules: text(4000),
   /** 本次活动是否开启评价；活动开始后锁定 */
   review_enabled: z.boolean().default(true),
+  /** 建团时：团长自己的出团角色也上（自动占一个正式名额）；只在创建时生效 */
+  leader_joins: z.boolean().default(true),
 });
 export type EventInput = z.infer<typeof eventInput>;
 
@@ -126,6 +128,60 @@ async function applyLeaderCharacter(db: Queryable, userId: string, regionId: str
   ev.faction = ch.faction;
 }
 
+/**
+ * 团长自己的出团角色自动占正式名单的一个位置（已录取、确定参加），不发通知。
+ * 已有团长本人的报名：换了出团角色就跟着换；没换就不动（团长自己撤回过也不再加回来）。
+ */
+export async function ensureLeaderSignup(c: Queryable, eventId: string, opts: { insert: boolean } = { insert: true }) {
+  const { rows: er } = await c.query(
+    `select e.leader_id, e.leader_character_id, e.quota_tank, e.quota_healer, e.quota_dps, e.started_at, e.status,
+            ch.name, ch.realm_id, ch.faction, ch.race_id, ch.class_id, ch.level, ch.spec_id as ch_spec, ch.roles as ch_roles
+       from events e join characters ch on ch.id = e.leader_character_id where e.id = $1`,
+    [eventId],
+  );
+  const e = er[0];
+  if (!e || e.started_at || (e.status !== "draft" && e.status !== "published")) return;
+  // 专精：角色的主专精；没填就用这个职业的第一个专精
+  const { rows: sp } = await c.query(
+    `select id, roles from specs where class_id = $1 order by (id = $2) desc, id limit 1`,
+    [e.class_id, e.ch_spec],
+  );
+  if (!sp[0]) return;
+  const roles: string[] = sp[0].roles;
+  const want = (e.ch_roles as string[] | null)?.find((r) => roles.includes(r)) ?? roles[0];
+  // 职责满了就换一个这个专精能打、还有空位的职责
+  const { rows: cnt } = await c.query(
+    "select role, count(*)::int n from signups where event_id=$1 and status='accepted' and user_id <> $2 group by role",
+    [eventId, e.leader_id],
+  );
+  const used: Record<string, number> = { tank: 0, healer: 0, dps: 0 };
+  for (const r of cnt) used[r.role] = r.n;
+  const quota: Record<string, number> = { tank: e.quota_tank, healer: e.quota_healer, dps: e.quota_dps };
+  const role = [want, ...roles].find((r) => used[r] < quota[r]) ?? want;
+  const snapshot = { name: e.name, realm_id: e.realm_id, faction: e.faction, race_id: e.race_id, class_id: e.class_id, spec_id: sp[0].id, level: e.level };
+
+  const { rows: mine } = await c.query(
+    "select id, character_id, status from signups where event_id=$1 and user_id=$2 order by created_at desc limit 1",
+    [eventId, e.leader_id],
+  );
+  const cur = mine[0];
+  if (cur && cur.status === "withdrawn") return; // 团长自己撤回了，尊重
+  if (cur) {
+    if (cur.character_id === e.leader_character_id) return;
+    await c.query(
+      "update signups set character_id=$2, char_snapshot=$3, spec_id=$4, role=$5, updated_at=now() where id=$1",
+      [cur.id, e.leader_character_id, snapshot, sp[0].id, role],
+    );
+    return;
+  }
+  if (!opts.insert) return;
+  await c.query(
+    `insert into signups (event_id, user_id, character_id, char_snapshot, spec_id, role, attendance, status, reviewed_at)
+     values ($1, $2, $3, $4, $5, $6, 'confirmed', 'accepted', now())`,
+    [eventId, e.leader_id, e.leader_character_id, snapshot, sp[0].id, role],
+  );
+}
+
 export type Actor = { id: string; emailVerified: boolean; isAdmin?: boolean; regionId?: string | null };
 
 export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: { publish?: boolean } = {}) {
@@ -158,6 +214,7 @@ export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: 
         where id = $1`,
       [rows[0].id, ev.leader_character_id, actor.id, ev.review_enabled],
     );
+    if (ev.leader_joins) await ensureLeaderSignup(c, rows[0].id);
     await audit(c, actor.id, rows[0].id, "event.create", { status: rows[0].status, review_enabled: ev.review_enabled });
     if (rows[0].status === "published") await syncReminders(c, rows[0].id);
     return rows[0] as { id: string; status: string };
@@ -216,6 +273,8 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
         where id = $1`,
       [eventId, ev.leader_character_id, ev.review_enabled],
     );
+    // 团长已经在名单里：换了出团角色就跟着换（编辑时不新增）
+    await ensureLeaderSignup(c, eventId, { insert: false });
 
     const changedTimes =
       new Date(cur.start_at).getTime() !== Date.parse(ev.start_at) ||

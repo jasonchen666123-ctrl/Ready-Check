@@ -1444,5 +1444,6 @@
   "还有 {0} 个空位。": "{0} spot(s) still open.",
   "进入替补名单": "Added to the bench",
   "部分团员尚未确认": "Some players didn't confirm",
-  "找团、报名、排名单。": "Find raids. Sign up. Build your roster."
+  "找团、报名、排名单。": "Find raids. Sign up. Build your roster.",
+  "我也上：出团角色自动进入正式名单，占一个名额": "I'm playing too: my leader character joins the roster and takes a slot"
 }
