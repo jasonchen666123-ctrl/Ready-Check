@@ -5,7 +5,7 @@
 #   ASC_ISSUER_ID     App Store Connect API 的 Issuer ID
 #   ASC_KEY_P8        下载的 AuthKey_xxx.p8 文件的全部内容（含 BEGIN/END 两行）
 # 还要先在 App Store Connect 里建好 App（套装 ID：com.readycheck.raids）。
-# 手动打包：Actions → iOS App (TestFlight) → Run workflow；改动 ios-app/ 或本文件推到 main 也会自动打包。
+# 手动打包：Actions → iOS App (TestFlight) → Run workflow；改动 ios-app/ 或本文件推到 main 也会自动打包（排队太久被取消时重推一次即可）。
 name: iOS App (TestFlight)
 
 on:
