@@ -817,3 +817,26 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 .bnet-box .spread { gap: 10px; flex-wrap: wrap; }
 .bnet-chars { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .bnet-chars li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.06); }
+
+/* ───────── 表单：要改的地方用红框标出来 ───────── */
+.field[data-f] { scroll-margin: 96px; border-radius: 10px; transition: outline-color .2s, box-shadow .2s; outline: 1.5px solid transparent; outline-offset: 6px; }
+.field.bad { outline-color: var(--bad); background: color-mix(in srgb, var(--bad) 6%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 6%, transparent); }
+.field.bad .input, .field.bad .role-edit { border-color: var(--bad); }
+.field.bad > span { color: var(--bad); }
+.field.bad .field-msg { color: var(--bad); }
+.field.flash { animation: field-flash .9s ease-out 1; }
+@keyframes field-flash { 0%, 40% { outline-color: var(--bad); box-shadow: 0 0 0 10px color-mix(in srgb, var(--bad) 22%, transparent); } 100% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bad) 6%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .field.flash { animation: none; } }
+.notice.jump { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; cursor: pointer; font: inherit; color: var(--text); }
+.notice.jump .small { color: var(--muted); white-space: nowrap; }
+
+/* ───────── 建团：职责分配（和找团卡上的「还缺」框一个样子） ───────── */
+.gaps.role-edit { width: min(360px, 100%); background: rgba(10,14,22,.62); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); gap: 8px; }
+.role-edit .gap { font-size: 14px; }
+.role-edit .stepper { display: inline-flex; align-items: center; gap: 4px; }
+.role-edit .stepper .step { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line2); background: transparent; color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+.role-edit .stepper .step:hover:not(:disabled) { color: var(--text); border-color: var(--c); }
+.role-edit .stepper .step:disabled { opacity: .35; cursor: default; }
+.role-edit .stepper input { width: 46px; height: 30px; text-align: center; background: transparent; border: 0; color: var(--c); font: 600 18px var(--font-num); -moz-appearance: textfield; appearance: textfield; }
+.role-edit .stepper input::-webkit-inner-spin-button, .role-edit .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.role-edit .stepper input:focus { outline: 1px solid var(--c); border-radius: 6px; }
