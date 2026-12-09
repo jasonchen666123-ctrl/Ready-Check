@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RegionBadge } from "./region";
 import { NotificationBell, useNotify } from "./notifications";
-import { BetaBadge } from "./beta";
+import { BetaBadge, FeedbackButton } from "./beta";
 import { useSession } from "./session";
 import { LOGO_URI } from "@/lib/art-data";
 import { lang, setLang, LANGS, type Lang } from "@/lib/i18n";
@@ -91,6 +91,7 @@ export function Nav() {
           <RegionBadge compact />
           <LangSwitch className="rail-btn" />
           <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />
+          <FeedbackButton variant="rail" />
         </div>
         <nav className="rail-g rail-nav">
           {ITEMS.filter((it) => it.icon && it.href !== "/me").map((it) => (

@@ -14,7 +14,7 @@ export function BetaBadge() {
   return <span className="beta-badge" title={APP_VERSION ? tt("版本 {0}", APP_VERSION) : undefined}>{BETA_LABEL}</span>;
 }
 
-export function FeedbackButton() {
+export function FeedbackButton({ variant = "fab" }: { variant?: "fab" | "rail" }) {
   const session = useSession();
   const path = usePathname();
   const [open, setOpen] = useState(false);
@@ -33,7 +33,11 @@ export function FeedbackButton() {
   };
   return (
     <>
-      <button className="fb-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">{tt("反馈")}</button>
+      {variant === "rail" ? (
+        <button className="rail-btn fb-rail" onClick={() => setOpen(true)} aria-haspopup="dialog" title={tt("反馈")} aria-label={tt("反馈")}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 5h14v10H10l-4 4v-4H5Z" /><path d="M12 8v3M12 13.2v.1" strokeLinecap="round" /></svg>
+        </button>
+      ) : <button className="fb-btn" onClick={() => setOpen(true)} aria-haspopup="dialog">{tt("反馈")}</button>}
       {open && (
         <dialog ref={ref} className="dm-dialog" onClose={() => setOpen(false)} aria-labelledby="fb-h">
           <div className="spread"><h2 id="fb-h">{tt("反馈问题或建议")}</h2><button className="btn btn-ghost btn-sm" onClick={() => setOpen(false)}>{tt("关闭")}</button></div>

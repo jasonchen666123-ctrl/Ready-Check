@@ -123,7 +123,9 @@ button, select, input, textarea { font: inherit; color: inherit; }
 /* ───────── 表面 ───────── */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 16px; }
 .panel-tight { padding: 12px; }
-.section-title { font-size: 15px; font-weight: 650; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.section-title { font-size: 15px; font-weight: 650; margin-bottom: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.section-title { word-break: keep-all; }
+.section-title > .small, .section-title > .muted { word-break: normal; font-weight: 500; }
 
 /* ───────── 按钮 ───────── */
 .btn { appearance: none; border: 1px solid var(--line); background: var(--raised); color: var(--text);
@@ -864,6 +866,7 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 /* ───────── 折叠屏（iPhone Duo 外屏和内屏）、横屏、iPad：右侧两组竖排按钮 ─────────
    iPhone Duo 的状态栏在右侧竖排：按钮条放进状态栏那一列、排在时间电量下面；顶栏和底部标签栏都收起，正文用满左边 */
 .rail { display: none; }
+.fb-rail svg { width: 21px; height: 21px; }
 @media (pointer: coarse) and (min-aspect-ratio: 2/3) {
   /* iPhone Duo 的状态栏（时间、电量）竖在右侧，那一列整个算在 safe-area-inset-right 里：
      按钮条就放进这一列、居中，排在状态栏下面；没有这一列的设备（手机横放、iPad）贴右边 */
@@ -898,7 +901,8 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
   .hero .in { max-width: none; padding: calc(var(--pad-t) + 52px) var(--pad-r) 26px var(--pad-l); }
   .hero .back { left: var(--pad-l); top: calc(var(--pad-t) + 4px); }
   /* 反馈按钮放到按钮条左边，不压住头像 */
-  .fb-btn { right: calc(var(--pad-r) - 4px); bottom: max(12px, env(safe-area-inset-bottom)); }
+  /* 反馈收进右侧按钮条（上面一组），不再浮在页面上挡住底部的保存按钮 */
+  .fb-btn { display: none; }
   .sticky-cta { bottom: 12px; }
   .toast { bottom: 24px; }
   .dm-members { inset: 0 var(--pad-r) 0 auto; }
@@ -931,3 +935,9 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 .ls-detail .hero .in { padding: 48px 20px 20px !important; }
 .ls-detail .hero .back { display: none; }
 .ls-detail .hero .ttl { font-size: clamp(26px, 3.2vw, 40px); }
+
+/* 日期时间输入框：iOS 默认有最小宽度，窄屏（iPhone Duo 外屏等）会撑出面板 */
+input.input[type="datetime-local"], input.input[type="date"], input.input[type="time"] { min-width: 0; max-width: 100%; width: 100%; display: block;
+  -webkit-appearance: none; appearance: none; text-align: left; }
+input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
+.field { min-width: 0; }
