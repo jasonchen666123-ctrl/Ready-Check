@@ -62,12 +62,16 @@ export function CharHover({ characterId, children, synced, verified, inButton = 
     <span ref={ref} className={`char-hover ${synced ? "is-synced" : ""}`} tabIndex={inButton ? undefined : 0}
       onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}
       onTouchStart={show} onTouchEnd={() => { if (timer.current) clearTimeout(timer.current); }}
-      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+      onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
+      // 触屏上名字在按钮里时：点名字是看装备，不触发外面那行（选人、移替补）
+      onClick={inButton ? (e) => { if (lastPointer === "touch") { e.stopPropagation(); e.preventDefault(); setOpen(true); } } : undefined}>
       {children}{mark}
       {open && <Card id={characterId} anchor={ref.current} onEnter={() => timer.current && clearTimeout(timer.current)} onLeave={hide} onClose={() => setOpen(false)} />}
     </span>
   );
 }
+
+const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
 function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: HTMLElement | null; onEnter: () => void; onLeave: () => void; onClose: () => void }) {
   const dict = useDictionary();
@@ -116,6 +120,8 @@ function Card({ id, anchor, onEnter, onLeave, onClose }: { id: string; anchor: H
 
   const body = (
     <div ref={box} className="char-card" role="tooltip" onMouseEnter={onEnter} onMouseLeave={onLeave}
+      // 卡片挂在 body 上，但 React 事件仍会顺着组件树冒泡：不拦住的话，点卡片里的装备会触发外面那行的按钮（比如把玩家改成替补）
+      onClick={stop} onPointerDown={stop} onMouseDown={stop} onTouchStart={stop} onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Escape") onClose(); }}
       style={pos ? { left: pos.left, top: pos.top } : { left: -9999, top: 0 }}>
       {!data && !error && <div className="small muted">{tt("正在读取…")}</div>}
       {error && <div className="small" style={{ color: "#ff9b8a" }}>{error}</div>}
