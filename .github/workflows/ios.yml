@@ -38,6 +38,13 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::还没设置仓库密钥：$missing"; exit 1; fi
           case "$ASC_KEY_P8" in *"BEGIN PRIVATE KEY"*) ;; *) echo "::error::ASC_KEY_P8 要粘贴 .p8 文件的全部内容（含 -----BEGIN PRIVATE KEY----- 那一行）"; exit 1;; esac
 
+      - name: 选用 Xcode 26（苹果要求用 iOS 26 SDK 打包才能上传）
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          if [ -z "$X" ]; then echo "::error::这台云端 Mac 上没有 Xcode 26：$(ls -d /Applications/Xcode*.app | tr '\n' ' ')"; exit 1; fi
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+
       - uses: actions/setup-node@v5
         with:
           node-version: "22"
