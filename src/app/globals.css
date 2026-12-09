@@ -867,8 +867,9 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 @media (pointer: coarse) and (min-aspect-ratio: 2/3) {
   :root { --nav-h: 0px; --rail-w: 64px; --rail-r: max(10px, env(safe-area-inset-right)); }
   header.top, .tabbar { display: none !important; }
-  .rail { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 14px; position: fixed; z-index: 30;
-    top: max(12px, env(safe-area-inset-top)); bottom: max(12px, env(safe-area-inset-bottom)); right: var(--rail-r); width: var(--rail-w); pointer-events: none; }
+  /* 两组都靠下摆：右上角留给 iPhone Duo 的时间、电量等状态栏 */
+  .rail { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 12px; position: fixed; z-index: 30;
+    top: calc(max(12px, env(safe-area-inset-top)) + 96px); bottom: max(12px, env(safe-area-inset-bottom)); right: var(--rail-r); width: var(--rail-w); pointer-events: none; }
   .rail-g { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0; width: 56px;
     border: 1px solid var(--line2); border-radius: 28px; background: rgba(14, 20, 32, .82);
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
@@ -903,6 +904,7 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
   .rail-btn, .rail .bellb, .rail-me { width: 38px; height: 38px; }
   .rail-g { gap: 2px; padding: 5px 0; width: 48px; }
   .rail .region-badge { display: none; }
+  .rail { top: max(8px, env(safe-area-inset-top)); gap: 8px; }
 }
 
 /* ───────── 找团：宽屏折叠屏 / 横屏时左边列表、右边详情（不用跳页） ───────── */
