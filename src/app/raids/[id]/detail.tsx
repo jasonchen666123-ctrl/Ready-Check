@@ -14,6 +14,7 @@ import { RaidChat } from "@/components/raid-chat";
 import { PlayerLink, RepLine, useReviewTags } from "@/components/reputation";
 import { RaidIcon, Scene } from "@/components/art";
 import { Gaps } from "@/components/event-card";
+import { VerifiedMark } from "@/components/char-hover";
 import { nm, tt } from "@/lib/i18n";
 import { alt } from "@/lib/i18n";
 
@@ -22,6 +23,9 @@ type Data = {
   roster: { version: number; published_at: string; snapshot: RosterSnapshot } | null;
   isLeader: boolean;
   mySignup: any | null;
+  /** 团员可见的报名表；没开放或你没报名时为 null */
+  signupList?: { id: string; name: string; class_id: any; spec_id: string | null; role: string; alt_role: string | null;
+    attendance: string; created_at: string; is_leader: boolean; verified: boolean }[] | null;
 };
 
 export function EventDetail({ initial }: { initial: Data }) {
@@ -40,7 +44,7 @@ export function EventDetail({ initial }: { initial: Data }) {
   const [error, setError] = useState<string | null>(null);
   const [canShare, setCanShare] = useState(false);
   useEffect(() => setCanShare(typeof navigator.share === "function"), []);
-  const { event: ev, roster, isLeader, mySignup } = data;
+  const { event: ev, roster, isLeader, mySignup, signupList } = data;
   const phase = eventPhase(ev);
   const open = phase === "open";
   const inst = L.inst[ev.instance_id];
@@ -225,6 +229,40 @@ export function EventDetail({ initial }: { initial: Data }) {
               <p className="muted small">{tt("团长还没有发布名单。录取结果可以在「我的活动」里查看。")}</p>
             )}
           </section>
+          {signupList && (
+            <section className="panel">
+              <div className="spread" style={{ marginBottom: 10 }}>
+                <div className="section-title" style={{ margin: 0 }}>{tt("报名表")} <span className="faint">({signupList.length})</span></div>
+                <span className="tag tag-quiet">{ev.signups_visible ? tt("已报名的玩家可见") : tt("仅团长可见")}</span>
+              </div>
+              {signupList.length ? (
+                <div className="signup-list">
+                  {(["tank", "healer", "dps"] as const).map((r) => {
+                    const list = signupList.filter((x) => x.role === r);
+                    if (!list.length) return null;
+                    return (
+                      <div key={r} className={`sl-col r-${r}`}>
+                        <h4><i className="pip" />{ROLE_LABEL[r]} <span className="faint">{list.length}</span></h4>
+                        {list.map((x) => (
+                          <div key={x.id} className={`sl-row ${mySignup?.id === x.id ? "me" : ""}`}>
+                            <b style={{ color: L.cls[x.class_id]?.color }}>{x.name}</b>
+                            {x.verified && <VerifiedMark />}
+                            <ClassName dict={dict} classId={x.class_id} specId={x.spec_id ?? undefined} />
+                            {x.is_leader && <span className="tag tag-quiet">{tt("团长")}</span>}
+                            {x.attendance !== "confirmed" && <AttendanceTag value={x.attendance as "late"} />}
+                            {x.alt_role && <span className="small faint">{tt("可转 {0}", ROLE_LABEL[x.alt_role as "tank"])}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : <p className="muted small">{tt("还没有人报名。")}</p>}
+              <p className="small faint" style={{ marginTop: 10 }}>
+                {tt("报名表只列出谁报了名，不代表录取。最终名单以团长发布的为准。")}
+              </p>
+            </section>
+          )}
           <section className="panel stack">
             <div className="section-title">{tt("分享到 Discord")}</div>
             <div className="row">

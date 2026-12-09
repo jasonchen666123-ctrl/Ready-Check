@@ -16,7 +16,7 @@ const blank = (): EventFormValue => ({
   style_id: "", loot_id: "", loot_note: "", gather_at: "", start_at: "", signup_deadline: "",
   max_size: 0, quota_tank: 0, quota_healer: 0, quota_dps: 0, group_size: 5, min_level: 60,
   class_preferences: "", gather_location: "", voice_requirement: "", progress_note: "", gear_requirements: "",
-  discord_invite: "", rules: "", review_enabled: true, leader_joins: true,
+  discord_invite: "", rules: "", review_enabled: true, leader_joins: true, signups_visible: false,
 });
 
 /**
@@ -214,6 +214,13 @@ export function EventForm({
             <span className="small faint">
               {reviewLocked ? tt("活动已开始，评价开关已锁定。") : tt("开启后，活动结束时参团成员可以互相评价（团员 ↔ 指挥、团员 ↔ 团员）。活动开始后不能再更改。")}
             </span>
+          </div>
+          <div className="field" style={{ gridColumn: "1 / -1" }}><span>{tt("报名表")}</span>
+            <div className="seg">
+              <button type="button" className="chip" aria-pressed={!v.signups_visible} onClick={() => set("signups_visible", false)}>{tt("仅团长可见")}</button>
+              <button type="button" className="chip" aria-pressed={!!v.signups_visible} onClick={() => set("signups_visible", true)}>{tt("已报名的玩家可见")}</button>
+            </div>
+            <span className="small faint">{tt("公开后，报了名的玩家能在活动页看到所有报名的人（角色、职业、职责）。备注、装备和录取情况仍然只有团长能看到。")}</span>
           </div>
         </div>
       </section>

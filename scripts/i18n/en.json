@@ -1458,5 +1458,11 @@
   "请选择团风格": "Choose a raid style",
   "请选择战利品分配方式": "Choose a loot method",
   "还有 {0} 处要改 · 点这里查看": "{0} things to fix · tap to see",
-  "DPS 改成 {0}，正好填满": "Set DPS to {0} to fill the raid"
+  "DPS 改成 {0}，正好填满": "Set DPS to {0} to fill the raid",
+  "已报名的玩家可见": "Visible to signed-up players",
+  "仅团长可见": "Only you can see it",
+  "可转 {0}": "Can play {0}",
+  "还没有人报名。": "No sign-ups yet.",
+  "报名表只列出谁报了名，不代表录取。最终名单以团长发布的为准。": "This only shows who signed up, not who's in. The leader's published roster is final.",
+  "公开后，报了名的玩家能在活动页看到所有报名的人（角色、职业、职责）。备注、装备和录取情况仍然只有团长能看到。": "When shared, signed-up players can see everyone who signed up (character, class, role) on the raid page. Notes, gear and who's accepted stay visible only to you."
 }

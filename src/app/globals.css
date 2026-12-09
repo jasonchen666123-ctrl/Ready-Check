@@ -851,3 +851,12 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
 .role-cell input::-webkit-inner-spin-button, .role-cell input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .role-cell input:focus { outline: none; }
 .field.bad .role-cell { border-color: var(--bad); }
+
+/* ───────── 活动页：团员可见的报名表 ───────── */
+.signup-list { display: grid; gap: 14px; grid-template-columns: 1fr; }
+.sl-col h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.sl-col .pip { width: 8px; height: 8px; border-radius: 2px; background: var(--c); }
+.sl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 7px 10px; border-radius: 8px; font-size: 14px; }
+.sl-row:nth-child(even) { background: rgba(255,255,255,.025); }
+.sl-row.me { background: color-mix(in srgb, var(--gold) 10%, transparent); }
+.sl-row b { font-weight: 600; }

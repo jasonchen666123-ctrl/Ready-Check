@@ -55,6 +55,8 @@ export const eventInput = z.object({
   review_enabled: z.boolean().default(true),
   /** 建团时：团长自己的出团角色也上（自动占一个正式名额）；只在创建时生效 */
   leader_joins: z.boolean().default(true),
+  /** 报名表对已报名的玩家公开 */
+  signups_visible: z.boolean().default(false),
 });
 export type EventInput = z.infer<typeof eventInput>;
 
@@ -74,7 +76,7 @@ export const PUBLIC_EVENT_COLUMNS = `
   e.signup_deadline, e.max_size, e.quota_tank, e.quota_healer, e.quota_dps, e.group_size, e.min_level,
   e.class_preferences, e.gather_location, e.voice_requirement, e.progress_note, e.gear_requirements,
   e.discord_invite, e.rules, e.status, e.cancel_reason, e.published_at, e.updated_at,
-  e.review_enabled, e.started_at, e.ended_at, e.review_deadline,
+  e.review_enabled, e.signups_visible, e.started_at, e.ended_at, e.review_deadline,
   e.commander_id, (select display_name from profiles x where x.id = e.commander_id) as commander_name,
   (select name from characters x where x.id = e.commander_character_id) as commander_character_name,
   e.assistant_id, (select display_name from profiles x where x.id = e.assistant_id) as assistant_name`;
@@ -210,9 +212,10 @@ export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: 
       ],
     );
     await c.query(
-      `update events set leader_character_id = $2, commander_id = $3, commander_character_id = $2, review_enabled = $4
+      `update events set leader_character_id = $2, commander_id = $3, commander_character_id = $2, review_enabled = $4,
+              signups_visible = $5
         where id = $1`,
-      [rows[0].id, ev.leader_character_id, actor.id, ev.review_enabled],
+      [rows[0].id, ev.leader_character_id, actor.id, ev.review_enabled, ev.signups_visible],
     );
     if (ev.leader_joins) await ensureLeaderSignup(c, rows[0].id);
     await audit(c, actor.id, rows[0].id, "event.create", { status: rows[0].status, review_enabled: ev.review_enabled });
@@ -268,10 +271,10 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
       ],
     );
     await c.query(
-      `update events set leader_character_id = $2, review_enabled = $3,
+      `update events set leader_character_id = $2, review_enabled = $3, signups_visible = $4,
               commander_character_id = case when commander_id = leader_id then $2 else commander_character_id end
         where id = $1`,
-      [eventId, ev.leader_character_id, ev.review_enabled],
+      [eventId, ev.leader_character_id, ev.review_enabled, ev.signups_visible],
     );
     // 团长已经在名单里：换了出团角色就跟着换（编辑时不新增）
     await ensureLeaderSignup(c, eventId, { insert: false });
@@ -519,7 +522,27 @@ export async function getEventForViewer(db: Queryable, eventId: string, viewer: 
     );
     ev.my_membership = mm[0] ?? null;
   }
-  return { event: ev, roster, isLeader, mySignup };
+  const manager = isLeader || viewer?.id === ev.commander_id || viewer?.id === ev.assistant_id;
+  const signupList = manager || (ev.signups_visible && mySignup) ? await listVisibleSignups(db, eventId) : null;
+  return { event: ev, roster, isLeader, mySignup, signupList };
+}
+
+/**
+ * 团员可见的报名表：只给角色名、职业、专精、职责、到场情况和报名时间。
+ * 不含邮箱、私人备注、拒绝理由、录取状态，也不带角色 id（装备卡只给团长看）。
+ */
+export async function listVisibleSignups(db: Queryable, eventId: string) {
+  const { rows } = await db.query(
+    `select s.id, s.char_snapshot->>'name' as name, s.char_snapshot->'class_id' as class_id, s.spec_id,
+            s.role, s.alt_role, s.attendance, s.created_at, (s.user_id = e.leader_id) as is_leader,
+            c.bnet_verified_at is not null as verified
+       from signups s join events e on e.id = s.event_id left join characters c on c.id = s.character_id
+      where s.event_id = $1 and s.status <> 'withdrawn'
+      order by s.created_at`,
+    [eventId],
+  );
+  return rows as { id: string; name: string; class_id: any; spec_id: string | null; role: string; alt_role: string | null;
+    attendance: string; created_at: string; is_leader: boolean; verified: boolean }[];
 }
 
 export async function listLeaderEvents(db: Queryable, userId: string) {
