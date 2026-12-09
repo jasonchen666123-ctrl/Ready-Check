@@ -11,8 +11,8 @@ self.addEventListener("push", (event) => {
       tag: d.tag || d.id,
       renotify: d.priority === "urgent",
       requireInteraction: d.priority === "urgent",
-      icon: "/icon.svg",
-      badge: "/icon.svg",
+      icon: "/icon-192.png",
+      badge: "/favicon-48.png",
       data: { url: d.url || "/notifications", id: d.id },
     }),
   );

@@ -19,7 +19,10 @@ import { I18N_V } from "@/lib/i18n-version";
 export const metadata: Metadata = tr({
   title: { default: "Ready Check · 魔兽无限组团助手", template: "%s · Ready Check" },
   description: "Find raids. Sign up. Build your roster. 为《魔兽世界：无限》找团、报名和排名单。",
-  icons: { icon: "/icon.svg" },
+  icons: {
+    icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/icon-192.png", type: "image/png", sizes: "192x192" }],
+    apple: "/apple-touch-icon.png",
+  },
 });
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0e1420" };

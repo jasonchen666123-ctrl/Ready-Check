@@ -19,6 +19,7 @@ const nextConfig = {
       { source: "/wi/:path*", headers: cache },
       { source: "/art/:path*", headers: cache },
       { source: "/icon.svg", headers: cache },
+      { source: "/:file(logo-128.png|icon-192.png|icon-512.png|icon-maskable-512.png|apple-touch-icon.png|favicon.ico|favicon-48.png)", headers: cache },
       // 词典带版本号参数，内容一改地址就变，可以放心长缓存
       { source: "/i18n/:path*", headers: cache },
     ];

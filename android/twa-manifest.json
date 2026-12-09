@@ -20,7 +20,7 @@
     "path": "./android.keystore",
     "alias": "readycheck"
   },
-  "appVersionCode": 1,
+  "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-core",
   "webManifestUrl": "https://web-production-745c5197.up.railway.app/manifest.webmanifest",

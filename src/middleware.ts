@@ -58,5 +58,5 @@ export async function middleware(req: NextRequest) {
 
 export const config = {
   // 图片、图标等静态文件不经过中间件
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|wi/|art/|manifest.webmanifest|sw.js|i18n/|\\.well-known/|api/assetlinks|.*\\.(?:webp|png|jpg|jpeg|svg|ico|woff2?)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-touch-icon.png|wi/|art/|manifest.webmanifest|sw.js|i18n/|\\.well-known/|api/assetlinks|.*\\.(?:webp|png|jpg|jpeg|svg|ico|woff2?)$).*)"],
 };
