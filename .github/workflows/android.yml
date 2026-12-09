@@ -1,5 +1,6 @@
 # 安卓 App：在 GitHub 的云端机器上编译，签名后发布到 Releases（android-latest）
 # 需要一个仓库密钥 ANDROID_KEYSTORE_PASSWORD（仓库 Settings → Secrets and variables → Actions）。
+# 偶尔因为下载依赖时网络抖动失败（Could not resolve ...），重新运行一次即可。
 # 第一次运行会生成签名密钥，用这个密码加密后存成 android/android.keystore.enc（仓库里只有加密版），
 # 并把证书指纹写进 src/lib/android-cert.ts，网站就会在 /.well-known/assetlinks.json 里认领这个 App。
 # 密码一旦设定就不要改，也不要丢：丢了就没法给已安装的 App 发更新。
