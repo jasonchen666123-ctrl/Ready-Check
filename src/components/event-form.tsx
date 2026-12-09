@@ -251,17 +251,17 @@ export function EventForm({
           <label className="field"><span>{tt("小队人数")}</span><input className="input num" type="number" min={1} max={40} value={v.group_size} onChange={(e) => set("group_size", Number(e.target.value))} /></label>
           <label className="field"><span>{tt("最低等级")}</span><input className="input num" type="number" min={1} max={60} value={v.min_level} onChange={(e) => set("min_level", Number(e.target.value))} /></label>
         </div>
-        <div className={`field ${cls("roles")}`} data-f="roles"><span>{tt("职责分配")}</span>
-          <div className="gaps setup role-edit">
-            <div className="gh"><span>{tt("团队配置")}</span>
-              <span className={`tag ${sum === Number(v.max_size) && sum > 0 ? "tag-open" : "tag-cancelled"}`}>{tt("合计 {0} / {1}", sum, v.max_size)}</span>
-            </div>
+        <div className={`field ${cls("roles")}`} data-f="roles">
+          <span className="role-head">{tt("职责分配")}
+            <b className={sum === Number(v.max_size) && sum > 0 ? "ok" : "off"}>{tt("合计 {0} / {1}", sum, v.max_size)}</b>
+          </span>
+          <div className="role-grid">
             {roleRows.map(([r, k]) => (
-              <div key={r} className={`gap r-${r}`}>
+              <div key={r} className={`role-cell r-${r}`}>
                 <span className="k"><i className="pip" />{ROLE_LABEL[r]}</span>
                 <span className="stepper">
                   <button type="button" className="step" aria-label={tt("{0} 减 1", ROLE_LABEL[r])} disabled={Number(v[k]) <= 0} onClick={() => bump(k, -1)}>−</button>
-                  <input className="num" type="number" min={0} inputMode="numeric" aria-label={ROLE_LABEL[r]} value={v[k]} onChange={(e) => set(k, Math.max(0, Number(e.target.value) || 0))} />
+                  <input type="number" min={0} inputMode="numeric" aria-label={ROLE_LABEL[r]} value={v[k]} onChange={(e) => set(k, Math.max(0, Number(e.target.value) || 0))} />
                   <button type="button" className="step" aria-label={tt("{0} 加 1", ROLE_LABEL[r])} onClick={() => bump(k, 1)}>+</button>
                 </span>
               </div>
