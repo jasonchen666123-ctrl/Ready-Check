@@ -70,7 +70,7 @@ button, select, input, textarea { font: inherit; color: inherit; }
 .logo { display: flex; align-items: center; gap: 10px; flex: none; }
 .logo:hover { color: inherit; }
 .logo-mark { display: inline-flex; }
-.logo-mark img { width: 36px; height: 36px; border-radius: 9px; display: block; }
+.logo-mark img { width: 40px; height: 40px; display: block; }
 .logo b { font: 700 17px/1 var(--font); letter-spacing: .01em; display: flex; align-items: center; }
 .logo small { display: block; color: var(--faint); font-size: 11px; margin-top: 3px; }
 .tnav { display: flex; gap: 4px; margin-left: 12px; }
@@ -674,7 +674,7 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .charrow:first-child { border-top: 0; }
 .char-edit { margin: 12px 0; padding: 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); }
 .auth-head { display: grid; gap: 6px; margin-bottom: 14px; }
-.auth-head .logo-mark img { width: 56px; height: 56px; border-radius: 13px; }
+.auth-head .logo-mark img { width: 64px; height: 64px; }
 .cls { display: inline-flex; align-items: center; }
 .panel h1 { font-size: 20px; font-weight: 700; }
 .sheet-backdrop { background: rgba(4, 7, 14, .62); }

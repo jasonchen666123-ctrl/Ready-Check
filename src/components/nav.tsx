@@ -5,6 +5,7 @@ import { RegionBadge } from "./region";
 import { NotificationBell, useNotify } from "./notifications";
 import { BetaBadge } from "./beta";
 import { useSession } from "./session";
+import { LOGO_URI } from "@/lib/art-data";
 import { lang, setLang, LANGS, type Lang } from "@/lib/i18n";
 import { notifyLocaleOf } from "@/lib/notify-templates";
 import { tr, tt } from "@/lib/i18n";
@@ -49,7 +50,7 @@ export function LangSwitch({ className = "" }: { className?: string }) {
 }
 
 export function Logo() {
-  return <span className="logo-mark"><img src="/logo-128.png" alt="" width={128} height={128} decoding="async" /></span>;
+  return <span className="logo-mark"><img src={LOGO_URI} alt="" width={120} height={120} /></span>;
 }
 
 /** 与演示版一致：桌面顶部导航（铃铛在右），手机顶部品牌条 + 底部 5 项标签栏 */
