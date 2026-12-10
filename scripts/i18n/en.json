@@ -1557,5 +1557,6 @@
   "订阅一次，之后进了正式名单或替补的团、你带的团都会自动出现在手机日历里，团长改时间或取消也会同步，开打前 30 分钟提醒。": "Subscribe once and every raid you're rostered or benched for, plus raids you lead, shows up in your phone's calendar automatically. Time changes and cancellations sync too, with a reminder 30 minutes before the pull.",
   "订阅地址已复制": "Subscription address copied",
   "订阅地址已更换": "Subscription address replaced",
-  "语音": "Voice"
+  "语音": "Voice",
+  "设备令牌无效": "Invalid device token"
 }

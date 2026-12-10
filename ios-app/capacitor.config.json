@@ -18,5 +18,13 @@
     "contentInset": "never",
     "scheme": "Ready Check",
     "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound"
+      ]
+    }
   }
 }

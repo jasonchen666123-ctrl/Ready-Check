@@ -1317,6 +1317,7 @@ export const EN: Record<string, string> = {
  "订阅已失效（{0}）": "Subscription expired ({0})",
  "记录": "Log",
  "设为管理员": "Make admin",
+ "设备令牌无效": "Invalid device token",
  "设置": "Settings",
  "设置副团长": "Set assistant",
  "设置新密码": "Set a new password",

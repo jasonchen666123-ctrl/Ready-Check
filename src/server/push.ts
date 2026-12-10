@@ -6,6 +6,7 @@ import { AppError } from "./errors";
 import { getNotifySettings } from "./notifications";
 import { renderNotification } from "@/lib/notify-templates";
 import { tt } from "@/lib/i18n";
+import { apnsConfigured, apnsSend } from "./apns";
 
 /**
  * 系统推送（Push）。
@@ -50,33 +51,58 @@ const webProvider: PushProvider = {
   },
 };
 
-/** 原生推送预留：接入 APNs / FCM 后替换 send 实现，并让 configured() 返回 true */
-const nativeProvider = (platform: "ios" | "android"): PushProvider => ({
-  platform,
-  configured: () => false,
-  async send() { throw new PushSendError(tt("{0} 尚未接入", platform === "ios" ? "APNs" : "FCM"), false, false); },
-});
+/** iOS App：苹果推送（APNs） */
+const iosProvider: PushProvider = {
+  platform: "ios",
+  configured: apnsConfigured,
+  async send(sub, payload) {
+    let r;
+    try {
+      r = await apnsSend(sub.endpoint, {
+        aps: { alert: { title: payload.title, body: payload.body }, sound: "default", "thread-id": payload.tag.slice(0, 64) },
+        url: payload.url, id: payload.id,
+      }, { collapseId: payload.tag, urgent: payload.priority !== "normal" });
+    } catch (e) {
+      throw new PushSendError((e as Error)?.message ?? tt("推送失败"));
+    }
+    if (r.status === 200) return;
+    // 设备卸载了 App、或令牌不属于这个 App：停用这条订阅
+    if (r.status === 410 || r.reason === "BadDeviceToken" || r.reason === "Unregistered" || r.reason === "DeviceTokenNotForTopic")
+      throw new PushSendError(tt("订阅已失效（{0}）", r.reason ?? r.status), true, false);
+    if (r.status === 429 || r.status >= 500) throw new PushSendError(`APNs ${r.status} ${r.reason ?? ""}`);
+    throw new PushSendError(`APNs ${r.status} ${r.reason ?? ""}`, false, false);
+  },
+};
 
-const PROVIDERS: Record<string, PushProvider> = { web: webProvider, ios: nativeProvider("ios"), android: nativeProvider("android") };
+/** 安卓原生推送预留（安卓 App 用的是网页推送，不需要这个） */
+const androidProvider: PushProvider = {
+  platform: "android",
+  configured: () => false,
+  async send() { throw new PushSendError(tt("{0} 尚未接入", "FCM"), false, false); },
+};
+
+const PROVIDERS: Record<string, PushProvider> = { web: webProvider, ios: iosProvider, android: androidProvider };
 
 export function pushConfig() {
   return {
     web: { available: webProvider.configured(), public_key: webProvider.configured() ? vapid().publicKey : null },
-    ios: { available: false, note: tt("原生 iOS 推送尚未接入；iPhone 可把网站添加到主屏幕后使用 Web Push") },
+    ios: { available: iosProvider.configured() },
     android: { available: false, note: tt("原生 Android 推送尚未接入；Android 浏览器可直接使用 Web Push") },
   };
 }
 
 const subInput = z.object({
   platform: z.enum(["web", "ios", "android"]).default("web"),
-  endpoint: z.string().url().max(1000),
+  // 网页推送是 https 地址；iOS 是设备令牌（十六进制）
+  endpoint: z.string().min(8).max(1000),
   keys: z.object({ p256dh: z.string().max(200), auth: z.string().max(100) }).optional(),
   user_agent: z.string().max(300).default(""),
 });
 
 export async function saveSubscription(db: Queryable, userId: string, raw: unknown) {
   const s = subInput.parse(raw);
-  if (s.platform === "web" && !s.keys) throw new AppError("VALIDATION", tt("缺少订阅密钥"));
+  if (s.platform === "web" && (!s.keys || !/^https:\/\//.test(s.endpoint))) throw new AppError("VALIDATION", tt("缺少订阅密钥"));
+  if (s.platform === "ios" && !/^[0-9a-f]{64,200}$/i.test(s.endpoint)) throw new AppError("VALIDATION", tt("设备令牌无效"));
   if (!PROVIDERS[s.platform].configured())
     throw new AppError("INVALID_STATE", s.platform === "web" ? tt("服务器尚未配置 Web Push") : tt("原生推送尚未接入"));
   // 同一设备换了账号：订阅归属新账号

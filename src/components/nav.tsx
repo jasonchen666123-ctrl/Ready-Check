@@ -6,6 +6,7 @@ import { RegionBadge } from "./region";
 import { NotificationBell, useNotify } from "./notifications";
 import { BetaBadge, FeedbackButton } from "./beta";
 import { useSession } from "./session";
+import { startNativePush } from "@/lib/native-push";
 import { LOGO_URI } from "@/lib/art-data";
 import { lang, setLang, LANGS, type Lang } from "@/lib/i18n";
 import { notifyLocaleOf } from "@/lib/notify-templates";
@@ -87,6 +88,9 @@ export function Logo() {
 export function Nav() {
   const path = usePathname();
   const session = useSession();
+  const navRouter = useRouter();
+  // iOS App：登录后开启系统推送，点通知打开对应页面
+  useEffect(() => { if (session) startNativePush((u) => navRouter.push(u)); }, [session, navRouter]);
   const { dmUnread } = useNotify();
   const isActive = (m: string[]) => m.some((x) => path === x || path.startsWith(x + "/"));
   const badge = (href: string) => href === "/chats" && dmUnread > 0 ? <span className="nbd num">{dmUnread > 99 ? "99+" : dmUnread}</span> : null;

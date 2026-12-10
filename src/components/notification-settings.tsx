@@ -6,6 +6,7 @@ import { api, toast } from "@/lib/client";
 import { useNotify } from "./notifications";
 import { REMINDER_OFFSETS, SETTING_KEYS } from "@/lib/notify-templates";
 import { tr, tt } from "@/lib/i18n";
+import { enableNativePush, isIosApp, nativePushState } from "@/lib/native-push";
 
 const TXT = tr({
   "zh-CN": {
@@ -41,12 +42,15 @@ function b64(s: string) {
 export function NotificationSettings() {
   const { settings, setSettings, locale } = useNotify();
   const x = locale === "en" ? TXT.en : TXT["zh-CN"];
-  const [cfg, setCfg] = useState<{ web: { available: boolean; public_key: string | null } } | null>(null);
+  const [cfg, setCfg] = useState<{ web: { available: boolean; public_key: string | null }; ios?: { available: boolean } } | null>(null);
+  const native = typeof window !== "undefined" && isIosApp();
   const [device, setDevice] = useState<"on" | "off" | "denied" | "unsupported">("off");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api("/api/push/config").then(setCfg).catch(() => {});
+    // iOS App 用苹果推送，不走网页推送
+    if (isIosApp()) { nativePushState().then((s) => setDevice(s === "unsupported" ? "off" : s)).catch(() => {}); return; }
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setDevice("unsupported"); return; }
     if (Notification.permission === "denied") { setDevice("denied"); return; }
     navigator.serviceWorker.getRegistration("/sw.js").then((r) => r?.pushManager.getSubscription()).then((s) => setDevice(s ? "on" : "off")).catch(() => {});
@@ -62,6 +66,12 @@ export function NotificationSettings() {
 
   /** 只有用户点按钮、浏览器弹出授权并同意后才订阅；不会在未授权时发送系统推送 */
   const enablePush = async () => {
+    if (native) {
+      setBusy(true);
+      try { const r = await enableNativePush(); setDevice(r === "unsupported" ? "off" : r); if (r === "on") await save({ push_enabled: true }); }
+      catch (e) { toast((e as Error).message, true); } finally { setBusy(false); }
+      return;
+    }
     if (!cfg?.web.available || !cfg.web.public_key) return;
     setBusy(true);
     try {
@@ -77,6 +87,7 @@ export function NotificationSettings() {
     } catch (e) { toast((e as Error).message, true); } finally { setBusy(false); }
   };
   const disablePush = async () => {
+    if (native) { await save({ push_enabled: false }); return; }
     setBusy(true);
     try {
       const reg = await navigator.serviceWorker.getRegistration("/sw.js");
@@ -109,13 +120,13 @@ export function NotificationSettings() {
       <div className="field">
         <span>{x.push}</span>
         <small>{x.pushHint}</small>
-        {!cfg?.web.available ? <p className="small muted">{x.pushOff}</p>
+        {!(native ? cfg?.ios?.available : cfg?.web.available) ? <p className="small muted">{x.pushOff}</p>
           : device === "unsupported" ? <p className="small muted">{x.pushUnsupported}</p>
           : device === "denied" ? <p className="small" style={{ color: "var(--warn)" }}>{x.pushDenied}</p>
           : device === "on" ? (
             <div className="row"><span className="tag tag-open">{x.pushOn}</span><button className="btn btn-sm" disabled={busy} onClick={disablePush}>×</button></div>
           ) : <button className="btn btn-sm" disabled={busy} onClick={enablePush}>{x.pushEnable}</button>}
-        {cfg?.web.available && device === "on" && <Sw k="push_enabled" label={x.push} />}
+        {(native ? cfg?.ios?.available : cfg?.web.available) && device === "on" && <Sw k="push_enabled" label={x.push} />}
       </div>
 
       <div>
