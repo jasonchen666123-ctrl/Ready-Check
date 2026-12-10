@@ -25,7 +25,8 @@ export const metadata: Metadata = tr({
   },
 });
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0e1420" };
+// maximumScale 1：点输入框时不自动放大（iPhone 上双指缩放仍然可用）
+export const viewport: Viewport = { width: "device-width", initialScale: 1, maximumScale: 1, viewportFit: "cover", themeColor: "#0e1420" };
 
 export const dynamic = "force-dynamic";
 

@@ -1381,6 +1381,7 @@ export const EN: Record<string, string> = {
  "近 30 天最活跃的团长": "Most active leaders (30 days)",
  "近 30 天没有活动。": "No events in the last 30 days.",
  "近战": "Melee",
+ "返回": "Back",
  "返回团队": "Back to raid",
  "返回聊天": "Back to chat",
  "返回聊天列表": "Back to conversations",

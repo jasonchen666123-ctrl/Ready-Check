@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { RegionBadge } from "./region";
 import { NotificationBell, useNotify } from "./notifications";
 import { BetaBadge, FeedbackButton } from "./beta";
@@ -15,7 +16,36 @@ const I = {
   mine: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>,
   chat: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M5 5h14v10H10l-4 4v-4H5Z" /><path d="M9 9h6M9 12h4" /></svg>,
   me: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg>,
+  back: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>,
 };
+
+/** 底部标签栏的几个首页：在这些页面不显示返回键 */
+const ROOTS = ["/", "/raids", "/my/events", "/chats", "/notifications", "/me"];
+/** 直接打开某个页面（没有上一页）时，返回键回到它所属的那个首页 */
+function parentOf(path: string) {
+  if (path.startsWith("/leader") || path.startsWith("/my/events")) return "/my/events";
+  if (path.startsWith("/my/") || path.startsWith("/admin") || path.startsWith("/update-password")) return "/me";
+  if (path.startsWith("/messages")) return "/notifications";
+  if (path.startsWith("/chats")) return "/chats";
+  return "/raids";
+}
+// 这次打开 App 之后有没有在站内跳转过：有就真的“返回上一页”，没有就回所属首页
+let movedInApp = false;
+
+/** 返回键（App 风格）：有上一页就回上一页 */
+export function BackButton({ className }: { className: string }) {
+  const path = usePathname();
+  const router = useRouter();
+  const first = useRef(path);
+  useEffect(() => { if (path !== first.current) movedInApp = true; }, [path]);
+  if (ROOTS.includes(path)) return null;
+  return (
+    <button type="button" className={className} aria-label={tt("返回")} title={tt("返回")}
+      onClick={() => (movedInApp && window.history.length > 1 ? router.back() : router.push(parentOf(path)))}>
+      {I.back}
+    </button>
+  );
+}
 
 const ITEMS = tr([
   { href: "/raids", label: "找团", icon: I.find, match: ["/raids"] },
@@ -63,6 +93,7 @@ export function Nav() {
   return (
     <>
       <header className="top">
+        <BackButton className="top-back" />
         <Link href="/raids" className="logo" aria-label={tt("Ready Check 首页")}>
           <Logo />
           <span><b>Ready Check <BetaBadge /></b><small>{tt("魔兽无限组团助手")}</small></span>
@@ -88,6 +119,7 @@ export function Nav() {
       {/* 折叠屏 / 横屏：右侧两组竖排按钮（上：大区、语言、消息；下：主导航和头像），代替顶栏和底部标签栏 */}
       <aside className="rail" aria-label={tt("主导航")}>
         <div className="rail-g rail-tools">
+          <BackButton className="rail-btn rail-back" />
           <RegionBadge compact />
           <LangSwitch className="rail-btn" />
           <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />

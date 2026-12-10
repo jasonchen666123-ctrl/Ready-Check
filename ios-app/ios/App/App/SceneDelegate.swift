@@ -12,9 +12,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let bridge = CAPBridgeViewController()
         window?.rootViewController = bridge
         window?.makeKeyAndVisible()
+        bridge.loadViewIfNeeded()
         // 关掉整页回弹：不然往下拉/往上推到头时，固定的导航栏会跟着页面一起被拖动
-        bridge.webView?.scrollView.bounces = false
-        bridge.webView?.scrollView.alwaysBounceVertical = false
+        if let web = bridge.webView {
+            let sv = web.scrollView
+            sv.bounces = false
+            sv.alwaysBounceVertical = false
+            sv.alwaysBounceHorizontal = false
+            sv.showsHorizontalScrollIndicator = false
+            // 像原生 App：不能双指缩放，点输入框也不放大
+            sv.minimumZoomScale = 1
+            sv.maximumZoomScale = 1
+            sv.pinchGestureRecognizer?.isEnabled = false
+            // 从屏幕左边缘向右滑：返回上一页
+            web.allowsBackForwardNavigationGestures = true
+        }
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)
     }

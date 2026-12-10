@@ -965,3 +965,20 @@ input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: le
 .promo-table tr.promo-users th, .promo-table tr.promo-users td { border-bottom-color: transparent; padding: 6px 8px; }
 .promo-page { max-width: 720px; margin: 24px auto; }
 .promo-link { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); word-break: break-all; user-select: all; }
+
+/* ───────── 手机 / 折叠屏：像 App 一样 ───────── */
+.top-back { display: none; }
+@media (pointer: coarse) {
+  /* 输入框字号不小于 16px：iPhone 点输入框时就不会把整页放大 */
+  input:not(.code-input), select, textarea { font-size: 16px; }
+  /* 整页不能左右拖动、不回弹；点按不出现灰色高亮，长按按钮不弹系统菜单 */
+  html, body { overflow-x: clip; overscroll-behavior: none; }
+  a, button, label, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+  .top, .rail, .tabbar, .btn, button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .top-back { display: grid; place-items: center; flex: none; width: 40px; height: 40px; margin: 0 -10px 0 -12px; padding: 0; border: 0; border-radius: 20px;
+    background: none; color: var(--text); }
+  .top-back svg, .rail-back svg { width: 22px; height: 22px; }
+  .top-back:active, .rail-btn:active, .rail-me:active { background: rgba(255,255,255,.1); }
+  /* 已经有导航栏上的返回键，页面里的「← 返回找团」就不重复显示 */
+  .btn.back { display: none; }
+}
