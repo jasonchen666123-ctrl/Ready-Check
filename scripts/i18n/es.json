@@ -1525,6 +1525,7 @@
   "验证码已发送到": "Código enviado a",
   "验证邮件已发到": "Correo de verificación enviado a",
   "验证邮件已发送": "Correo de verificación enviado",
+  "验证邮件暂时发不出去，请稍后再试": "No se pudo enviar el correo de verificación. Inténtalo más tarde.",
   "验证邮箱或手机号后才能建团": "Verifica tu correo o móvil para crear bandas",
   "验证邮箱或手机号后才能建团。": "Verifica tu correo o móvil para crear bandas.",
   "高效开团": "Organización eficiente",

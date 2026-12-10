@@ -1434,6 +1434,7 @@ export const EN: Record<string, string> = {
  "验证码已发送到": "Code sent to",
  "验证邮件已发到": "Verification email sent to",
  "验证邮件已发送": "Verification email sent",
+ "验证邮件暂时发不出去，请稍后再试": "We couldn't send the verification email. Please try again later.",
  "验证邮箱或手机号后才能建团": "Verify your email or phone to create raids",
  "验证邮箱或手机号后才能建团。": "Verify your email or phone to create raids.",
  "魔兽无限组团助手": "WoW Forever raid helper",

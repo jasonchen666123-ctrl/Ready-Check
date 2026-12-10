@@ -79,6 +79,10 @@ export function passwordProblem(pw: string) {
 /** Supabase 常见错误换成中文 */
 export function authError(msg: string) {
   const m = msg.toLowerCase();
+  // 发送失败要先判断：这类英文原文里也带 otp / phone 字样，放后面会被误认成「验证码错误」
+  if (m.includes("error sending") && (m.includes("sms") || m.includes("otp") || m.includes("phone") || m.includes("provider")))
+    return tt("暂时无法发送短信，请改用邮箱注册");
+  if (m.includes("error sending") && m.includes("email")) return tt("验证邮件暂时发不出去，请稍后再试");
   if (m.includes("already registered") || m.includes("already exists")) return tt("这个邮箱或手机号已经注册过，请直接登录。");
   if (m.includes("invalid login credentials")) return tt("账号或密码不正确");
   if (m.includes("email not confirmed")) return tt("邮箱还没验证：请输入注册邮件里的验证码，或点邮件里的链接");

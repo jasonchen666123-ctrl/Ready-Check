@@ -1525,6 +1525,7 @@
   "验证码已发送到": "Code envoyé à",
   "验证邮件已发到": "E-mail de vérification envoyé à",
   "验证邮件已发送": "E-mail de vérification envoyé",
+  "验证邮件暂时发不出去，请稍后再试": "Impossible d'envoyer l'e-mail de vérification. Réessayez plus tard.",
   "验证邮箱或手机号后才能建团": "Vérifie ton e-mail ou ton téléphone pour créer des raids",
   "验证邮箱或手机号后才能建团。": "Vérifie ton e-mail ou ton téléphone pour créer des raids.",
   "高效开团": "Organisation efficace",
