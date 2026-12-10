@@ -26,14 +26,15 @@ function attempt() {
   st.textContent = "正在连接… Connecting… (" + tries + ")";
   reach(HOSTS[0]).catch(function () { return reach(HOSTS[1]); }).then(function (h) {
     location.replace(h + "/raids");
-  }).catch(function () {
-    st.textContent = "还是连不上 · Still offline";
+  }).catch(function (e) {
+    st.textContent = "还是连不上 · Still offline — " + (navigator.onLine ? "online" : "offline") + " · " + (e && e.message);
     busy = false; btn.disabled = false;
     setTimeout(attempt, Math.min(30000, 3000 * tries));
   });
 }
 btn.onclick = function () { tries = 0; attempt(); };
 window.addEventListener("online", function () { tries = 0; attempt(); });
+st.textContent = "…";
 setTimeout(attempt, 1500);
 </script>
 </body></html>
