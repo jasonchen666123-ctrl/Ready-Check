@@ -15,6 +15,7 @@ import { PlayerLink, RepLine, useReviewTags } from "@/components/reputation";
 import { RaidIcon, Scene } from "@/components/art";
 import { Gaps } from "@/components/event-card";
 import { VerifiedMark } from "@/components/char-hover";
+import { AddToCalendar } from "@/components/calendar";
 import { nm, tt } from "@/lib/i18n";
 import { alt } from "@/lib/i18n";
 
@@ -262,6 +263,9 @@ export function EventDetail({ initial }: { initial: Data }) {
                 {tt("报名表只列出谁报了名，不代表录取。最终名单以团长发布的为准。")}
               </p>
             </section>
+          )}
+          {phase !== "cancelled" && phase !== "completed" && (isLeader || (roster && (mySignup?.status === "accepted" || mySignup?.status === "bench"))) && (
+            <AddToCalendar ev={ev} instance={nm(inst) ?? ev.instance_id} />
           )}
           <section className="panel stack">
             <div className="section-title">{tt("分享到 Discord")}</div>

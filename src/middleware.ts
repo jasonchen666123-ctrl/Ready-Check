@@ -10,7 +10,7 @@ export async function betaToken(code: string) {
   const buf = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const OPEN = ["/promo", "/api/promo-stats", "/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js", "/.well-known", "/api/assetlinks"];
+const OPEN = ["/promo", "/api/promo-stats", "/api/calendar", "/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js", "/.well-known", "/api/assetlinks"];
 
 /** 第一次访问：按浏览器语言选界面语言，写进 cookie（这次请求也带上，服务器渲染就用它） */
 function detectLang(req: NextRequest) {

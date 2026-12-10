@@ -8,6 +8,7 @@ import { useAuthMode, useSession } from "@/components/session";
 import { RegionChooser } from "@/components/region";
 import { PromoBind } from "@/components/promo-bind";
 import { WebLink } from "@/components/web-link";
+import { CalendarSubscribe } from "@/components/calendar";
 import { ReputationPrivacy, ReviewTasks } from "@/components/reputation-settings";
 import { NotificationSettings } from "@/components/notification-settings";
 import { DmSettings } from "@/components/dm";
@@ -58,6 +59,7 @@ export default function MePage() {
           <div className="notice">{tt("邮箱还没有验证，验证后才能建团。")}<button className="btn btn-sm" style={{ marginLeft: 8 }} onClick={resend}>{tt("重新发送验证邮件")}</button></div>
         )}
         <CharactersSection />
+        <CalendarSubscribe />
         <PromoBind />
         <ReviewTasks />
         <div className="panel list">
