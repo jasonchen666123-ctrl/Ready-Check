@@ -982,3 +982,5 @@ input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: le
   /* 已经有导航栏上的返回键，页面里的「← 返回找团」就不重复显示 */
   .btn.back { display: none; }
 }
+/* 「我的」列表里的按钮行，长得和链接行一样 */
+.list .link-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }

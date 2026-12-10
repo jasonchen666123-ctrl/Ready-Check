@@ -1534,5 +1534,9 @@
   "通过推广链接打开，已自动填好": "Filled in from your referral link",
   "链接无效": "Invalid link",
   "链接无效或已更换": "This link is invalid or has been replaced",
-  "返回": "Back"
+  "返回": "Back",
+  "在浏览器打开网页版": "Open the website in your browser",
+  "复制网页版网址": "Copy website address",
+  "网址已复制": "Address copied",
+  "复制": "Copy"
 }
