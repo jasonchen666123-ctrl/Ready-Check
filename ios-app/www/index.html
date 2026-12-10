@@ -1,3 +1,39 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ready Check</title>
-<style>body{margin:0;background:#141a24;color:#cfd6e4;font:16px -apple-system,sans-serif;display:grid;place-items:center;height:100vh;text-align:center}</style></head>
-<body><div><p>Ready Check</p><p style="opacity:.7;font-size:14px">网络连不上，请检查网络后重新打开。<br>Can't connect. Check your network and reopen the app.</p></div></body></html>
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ready Check</title>
+<style>
+body{margin:0;background:#141a24;color:#cfd6e4;font:16px -apple-system,sans-serif;display:grid;place-items:center;height:100vh;text-align:center}
+p{margin:.4em 1.5em}.m{opacity:.7;font-size:14px;line-height:1.5}
+button{margin-top:18px;font:600 16px -apple-system,sans-serif;color:#141a24;background:#f2c266;border:0;border-radius:10px;padding:12px 28px}
+button:disabled{opacity:.5}
+</style></head>
+<body><div>
+<p>Ready Check</p>
+<p class="m" id="msg">网络连不上，请检查网络。<br>Can't connect. Check your network.</p>
+<button id="retry">重试 · Retry</button>
+<p class="m" id="state" style="font-size:12px;opacity:.5"></p>
+</div>
+<script>
+// 打不开网站时显示这页：自动隔几秒重试，网络恢复时立即重试；新域名不通时试旧地址
+var HOSTS = ["https://readycheckraids.com", "https://web-production-745c5197.up.railway.app"];
+var btn = document.getElementById("retry"), st = document.getElementById("state"), busy = false, tries = 0;
+function reach(h) {
+  return Promise.race([
+    fetch(h + "/api/health", { mode: "no-cors", cache: "no-store" }).then(function () { return h; }),
+    new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 8000); })
+  ]);
+}
+function attempt() {
+  if (busy) return; busy = true; btn.disabled = true; tries++;
+  st.textContent = "正在连接… Connecting… (" + tries + ")";
+  reach(HOSTS[0]).catch(function () { return reach(HOSTS[1]); }).then(function (h) {
+    location.replace(h + "/raids");
+  }).catch(function () {
+    st.textContent = "还是连不上 · Still offline";
+    busy = false; btn.disabled = false;
+    setTimeout(attempt, Math.min(30000, 3000 * tries));
+  });
+}
+btn.onclick = function () { tries = 0; attempt(); };
+window.addEventListener("online", function () { tries = 0; attempt(); });
+setTimeout(attempt, 1500);
+</script>
+</body></html>
