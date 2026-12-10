@@ -119,11 +119,11 @@ export function Nav() {
       {/* 折叠屏 / 横屏：右侧两组竖排按钮（上：大区、语言、消息；下：主导航和头像），代替顶栏和底部标签栏 */}
       <aside className="rail" aria-label={tt("主导航")}>
         <div className="rail-g rail-tools">
-          <BackButton className="rail-btn rail-back" />
           <RegionBadge compact />
           <LangSwitch className="rail-btn" />
           <NotificationBell variant="top" active={isActive(["/notifications", "/messages"])} />
           <FeedbackButton variant="rail" />
+          <BackButton className="rail-btn rail-back" />
         </div>
         <nav className="rail-g rail-nav">
           {ITEMS.filter((it) => it.icon && it.href !== "/me").map((it) => (
