@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { Logo } from "@/components/nav";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase-browser";
 import { useDictionary } from "@/lib/client";
 import { useAuthMode } from "@/components/session";
 import { ErrorBox } from "@/components/ui";
 import { CodeField, PhoneField, authError, passwordProblem, toE164, useCooldown } from "@/components/auth-fields";
 import { nm, tt } from "@/lib/i18n";
+import { normalizePromo, readRefCookie } from "@/lib/promo";
 
 const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "/my/characters");
 const mask = (p: string, dial: string) => { const n = p.slice(dial.length + 1); return `+${dial} ${n.slice(0, 3)}****${n.slice(-4)}`; };
@@ -37,14 +38,20 @@ function Signup() {
   const [error, setError] = useState<string | null>(null);
   const [touchedPhone, setTouchedPhone] = useState(false);
   const cd = useCooldown(60);
+  const [promo, setPromo] = useState("");
+  const [promoLocked, setPromoLocked] = useState(false);
+  // 推广链接带来的：推广码自动填好
+  useEffect(() => { const r = readRefCookie() || normalizePromo(search.get("ref")) || ""; if (r) { setPromo(r); setPromoLocked(true); } }, [search]);
 
   if (mode === "demo")
     return <div className="empty"><p>{tt("本地演示模式不开放注册，请用演示身份登录。")}</p><Link className="btn btn-primary" href="/login">{tt("去登录")}</Link></div>;
 
-  const meta = { display_name: name.trim(), region_id: region };
+  const promoCode = normalizePromo(promo);
+  const meta = { display_name: name.trim(), region_id: region, ...(promoCode ? { promo_code: promoCode } : {}) };
   const common = () => {
     if (name.trim().length < 2) return tt("昵称至少 2 个字");
     if (!region) return tt("请选择大区");
+    if (promo.trim() && !promoCode) return tt("推广码格式不对，没有可以留空");
     return null;
   };
   const e164 = toE164(dial, phone);
@@ -126,6 +133,11 @@ function Signup() {
           {regions.map((r) => <option key={r.id} value={r.id}>{tt("{0}（{1}）", nm(r), r.id.toUpperCase())}</option>)}
         </select>
         <small>{tt("大厅只显示这个大区的团，之后可以在「我的」里更换")}</small>
+      </label>
+      <label className="field"><span>{tt("推广码（选填）")}</span>
+        <input className="input promo-input" maxLength={20} autoCapitalize="characters" autoComplete="off" spellCheck={false} value={promo} readOnly={promoLocked}
+          onChange={(e) => setPromo(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))} />
+        <small>{promoLocked ? tt("通过推广链接打开，已自动填好") : tt("有人推荐你来的话，填他给你的推广码")}</small>
       </label>
     </>
   );

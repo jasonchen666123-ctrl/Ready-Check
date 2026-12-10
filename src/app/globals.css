@@ -941,3 +941,22 @@ input.input[type="datetime-local"], input.input[type="date"], input.input[type="
   -webkit-appearance: none; appearance: none; text-align: left; }
 input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: left; }
 .field { min-width: 0; }
+
+/* 推广码 */
+.promo-form { display: grid; gap: 12px; grid-template-columns: 1fr; }
+@media (min-width: 720px) { .promo-form { grid-template-columns: 160px 1fr 1.4fr; } }
+.promo-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; }
+.promo-input[readonly] { opacity: .8; }
+.promo-table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+.promo-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.promo-table th, .promo-table td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.promo-table thead th { color: var(--faint); font-weight: 600; font-size: 13px; white-space: nowrap; }
+.promo-table .n { text-align: right; white-space: nowrap; }
+.promo-table tr.off td { opacity: .55; }
+.promo-table .promo-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-right: 6px; }
+.promo-table .acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; min-width: 260px; }
+.promo-table tr.promo-users > td { background: var(--surface); }
+.promo-table tr.promo-users table { width: 100%; border-collapse: collapse; }
+.promo-table tr.promo-users th, .promo-table tr.promo-users td { border-bottom-color: transparent; padding: 6px 8px; }
+.promo-page { max-width: 720px; margin: 24px auto; }
+.promo-link { display: block; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); word-break: break-all; user-select: all; }

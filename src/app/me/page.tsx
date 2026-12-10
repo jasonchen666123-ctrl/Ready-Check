@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase-browser";
 import { Empty } from "@/components/ui";
 import { useAuthMode, useSession } from "@/components/session";
 import { RegionChooser } from "@/components/region";
+import { PromoBind } from "@/components/promo-bind";
 import { ReputationPrivacy, ReviewTasks } from "@/components/reputation-settings";
 import { NotificationSettings } from "@/components/notification-settings";
 import { DmSettings } from "@/components/dm";
@@ -56,6 +57,7 @@ export default function MePage() {
           <div className="notice">{tt("邮箱还没有验证，验证后才能建团。")}<button className="btn btn-sm" style={{ marginLeft: 8 }} onClick={resend}>{tt("重新发送验证邮件")}</button></div>
         )}
         <CharactersSection />
+        <PromoBind />
         <ReviewTasks />
         <div className="panel list">
           <Link href={`/players/${session.id}`} className="spread"><span>{tt("我的信用主页")}</span><span className="muted">{tt("查看")}</span></Link>
@@ -63,6 +65,7 @@ export default function MePage() {
           <Link href="/leader/raids/new" className="spread"><span>{tt("建团")}</span><span className="muted">{session.emailVerified ? tt("新建") : tt("需验证账号")}</span></Link>
           {mode === "supabase" && <Link href="/update-password" className="spread"><span>{tt("修改密码")}</span><span className="muted">{tt("设置")}</span></Link>}
           {session.isAdmin && <Link href="/admin/monitor" className="spread"><span>{tt("运行数据")}</span><span className="muted">{tt("管理员")}</span></Link>}
+          {session.isAdmin && <Link href="/admin/promo" className="spread"><span>{tt("推广码")}</span><span className="muted">{tt("管理员")}</span></Link>}
           {session.isAdmin && <Link href="/admin" className="spread"><span>{tt("举报与评价审核")}</span><span className="muted">{tt("管理员")}</span></Link>}
         </div>
         <div id="region" className="panel"><RegionChooser /></div>

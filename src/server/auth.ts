@@ -6,6 +6,7 @@ import { createServerClient } from "@supabase/ssr";
 import { getPool } from "./db";
 import { AppError } from "./errors";
 import { tr, tt } from "@/lib/i18n";
+import { REF_COOKIE, normalizePromo } from "@/lib/promo";
 
 export type Session = {
   id: string;
@@ -78,17 +79,26 @@ export async function supabaseServer() {
   });
 }
 
-/** 首次登录建档：注册时选的大区（存在 user_metadata 里）必须是后台开放的大区才会写入 */
-async function ensureProfile(id: string, displayName: string, regionId?: unknown) {
+/** 首次登录建档：注册时选的大区（存在 user_metadata 里）必须是后台开放的大区才会写入；
+ *  推广码（注册页填的或链接 ?ref= 带来的）必须是启用中的码才会记上 */
+async function ensureProfile(id: string, displayName: string, regionId?: unknown, promo?: string | null) {
   const pool = getPool();
   // 绝大多数请求是老用户：先查，查不到才建档（少一次写库）
-  const hit = await pool.query("select display_name, is_admin, region_id from profiles where id=$1", [id]);
-  if (hit.rows[0]) return hit.rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
+  const hit = await pool.query(
+    "select display_name, is_admin, region_id, last_seen_at > now() - interval '1 hour' as fresh from profiles where id=$1",
+    [id],
+  );
+  if (hit.rows[0]) {
+    // 最近活跃时间：每小时最多写一次
+    if (!hit.rows[0].fresh) await pool.query("update profiles set last_seen_at = now() where id=$1", [id]).catch(() => {});
+    return hit.rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
+  }
   await pool.query(
-    `insert into profiles (id, display_name, region_id)
-     values ($1, $2, (select r.id from regions r where r.id = $3 and r.active))
+    `insert into profiles (id, display_name, region_id, referred_by_code, referred_at, last_seen_at)
+     select $1, $2, (select r.id from regions r where r.id = $3 and r.active), c.code, case when c.code is not null then now() end, now()
+       from (select 1) x left join promo_codes c on c.code = $4 and c.active
      on conflict (id) do nothing`,
-    [id, displayName, typeof regionId === "string" ? regionId : null],
+    [id, displayName, typeof regionId === "string" ? regionId : null, promo ?? null],
   );
   const { rows } = await pool.query("select display_name, is_admin, region_id from profiles where id=$1", [id]);
   return rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
@@ -103,6 +113,7 @@ export const getSession = cache(async function getSession(): Promise<Session | n
     if (!uid) return null;
     const { rows } = await getPool().query("select display_name, is_admin, region_id from profiles where id=$1", [uid]);
     if (!rows[0]) return null;
+    await getPool().query("update profiles set last_seen_at = now() where id=$1 and (last_seen_at is null or last_seen_at < now() - interval '1 hour')", [uid]).catch(() => {});
     return { id: uid, displayName: rows[0].display_name, emailVerified: true, isAdmin: rows[0].is_admin, email: null, mode, regionId: rows[0].region_id };
   }
   const supabase = await supabaseServer();
@@ -116,7 +127,8 @@ export const getSession = cache(async function getSession(): Promise<Session | n
   const fallback =
     (typeof meta.display_name === "string" ? meta.display_name.trim() : "") ||
     (c.email ? c.email.split("@")[0] : c.phone ? tt("玩家{0}", c.phone.slice(-4)) : tt("玩家"));
-  const p = await ensureProfile(c.sub, fallback.slice(0, 40), meta.region_id);
+  const promo = normalizePromo(meta.promo_code) ?? normalizePromo((await cookies()).get(REF_COOKIE)?.value);
+  const p = await ensureProfile(c.sub, fallback.slice(0, 40), meta.region_id, promo);
   return {
     id: c.sub,
     displayName: p.display_name,

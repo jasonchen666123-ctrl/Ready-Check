@@ -59,7 +59,7 @@ const iso = (d: Date) => d.toISOString();
 export async function seed(pool: Pool, opts: { quiet?: boolean; reputation?: boolean } = {}) {
   const log = (...a: unknown[]) => !opts.quiet && console.log(...a);
   await pool.query(
-    "truncate notifications, audit_logs, reports, roster_versions, signups, events, characters, profiles cascade",
+    "truncate notifications, audit_logs, reports, roster_versions, signups, events, characters, profiles, promo_codes cascade",
   );
   for (const u of Object.values(DEMO))
     await pool.query("insert into profiles (id, display_name, is_admin, region_id) values ($1,$2,$3,$4)", [u.id, u.name, u === DEMO.admin, u.region]);

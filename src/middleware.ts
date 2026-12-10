@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { LANG_COOKIE, parseAcceptLanguage, pickLang } from "./lib/i18n-detect";
+import { REF_COOKIE, REF_MAX_AGE, normalizePromo } from "./lib/promo";
 
 /** 测试版访问码：设置 BETA_ACCESS_CODE 后，没输入过访问码的人只能看到输入页 */
 export const BETA_COOKIE = "rc_beta";
@@ -9,7 +10,7 @@ export async function betaToken(code: string) {
   const buf = await crypto.subtle.digest("SHA-256", data);
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
-const OPEN = ["/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js", "/.well-known", "/api/assetlinks"];
+const OPEN = ["/promo", "/api/promo-stats", "/beta-access", "/api/beta-access", "/api/health", "/manifest.webmanifest", "/sw.js", "/.well-known", "/api/assetlinks"];
 
 /** 第一次访问：按浏览器语言选界面语言，写进 cookie（这次请求也带上，服务器渲染就用它） */
 function detectLang(req: NextRequest) {
@@ -18,14 +19,23 @@ function detectLang(req: NextRequest) {
   req.cookies.set(LANG_COOKIE, l);
   return l;
 }
-function withLang<T extends NextResponse>(res: T, l: string | null): T {
+/** 推广链接 ?ref=CODE：记 30 天，注册时自动带上。已经记过的不覆盖（算第一个带他来的推广员） */
+function detectRef(req: NextRequest) {
+  const ref = normalizePromo(req.nextUrl.searchParams.get("ref"));
+  if (!ref || req.cookies.get(REF_COOKIE)?.value) return null;
+  req.cookies.set(REF_COOKIE, ref);
+  return ref;
+}
+type First = { l: string | null; ref: string | null };
+function withLang<T extends NextResponse>(res: T, { l, ref }: First): T {
   if (l) res.cookies.set(LANG_COOKIE, l, { path: "/", maxAge: 31536000, sameSite: "lax" });
+  if (ref) res.cookies.set(REF_COOKIE, ref, { path: "/", maxAge: REF_MAX_AGE, sameSite: "lax" });
   return res;
 }
 
 /** Supabase 模式下刷新会话 cookie；演示模式直接放行。 */
 export async function middleware(req: NextRequest) {
-  const l = detectLang(req);
+  const l: First = { l: detectLang(req), ref: detectRef(req) };
   const code = process.env.BETA_ACCESS_CODE;
   if (code && !OPEN.some((p) => req.nextUrl.pathname === p || req.nextUrl.pathname.startsWith(p + "/"))) {
     if (req.cookies.get(BETA_COOKIE)?.value !== (await betaToken(code))) {
