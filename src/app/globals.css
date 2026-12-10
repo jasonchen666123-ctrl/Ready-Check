@@ -875,7 +875,12 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
     --rail-top: max(12px, env(safe-area-inset-top)); }
   header.top, .tabbar { display: none !important; }
   .rail { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: 12px; position: fixed; z-index: 30;
-    top: var(--rail-top); bottom: max(12px, env(safe-area-inset-bottom)); right: var(--rail-r); width: var(--rail-w); pointer-events: none; }
+    top: var(--rail-top); right: var(--rail-r); width: var(--rail-w); pointer-events: none;
+    /* 用最小视口高度定高：浏览器地址栏收起/展开、页面回弹时按钮条都不动 */
+    height: calc(100svh - var(--rail-top) - max(12px, env(safe-area-inset-bottom)));
+    view-transition-name: rail; transform: translateZ(0); }
+  ::view-transition-group(rail), ::view-transition-old(rail), ::view-transition-new(rail) { animation: none; }
+  html, body { overscroll-behavior: none; }
   .rail-g { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; width: var(--rail-w);
     border: 1px solid var(--line2); border-radius: 28px; background: rgba(14, 20, 32, .82);
     backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
