@@ -126,6 +126,9 @@ const cache = new WeakMap<object, unknown>();
  */
 export function tr<T>(v: T): T {
   if (v === null || typeof v !== "object") return v;
+  // 只包普通对象和数组：RegExp、Date、Map 等内置对象被 Proxy 包住后方法会报错（手机号校验就因此崩溃过）
+  const proto = Object.getPrototypeOf(v);
+  if (!Array.isArray(v) && proto !== Object.prototype && proto !== null) return v;
   const hit = cache.get(v as object);
   if (hit) return hit as T;
   const p = new Proxy(v as object, {

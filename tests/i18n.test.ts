@@ -73,3 +73,11 @@ describe("其他语言", () => {
     expect(renderNotification({ kind: "starting_soon", params: { raid: "MC", minutes: 30 } }, "ko").body).toBe("“MC”이(가) 30분 후 시작합니다.");
   });
 });
+
+describe("tr 不包内置对象", () => {
+  it("带正则的配置（手机号区号）经过 tr 后还能直接用", async () => {
+    const { tr } = await import("@/lib/i18n");
+    const list = tr([{ code: "1", label: "+1 美国 / 加拿大", re: /^[2-9]\d{9}$/ }]);
+    expect(list[0].re.test("6045550100")).toBe(true);
+  });
+});
