@@ -55,8 +55,11 @@ struct EventDetailView: View {
 
     private var hero: some View {
         ZStack(alignment: .bottomLeading) {
-            Art(url: event.detailArtURL)
+            // 图片用 overlay 放进固定大小的框里，宽度跟屏幕一样，不会把页面撑宽
+            Color.clear
+                .frame(maxWidth: .infinity)
                 .frame(height: 300)
+                .overlay(Art(url: event.detailArtURL))
                 .clipped()
                 .overlay(LinearGradient(colors: [.black.opacity(0.35), .clear, Color.rcBg], startPoint: .top, endPoint: .bottom))
             VStack(alignment: .leading, spacing: 4) {

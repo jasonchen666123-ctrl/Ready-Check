@@ -71,8 +71,10 @@ struct EventCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .bottomLeading) {
-                Art(url: event.artURL)
+                Color.clear
+                    .frame(maxWidth: .infinity)
                     .frame(height: 120)
+                    .overlay(Art(url: event.artURL))
                     .clipped()
                     .overlay(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .center, endPoint: .bottom))
                 VStack(alignment: .leading, spacing: 2) {

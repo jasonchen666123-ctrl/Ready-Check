@@ -56,8 +56,8 @@ struct Named: Codable, Hashable, Identifiable {
     var region_id: String?
     var default_size: Int?
     var name: String {
-        let zh = Locale.preferredLanguages.first?.hasPrefix("zh") ?? true
-        return (zh ? name_zh : name_en) ?? name_zh ?? name_en ?? id
+        // 演示版界面是中文，名字也用中文
+        name_zh ?? name_en ?? id
     }
 }
 

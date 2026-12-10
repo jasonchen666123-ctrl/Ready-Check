@@ -67,14 +67,14 @@ jobs:
             xcrun simctl boot "$UDID" || true
             xcrun simctl bootstatus "$UDID" -b
             xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
-            xcrun simctl io "$UDID" recordVideo --codec h264 --force "$OUT/$SLUG/tour.mp4" &
+            xcrun simctl io "$UDID" recordVideo --codec h264 --display=1 --force "$OUT/$SLUG/tour.mp4" &
             REC=$!
             sleep 2
             TEST_RUNNER_SHOTS_DIR="$OUT/$SLUG" xcodebuild test-without-building -project RCNative.xcodeproj -scheme RCNative \
               -destination "id=$UDID" -derivedDataPath "$RUNNER_TEMP/dd" > "$RUNNER_TEMP/test-$SLUG.log" 2>&1 || {
                 echo "::warning::$NAME 上的演示没有跑完"; grep -E "error|failed|XCTAssert" "$RUNNER_TEMP/test-$SLUG.log" | head -20; }
             cp "$RUNNER_TEMP/test-$SLUG.log" "$OUT/logs/" || true
-            kill -INT $REC; wait $REC || true
+            kill -INT $REC 2>/dev/null || true; wait $REC || true
             xcrun simctl shutdown "$UDID" || true
             ls -la "$OUT/$SLUG"
           done < "$RUNNER_TEMP/pick.txt"
