@@ -1,6 +1,6 @@
 {
   "packageId": "com.readycheck.raids",
-  "host": "web-production-745c5197.up.railway.app",
+  "host": "readycheckraids.com",
   "name": "Ready Check · 魔兽无限组团助手",
   "launcherName": "Ready Check",
   "display": "standalone",
@@ -13,8 +13,8 @@
   "backgroundColor": "#141A24",
   "enableNotifications": true,
   "startUrl": "/raids",
-  "iconUrl": "https://web-production-745c5197.up.railway.app/icon-512.png",
-  "maskableIconUrl": "https://web-production-745c5197.up.railway.app/icon-maskable-512.png",
+  "iconUrl": "https://readycheckraids.com/icon-512.png",
+  "maskableIconUrl": "https://readycheckraids.com/icon-maskable-512.png",
   "splashScreenFadeOutDuration": 300,
   "signingKey": {
     "path": "./android.keystore",
@@ -23,7 +23,7 @@
   "appVersionCode": 2,
   "shortcuts": [],
   "generatorApp": "bubblewrap-core",
-  "webManifestUrl": "https://web-production-745c5197.up.railway.app/manifest.webmanifest",
+  "webManifestUrl": "https://readycheckraids.com/manifest.webmanifest",
   "fallbackType": "customtabs",
   "features": {},
   "alphaDependencies": {

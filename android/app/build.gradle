@@ -22,7 +22,7 @@ plugins {
 
 def twaManifest = [
     applicationId: 'com.readycheck.raids',
-    hostName: 'web-production-745c5197.up.railway.app', // The domain being opened in the TWA.
+    hostName: 'readycheckraids.com', // The domain being opened in the TWA.
     launchUrl: '/raids', // The start path for the TWA. Must be relative to the domain.
     name: 'Ready Check · 魔兽无限组团助手', // The application name.
     launcherName: 'Ready Check', // The name shown on the Android Launcher.

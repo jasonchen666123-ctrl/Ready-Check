@@ -9,7 +9,7 @@ enum APIError: LocalizedError {
 }
 
 struct API {
-    static let base = URL(string: "https://web-production-745c5197.up.railway.app")!
+    static let base = URL(string: "https://readycheckraids.com")!
     /// 演示/截图用：启动参数带 -sample 时用打包好的示例数据，不连网
     static let sample = ProcessInfo.processInfo.arguments.contains("-sample")
 
