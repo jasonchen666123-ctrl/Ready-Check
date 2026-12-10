@@ -1,0 +1,268 @@
+{
+ "instances": [
+  {
+   "id": "ony",
+   "name_zh": "奥妮克希亚的巢穴",
+   "name_en": "Onyxia's Lair",
+   "aliases": [
+    "Ony",
+    "黑龙"
+   ],
+   "kind": "raid",
+   "default_size": 40,
+   "max_size": 40,
+   "default_tank": 3,
+   "default_healer": 10
+  },
+  {
+   "id": "hyjal",
+   "name_zh": "海加尔山巅",
+   "name_en": "Hyjal Summit",
+   "aliases": [
+    "Hyjal",
+    "海山",
+    "海加尔",
+    "Hyjal Summit"
+   ],
+   "kind": "raid",
+   "default_size": 20,
+   "max_size": 20,
+   "default_tank": 2,
+   "default_healer": 5
+  },
+  {
+   "id": "barrow",
+   "name_zh": "深穴",
+   "name_en": "Barrow Deeps",
+   "aliases": [
+    "Barrow",
+    "深穴",
+    "Barrow Deeps"
+   ],
+   "kind": "raid",
+   "default_size": 10,
+   "max_size": 10,
+   "default_tank": 2,
+   "default_healer": 2
+  },
+  {
+   "id": "ubrs",
+   "name_zh": "黑石塔上层",
+   "name_en": "Upper Blackrock Spire",
+   "aliases": [
+    "UBRS",
+    "黑上"
+   ],
+   "kind": "raid",
+   "default_size": 10,
+   "max_size": 10,
+   "default_tank": 1,
+   "default_healer": 2
+  }
+ ],
+ "regions": [
+  {
+   "id": "us",
+   "name_zh": "美服（美洲及大洋洲）",
+   "short_zh": "美服",
+   "name_en": "US"
+  },
+  {
+   "id": "eu",
+   "name_zh": "欧服",
+   "short_zh": "欧服",
+   "name_en": "EU"
+  },
+  {
+   "id": "cn",
+   "name_zh": "国服",
+   "short_zh": "国服",
+   "name_en": "CN"
+  },
+  {
+   "id": "kr",
+   "name_zh": "韩服",
+   "short_zh": "韩服",
+   "name_en": "KR"
+  },
+  {
+   "id": "tw",
+   "name_zh": "台服",
+   "short_zh": "台服",
+   "name_en": "TW"
+  }
+ ],
+ "realms": [
+  {
+   "id": "us-normal",
+   "name_zh": "普通服",
+   "name_en": "Normal",
+   "region_id": "us",
+   "ruleset_id": "normal"
+  },
+  {
+   "id": "us-pvp",
+   "name_zh": "PvP服",
+   "name_en": "PvP",
+   "region_id": "us",
+   "ruleset_id": "pvp"
+  },
+  {
+   "id": "us-rp",
+   "name_zh": "角色扮演服",
+   "name_en": "Roleplay",
+   "region_id": "us",
+   "ruleset_id": "rp"
+  },
+  {
+   "id": "us-rppvp",
+   "name_zh": "角色扮演 PvP服",
+   "name_en": "Roleplay-PvP",
+   "region_id": "us",
+   "ruleset_id": "rppvp"
+  },
+  {
+   "id": "eu-normal",
+   "name_zh": "普通服",
+   "name_en": "Normal",
+   "region_id": "eu",
+   "ruleset_id": "normal"
+  },
+  {
+   "id": "eu-pvp",
+   "name_zh": "PvP服",
+   "name_en": "PvP",
+   "region_id": "eu",
+   "ruleset_id": "pvp"
+  },
+  {
+   "id": "eu-rp",
+   "name_zh": "角色扮演服",
+   "name_en": "Roleplay",
+   "region_id": "eu",
+   "ruleset_id": "rp"
+  },
+  {
+   "id": "eu-rppvp",
+   "name_zh": "角色扮演 PvP服",
+   "name_en": "Roleplay-PvP",
+   "region_id": "eu",
+   "ruleset_id": "rppvp"
+  },
+  {
+   "id": "cn-normal",
+   "name_zh": "普通服",
+   "name_en": "Normal",
+   "region_id": "cn",
+   "ruleset_id": "normal"
+  },
+  {
+   "id": "cn-pvp",
+   "name_zh": "PvP服",
+   "name_en": "PvP",
+   "region_id": "cn",
+   "ruleset_id": "pvp"
+  },
+  {
+   "id": "cn-rp",
+   "name_zh": "角色扮演服",
+   "name_en": "Roleplay",
+   "region_id": "cn",
+   "ruleset_id": "rp"
+  },
+  {
+   "id": "cn-rppvp",
+   "name_zh": "角色扮演 PvP服",
+   "name_en": "Roleplay-PvP",
+   "region_id": "cn",
+   "ruleset_id": "rppvp"
+  },
+  {
+   "id": "kr-normal",
+   "name_zh": "普通服",
+   "name_en": "Normal",
+   "region_id": "kr",
+   "ruleset_id": "normal"
+  },
+  {
+   "id": "kr-pvp",
+   "name_zh": "PvP服",
+   "name_en": "PvP",
+   "region_id": "kr",
+   "ruleset_id": "pvp"
+  },
+  {
+   "id": "tw-normal",
+   "name_zh": "普通服",
+   "name_en": "Normal",
+   "region_id": "tw",
+   "ruleset_id": "normal"
+  },
+  {
+   "id": "tw-pvp",
+   "name_zh": "PvP服",
+   "name_en": "PvP",
+   "region_id": "tw",
+   "ruleset_id": "pvp"
+  }
+ ],
+ "raidStyles": [
+  {
+   "id": "pug",
+   "name_zh": "野团",
+   "name_en": "PUG"
+  },
+  {
+   "id": "static",
+   "name_zh": "固定团",
+   "name_en": "Static"
+  },
+  {
+   "id": "progression",
+   "name_zh": "练习开荒",
+   "name_en": "Progression"
+  },
+  {
+   "id": "farm",
+   "name_zh": "熟练速刷",
+   "name_en": "Farm / Speed"
+  },
+  {
+   "id": "newbie",
+   "name_zh": "新人友好",
+   "name_en": "New-player friendly"
+  }
+ ],
+ "lootMethods": [
+  {
+   "id": "ms_os",
+   "name_zh": "主需优先",
+   "name_en": "Main spec > Off spec"
+  },
+  {
+   "id": "os",
+   "name_zh": "副需",
+   "name_en": "Off spec"
+  },
+  {
+   "id": "soft_res",
+   "name_zh": "软保留",
+   "name_en": "Soft reserve"
+  },
+  {
+   "id": "loot_council",
+   "name_zh": "团长分配",
+   "name_en": "Loot council"
+  },
+  {
+   "id": "roll",
+   "name_zh": "自由 Roll",
+   "name_en": "Free roll"
+  },
+  {
+   "id": "dkp",
+   "name_zh": "DKP",
+   "name_en": "DKP"
+  }
+ ]
+}

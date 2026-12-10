@@ -1,0 +1,48 @@
+# 原生 SwiftUI 演示版（不上 TestFlight）：GitHub 云端 Mac 上用 XcodeGen 生成工程，在模拟器里跑一遍并截图、录屏
+name: RCNative
+options:
+  bundleIdPrefix: com.readycheck
+  deploymentTarget:
+    iOS: "18.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  RCNative:
+    type: application
+    platform: iOS
+    sources: [RCNative]
+    info:
+      path: RCNative/Info.plist
+      properties:
+        CFBundleDisplayName: Ready Check
+        UILaunchScreen: {}
+        UIUserInterfaceStyle: Dark
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.readycheck.native-demo
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+  RCNativeUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [RCNativeUITests]
+    dependencies:
+      - target: RCNative
+    settings:
+      base:
+        TEST_TARGET_NAME: RCNative
+        CODE_SIGNING_ALLOWED: "NO"
+        GENERATE_INFOPLIST_FILE: "YES"
+schemes:
+  RCNative:
+    build:
+      targets:
+        RCNative: all
+        RCNativeUITests: [test]
+    test:
+      targets: [RCNativeUITests]

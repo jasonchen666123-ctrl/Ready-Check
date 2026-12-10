@@ -1,0 +1,175 @@
+{
+ "items": [
+  {
+   "id": "fe29f01d-a6eb-4339-a822-5635819bc7c8",
+   "leader_name": "团长·凯丽丝",
+   "title": "周末 海加尔山巅 开荒",
+   "description": "",
+   "instance_id": "hyjal",
+   "realm_id": "cn-pvp",
+   "faction": "alliance",
+   "style_id": "progression",
+   "loot_id": "ms_os",
+   "loot_note": "主天赋需求优先，副天赋需求次之；套装散件团长分配。",
+   "gather_at": "2026-12-11T02:30:00.000Z",
+   "start_at": "2026-12-11T03:00:00.000Z",
+   "signup_deadline": "2026-12-11T01:00:00.000Z",
+   "max_size": 20,
+   "quota_tank": 2,
+   "quota_healer": 5,
+   "quota_dps": 13,
+   "min_level": 60,
+   "class_preferences": "缺圣骑士与德鲁伊",
+   "gather_location": "海加尔山 · 诺达希尔脚下",
+   "voice_requirement": "KOOK 语音，必须能听，指挥时少说话",
+   "progress_note": "首周开荒，先打前 6 个首领",
+   "gear_requirements": "自备合剂与药水",
+   "rules": "1. 准时集合，迟到超 15 分钟视为替补\n2. 拾取前勿私自 Roll\n3. 服从指挥",
+   "status": "published",
+   "review_enabled": true,
+   "commander_name": "团长·凯丽丝",
+   "accepted_tank": 1,
+   "accepted_healer": 1,
+   "accepted_dps": 0,
+   "candidate_count": 0,
+   "my_status": null,
+   "leader_rep": {
+    "visibility": "all",
+    "avg": 4.78,
+    "count": 9,
+    "weighted": 4.763,
+    "raids": 3,
+    "top_tags": [
+     {
+      "id": "l_excellent",
+      "n": 4
+     },
+     {
+      "id": "l_fair",
+      "n": 3
+     },
+     {
+      "id": "l_organized",
+      "n": 2
+     }
+    ],
+    "is_new": false
+   }
+  },
+  {
+   "id": "da4a4366-509c-47c2-8597-b2f3004b959d",
+   "leader_name": "团长·凯丽丝",
+   "title": "深穴 · 8 首领全通",
+   "description": "",
+   "instance_id": "barrow",
+   "realm_id": "cn-pvp",
+   "faction": "alliance",
+   "style_id": "pug",
+   "loot_id": "roll",
+   "loot_note": "",
+   "gather_at": "2026-12-12T01:00:00.000Z",
+   "start_at": "2026-12-12T01:15:00.000Z",
+   "signup_deadline": "2026-12-12T00:00:00.000Z",
+   "max_size": 10,
+   "quota_tank": 2,
+   "quota_healer": 2,
+   "quota_dps": 6,
+   "min_level": 60,
+   "class_preferences": "",
+   "gather_location": "海加尔山 · 深穴入口",
+   "voice_requirement": "",
+   "progress_note": "",
+   "gear_requirements": "",
+   "rules": "",
+   "status": "published",
+   "review_enabled": true,
+   "commander_name": "团长·凯丽丝",
+   "accepted_tank": 0,
+   "accepted_healer": 1,
+   "accepted_dps": 0,
+   "candidate_count": 0,
+   "my_status": null,
+   "leader_rep": {
+    "visibility": "all",
+    "avg": 4.78,
+    "count": 9,
+    "weighted": 4.763,
+    "raids": 3,
+    "top_tags": [
+     {
+      "id": "l_excellent",
+      "n": 4
+     },
+     {
+      "id": "l_fair",
+      "n": 3
+     },
+     {
+      "id": "l_organized",
+      "n": 2
+     }
+    ],
+    "is_new": false
+   }
+  },
+  {
+   "id": "938c76e0-9c88-4cb9-b3c2-3234bf801eb7",
+   "leader_name": "团长·凯丽丝",
+   "title": "今晚黑龙速刷",
+   "description": "",
+   "instance_id": "ony",
+   "realm_id": "cn-pvp",
+   "faction": "alliance",
+   "style_id": "farm",
+   "loot_id": "soft_res",
+   "loot_note": "",
+   "gather_at": "2026-12-12T06:58:35.030Z",
+   "start_at": "2026-12-12T07:28:35.030Z",
+   "signup_deadline": "2026-12-11T07:28:35.030Z",
+   "max_size": 40,
+   "quota_tank": 3,
+   "quota_healer": 10,
+   "quota_dps": 27,
+   "min_level": 60,
+   "class_preferences": "",
+   "gather_location": "尘泥沼泽 · 巢穴门口",
+   "voice_requirement": "无硬性要求",
+   "progress_note": "",
+   "gear_requirements": "",
+   "rules": "",
+   "status": "published",
+   "review_enabled": true,
+   "commander_name": "团长·凯丽丝",
+   "accepted_tank": 0,
+   "accepted_healer": 1,
+   "accepted_dps": 0,
+   "candidate_count": 0,
+   "my_status": null,
+   "leader_rep": {
+    "visibility": "all",
+    "avg": 4.78,
+    "count": 9,
+    "weighted": 4.763,
+    "raids": 3,
+    "top_tags": [
+     {
+      "id": "l_excellent",
+      "n": 4
+     },
+     {
+      "id": "l_fair",
+      "n": 3
+     },
+     {
+      "id": "l_organized",
+      "n": 2
+     }
+    ],
+    "is_new": false
+   }
+  }
+ ],
+ "page": 1,
+ "pageSize": 20,
+ "total": 3
+}
