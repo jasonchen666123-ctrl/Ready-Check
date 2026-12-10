@@ -1,0 +1,107 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project RCNative.xcodeproj -scheme RCNative -destination id=E9A4AE21-D50D-471B-A586-FA9961A8E36C -derivedDataPath /Users/runner/work/_temp/dd
+
+2026-12-10 18:54:36.779620+0000 RCNativeUITests-Runner[10249:40971] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-10 18:54:52.230.
+Test Suite 'RCNativeUITests.xctest' started at 2026-12-10 18:54:52.234.
+Test Suite 'DemoTour' started at 2026-12-10 18:54:52.234.
+Test Case '-[RCNativeUITests.DemoTour testTour]' started.
+    t =     0.03s Start Test at 2026-12-10 18:54:52.268
+    t =     0.14s Set Up
+    t =     0.15s Open com.readycheck.native-demo
+    t =     0.15s     Launch com.readycheck.native-demo
+2026-12-10 18:54:53.195 xcodebuild[8924:36505] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-10 18:54:53.196 xcodebuild[8924:36505] [MT] IDELaunchParametersSnapshot: no debugger version
+objc[10249]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OzgNcP/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x106af8310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.8117.0.OzgNcP/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106b4c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     4.74s         Setting up automation session
+    t =    10.47s         Wait for com.readycheck.native-demo to idle
+    t =    15.18s Waiting 20.0s for "event-card" Button to exist
+    t =    16.23s     Checking `Expect predicate `existsNoRetry == 1` for object "event-card" Button`
+    t =    16.23s         Checking existence of `"event-card" Button`
+    t =    21.59s Added attachment named 'lobby'
+    t =    21.60s Swipe up Target Application 'com.readycheck.native-demo'
+    t =    21.60s     Wait for com.readycheck.native-demo to idle
+    t =    21.61s     Find the Target Application 'com.readycheck.native-demo'
+    t =    21.73s     Check for interrupting elements affecting "Ready Check" Application
+    t =    21.86s     Synthesize event
+    t =    22.48s     Wait for com.readycheck.native-demo to idle
+    t =    24.26s Swipe down Target Application 'com.readycheck.native-demo'
+    t =    24.26s     Wait for com.readycheck.native-demo to idle
+    t =    24.33s     Find the Target Application 'com.readycheck.native-demo'
+    t =    24.42s     Check for interrupting elements affecting "Ready Check" Application
+    t =    24.56s     Synthesize event
+    t =    25.01s     Wait for com.readycheck.native-demo to idle
+    t =    26.55s Tap "event-card" Button
+    t =    26.55s     Wait for com.readycheck.native-demo to idle
+    t =    26.78s     Find the "event-card" Button
+    t =    27.06s     Check for interrupting elements affecting "event-card" Button
+    t =    27.19s     Synthesize event
+    t =    27.51s     Wait for com.readycheck.native-demo to idle
+    t =    32.97s Added attachment named 'detail'
+    t =    32.99s Swipe up Target Application 'com.readycheck.native-demo'
+    t =    32.99s     Wait for com.readycheck.native-demo to idle
+    t =    33.00s     Find the Target Application 'com.readycheck.native-demo'
+    t =    34.10s     Check for interrupting elements affecting "Ready Check" Application
+    t =    34.59s     Synthesize event
+    t =    35.20s     Wait for com.readycheck.native-demo to idle
+    t =    37.56s Added attachment named 'detail-scrolled'
+    t =    37.56s Press Window (First Match)[0.01, 0.50] for 0.1 seconds, then drag to Window (First Match)[0.85, 0.50] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    37.57s     Wait for com.readycheck.native-demo to idle
+    t =    37.57s     Find the Window (First Match)
+    t =    37.66s     Check for interrupting elements affecting Window
+    t =    37.83s     Synthesize event
+    t =    37.84s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    37.93s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    38.03s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    38.17s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    38.26s         Find the Window at {{0.0, 0.0}, {402.0, 874.0}}
+    t =    39.29s     Wait for com.readycheck.native-demo to idle
+    t =    42.33s Added attachment named 'swiped-back'
+    t =    42.33s Tap "我的" Button
+    t =    42.34s     Wait for com.readycheck.native-demo to idle
+    t =    42.34s     Find the "我的" Button
+    t =    42.82s     Check for interrupting elements affecting "person.crop.circle" Button
+    t =    42.99s     Synthesize event
+    t =    43.38s     Wait for com.readycheck.native-demo to idle
+    t =    48.33s Added attachment named 'me'
+    t =    48.33s Tap "消息" Button
+    t =    48.34s     Wait for com.readycheck.native-demo to idle
+    t =    48.37s     Find the "消息" Button
+    t =    50.81s     Check for interrupting elements affecting "bell" Button
+    t =    52.38s     Synthesize event
+    t =    53.18s     Wait for com.readycheck.native-demo to idle
+    t =    58.45s Added attachment named 'inbox'
+    t =    58.45s Tap "找团" Button
+    t =    58.45s     Wait for com.readycheck.native-demo to idle
+    t =    58.46s     Find the "找团" Button
+    t =    58.64s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    58.73s     Synthesize event
+    t =    59.12s     Wait for com.readycheck.native-demo to idle
+    t =    61.98s Setting device orientation to Landscape Left
+    t =    62.01s     Device orientation changed to Landscape Left
+    t =    62.59s     Interface orientation changed to Landscape Right
+    t =    62.61s     Wait for com.readycheck.native-demo to idle
+    t =    66.69s Added attachment named 'landscape'
+    t =    66.69s Setting device orientation to Portrait
+    t =    66.71s     Device orientation changed to Portrait
+    t =    66.94s     Interface orientation changed to Portrait
+    t =    66.95s     Wait for com.readycheck.native-demo to idle
+    t =    68.31s Tear Down
+Test Case '-[RCNativeUITests.DemoTour testTour]' passed (83.475 seconds).
+Test Suite 'DemoTour' passed at 2026-12-10 18:56:15.744.
+	 Executed 1 test, with 0 failures (0 unexpected) in 83.475 (83.510) seconds
+Test Suite 'RCNativeUITests.xctest' passed at 2026-12-10 18:56:15.768.
+	 Executed 1 test, with 0 failures (0 unexpected) in 83.475 (83.533) seconds
+Test Suite 'All tests' passed at 2026-12-10 18:56:15.770.
+	 Executed 1 test, with 0 failures (0 unexpected) in 83.475 (83.539) seconds
+2026-12-10 18:56:18.580 xcodebuild[8924:36505] [MT] IDETestOperationsObserverDebug: 125.954 elapsed -- Testing started completed.
+2026-12-10 18:56:18.580 xcodebuild[8924:36505] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-10 18:56:18.580 xcodebuild[8924:36505] [MT] IDETestOperationsObserverDebug: 125.954 sec, +125.954 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-RCNative-2026.12.10_18-54-12-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started

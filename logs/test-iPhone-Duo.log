@@ -1,0 +1,123 @@
+Command line invocation:
+    /Applications/Xcode_27.2.app/Contents/Developer/usr/bin/xcodebuild test-without-building -project RCNative.xcodeproj -scheme RCNative -destination id=6258D2C3-165A-44AB-BB24-00C7C434F5C8 -derivedDataPath /Users/runner/work/_temp/dd
+
+2026-12-10 18:45:20.366 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:45:44.641927+0000 RCNativeUITests-Runner[5303:23411] [Default] Running tests...
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'All tests' started at 2026-12-10 18:46:03.887.
+Test Suite 'RCNativeUITests.xctest' started at 2026-12-10 18:46:03.892.
+Test Suite 'DemoTour' started at 2026-12-10 18:46:03.892.
+Test Case '-[RCNativeUITests.DemoTour testTour]' started.
+    t =     0.02s Start Test at 2026-12-10 18:46:03.909
+    t =     0.18s Set Up
+    t =     0.21s Open com.readycheck.native-demo
+    t =     0.21s     Launch com.readycheck.native-demo
+2026-12-10 18:46:05.716 xcodebuild[3345:17955] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-10 18:46:05.717 xcodebuild[3345:17955] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-10 18:46:06.120 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+objc[5303]: Class UIAccessibilityLoaderWebShared is implemented in both /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.7rDESg/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x1081a4310) and /private/var/run/com.apple.security.cryptexd/mnt/com.apple.iPhoneOS.SimulatorRuntime-v24.2.91016.19.7rDESg/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 27.2.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108270398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =    10.49s         Setting up automation session
+    t =    14.00s         Wait for com.readycheck.native-demo to idle
+    t =    18.53s Waiting 20.0s for "event-card" Button to exist
+    t =    19.59s     Checking `Expect predicate `existsNoRetry == 1` for object "event-card" Button`
+    t =    19.59s         Checking existence of `"event-card" Button`
+    t =    25.61s Added attachment named 'lobby'
+    t =    25.62s Swipe up Target Application 'com.readycheck.native-demo'
+    t =    25.62s     Wait for com.readycheck.native-demo to idle
+    t =    25.64s     Find the Target Application 'com.readycheck.native-demo'
+    t =    25.85s     Check for interrupting elements affecting "Ready Check" Application
+    t =    26.14s         Wait for com.apple.springboard to idle
+    t =    26.52s     Synthesize event
+    t =    27.17s     Wait for com.readycheck.native-demo to idle
+    t =    28.82s Swipe down Target Application 'com.readycheck.native-demo'
+    t =    28.82s     Wait for com.readycheck.native-demo to idle
+    t =    29.09s     Find the Target Application 'com.readycheck.native-demo'
+    t =    29.21s     Check for interrupting elements affecting "Ready Check" Application
+    t =    29.43s         Wait for com.apple.springboard to idle
+    t =    29.50s     Synthesize event
+    t =    29.96s     Wait for com.readycheck.native-demo to idle
+    t =    31.46s Tap "event-card" Button
+    t =    31.47s     Wait for com.readycheck.native-demo to idle
+    t =    31.70s     Find the "event-card" Button
+    t =    31.88s     Check for interrupting elements affecting "event-card" Button
+    t =    32.00s         Wait for com.apple.springboard to idle
+    t =    32.07s     Synthesize event
+    t =    32.42s     Wait for com.readycheck.native-demo to idle
+    t =    37.65s Added attachment named 'detail'
+    t =    37.65s Swipe up Target Application 'com.readycheck.native-demo'
+    t =    37.66s     Wait for com.readycheck.native-demo to idle
+    t =    37.66s     Find the Target Application 'com.readycheck.native-demo'
+    t =    37.79s     Check for interrupting elements affecting "Ready Check" Application
+    t =    37.99s         Wait for com.apple.springboard to idle
+    t =    38.08s     Synthesize event
+    t =    38.54s     Wait for com.readycheck.native-demo to idle
+    t =    41.48s Added attachment named 'detail-scrolled'
+    t =    41.49s Press Window (First Match)[0.01, 0.50] for 0.1 seconds, then drag to Window (First Match)[0.85, 0.50] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds 
+    t =    41.49s     Wait for com.readycheck.native-demo to idle
+    t =    41.49s     Find the Window (First Match)
+    t =    41.52s     Check for interrupting elements affecting Window
+    t =    41.59s         Wait for com.apple.springboard to idle
+    t =    41.66s     Synthesize event
+    t =    41.68s         Find the Window at {{0.0, 0.0}, {466.0, 678.0}}
+    t =    41.74s         Find the Window at {{0.0, 0.0}, {466.0, 678.0}}
+    t =    41.81s         Find the Window at {{0.0, 0.0}, {466.0, 678.0}}
+    t =    41.85s         Find the Window at {{0.0, 0.0}, {466.0, 678.0}}
+    t =    41.92s         Find the Window at {{0.0, 0.0}, {466.0, 678.0}}
+    t =    43.04s     Wait for com.readycheck.native-demo to idle
+    t =    45.91s Added attachment named 'swiped-back'
+    t =    45.92s Tap "我的" Button
+    t =    45.92s     Wait for com.readycheck.native-demo to idle
+    t =    45.92s     Find the "我的" Button
+    t =    46.23s     Check for interrupting elements affecting "person.crop.circle" Button
+    t =    46.37s         Wait for com.apple.springboard to idle
+    t =    46.45s     Synthesize event
+    t =    46.77s     Wait for com.readycheck.native-demo to idle
+    t =    51.05s Added attachment named 'me'
+    t =    51.05s Tap "消息" Button
+    t =    51.05s     Wait for com.readycheck.native-demo to idle
+    t =    51.06s     Find the "消息" Button
+    t =    51.55s     Check for interrupting elements affecting "bell" Button
+    t =    51.74s         Wait for com.apple.springboard to idle
+    t =    51.82s     Synthesize event
+    t =    52.19s     Wait for com.readycheck.native-demo to idle
+    t =    55.93s Added attachment named 'inbox'
+    t =    55.93s Tap "找团" Button
+    t =    55.93s     Wait for com.readycheck.native-demo to idle
+    t =    55.94s     Find the "找团" Button
+    t =    56.35s     Check for interrupting elements affecting "magnifyingglass" Button
+    t =    56.44s         Wait for com.apple.springboard to idle
+    t =    56.51s     Synthesize event
+    t =    56.86s     Wait for com.readycheck.native-demo to idle
+    t =    59.19s Setting device orientation to Landscape Left
+    t =    59.22s     Device orientation changed to Landscape Left
+    t =    59.22s     Wait for com.readycheck.native-demo to idle
+    t =    59.23s     Wait for com.apple.springboard to idle
+    t =    62.93s Added attachment named 'landscape'
+    t =    62.93s Setting device orientation to Portrait
+    t =    62.93s     Device orientation changed to Portrait
+    t =    62.94s     Wait for com.readycheck.native-demo to idle
+    t =    62.95s     Wait for com.apple.springboard to idle
+    t =    63.96s Tear Down
+Test Case '-[RCNativeUITests.DemoTour testTour]' passed (64.611 seconds).
+Test Suite 'DemoTour' passed at 2026-12-10 18:47:08.520.
+	 Executed 1 test, with 0 failures (0 unexpected) in 64.611 (64.628) seconds
+Test Suite 'RCNativeUITests.xctest' passed at 2026-12-10 18:47:08.525.
+	 Executed 1 test, with 0 failures (0 unexpected) in 64.611 (64.633) seconds
+Test Suite 'All tests' passed at 2026-12-10 18:47:08.525.
+	 Executed 1 test, with 0 failures (0 unexpected) in 64.611 (64.638) seconds
+2026-12-10 18:47:08.733 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:08.734 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:08.738 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:09.826 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:09.827 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:09.833 xcodebuild[3345:17955] [MT] IDESchemeActionDeviceRecord: versionAndBuild = 27.2 (24B91016s), error = invalidDigitCount(91016).
+2026-12-10 18:47:10.325 xcodebuild[3345:17955] [MT] IDETestOperationsObserverDebug: 112.082 elapsed -- Testing started completed.
+2026-12-10 18:47:10.325 xcodebuild[3345:17955] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-10 18:47:10.325 xcodebuild[3345:17955] [MT] IDETestOperationsObserverDebug: 112.082 sec, +112.082 sec -- end
+
+Test session results, code coverage, and logs:
+	/Users/runner/work/_temp/dd/Logs/Test/Test-RCNative-2026.12.10_18-45-17-+0000.xcresult
+
+** TEST EXECUTE SUCCEEDED **
+
+Testing started
