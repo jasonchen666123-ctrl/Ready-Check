@@ -770,7 +770,8 @@ label.lang-sw select { position: absolute; inset: 0; opacity: 0; cursor: pointer
   box-shadow: 0 0 8px rgba(77,148,255,.7); opacity: 0; }
 .nav-progress.is-loading { opacity: 1; width: 85%; transition: width 1.6s cubic-bezier(.08,.8,.2,1), opacity .08s; }
 .nav-progress.is-done { opacity: 0; width: 100%; transition: width .18s ease-out, opacity .25s .12s; }
-.page-enter, .page-view { animation: page-in .32s cubic-bezier(.2,.7,.2,1) both; }
+/* backwards：动画结束后不留 transform，否则页面里的 position: fixed（如手机上的聊天窗口）会被困在这一层里 */
+.page-enter, .page-view { animation: page-in .32s cubic-bezier(.2,.7,.2,1) backwards; }
 /* 换页：旧页面变暗下沉 → 新页面数据到齐后上浮淡入 */
 html[data-nav="leaving"] main.page > * { opacity: .25; transform: translateY(10px) scale(.995); filter: saturate(.6);
   transition: opacity .18s ease-out, transform .18s ease-out, filter .18s; pointer-events: none; }
@@ -911,6 +912,8 @@ html[data-vt="raid"] .page-view, html[data-vt="raid"] .page-enter { animation: n
   .sticky-cta { bottom: 12px; }
   .toast { bottom: 24px; }
   .dm-members { inset: 0 var(--pad-r) 0 auto; }
+  /* 聊天窗口（窄屏时铺满）：这里没有顶栏和底部标签栏，按钮条在右边 */
+  .dm-shell.in-conv .dm-pane { top: var(--pad-t); bottom: max(12px, env(safe-area-inset-bottom)); left: var(--pad-l); right: var(--pad-r); }
 }
 /* 够高的屏幕：上面一组从屏幕约四分之一处开始，正好在 iPhone Duo 竖排的时间和电量下面 */
 @media (pointer: coarse) and (min-aspect-ratio: 2/3) and (min-height: 560px) {
