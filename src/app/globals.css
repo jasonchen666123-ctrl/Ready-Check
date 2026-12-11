@@ -487,7 +487,7 @@ button.rtag.rtag-improve[aria-pressed="true"] { background: var(--muted); color:
 .dm-dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
 .dm-people { display: grid; gap: 4px; max-height: 320px; overflow: auto; }
 .dm-person { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: var(--radius-m); border: 1px solid transparent; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.dm-person span { display: grid; flex: 1; }
+.dm-person > span:not(.dm-ava):not(.dm-check) { display: grid; flex: 1; }
 .dm-person:hover, .dm-person[aria-pressed="true"] { background: var(--raised); border-color: var(--line); }
 .dm-check { flex: none !important; color: var(--gold); font-weight: 700; }
 .dm-blocks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }

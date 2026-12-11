@@ -3,6 +3,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, copyText, toast } from "@/lib/client";
 import { lang, tt } from "@/lib/i18n";
+import { openWithSystem } from "@/lib/native-open";
+
+/** App 里交给系统打开（网页里照常跳转） */
+const sys = (url: string) => (e: React.MouseEvent) => { if (openWithSystem(url)) e.preventDefault(); };
 
 const gcal = (d: string) => new Date(d).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
@@ -11,6 +15,7 @@ export function AddToCalendar({ ev, instance }: { ev: { id: string; title: strin
   const start = ev.gather_at < ev.start_at ? ev.gather_at : ev.start_at;
   const end = new Date(new Date(ev.start_at).getTime() + 3 * 3600_000).toISOString();
   const page = typeof window !== "undefined" ? `${window.location.origin}/raids/${ev.id}` : "";
+  const ics = `${typeof window !== "undefined" ? window.location.origin : ""}/api/events/${ev.id}/ics?lang=${lang()}`;
   const google = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
     action: "TEMPLATE", text: `${ev.title} · ${instance}`, dates: `${gcal(start)}/${gcal(end)}`, details: page,
   });
@@ -19,8 +24,8 @@ export function AddToCalendar({ ev, instance }: { ev: { id: string; title: strin
       <div className="section-title" style={{ margin: 0 }}>{tt("加到日历")}</div>
       <div className="row">
         {/* target=_blank：App 里会交给系统打开，iPhone 上直接弹出「添加到日历」 */}
-        <a className="btn btn-sm" href={`/api/events/${ev.id}/ics?lang=${lang()}`} target="_blank" rel="noopener">{tt("Apple / Outlook 日历")}</a>
-        <a className="btn btn-sm" href={google} target="_blank" rel="noopener">{tt("Google 日历")}</a>
+        <a className="btn btn-sm" href={ics} target="_blank" rel="noopener" onClick={sys(ics)}>{tt("Apple / Outlook 日历")}</a>
+        <a className="btn btn-sm" href={google} target="_blank" rel="noopener" onClick={sys(google)}>{tt("Google 日历")}</a>
       </div>
       <p className="small faint"><CalendarHint /></p>
     </section>
@@ -57,8 +62,8 @@ export function CalendarSubscribe() {
         <p className="small muted">{tt("订阅一次，之后进了正式名单或替补的团、你带的团都会自动出现在手机日历里，团长改时间或取消也会同步，开打前 30 分钟提醒。")}</p>
       </div>
       <div className="row">
-        <a className="btn btn-sm btn-primary" href={webcal}>{tt("iPhone / Mac 日历订阅")}</a>
-        <a className="btn btn-sm" href={google} target="_blank" rel="noopener">{tt("Google 日历订阅")}</a>
+        <a className="btn btn-sm btn-primary" href={webcal} onClick={sys(webcal)}>{tt("iPhone / Mac 日历订阅")}</a>
+        <a className="btn btn-sm" href={google} target="_blank" rel="noopener" onClick={sys(google)}>{tt("Google 日历订阅")}</a>
         <button className="btn btn-sm" onClick={async () => { await copyText(`https://${path}`); toast(tt("订阅地址已复制")); }}>{tt("复制订阅地址")}</button>
       </div>
       <p className="small faint">
