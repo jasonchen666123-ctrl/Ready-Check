@@ -374,6 +374,10 @@ export async function deleteDraft(pool: Pool, userId: string, eventId: string) {
 
 export type EventFilters = {
   q?: string;
+  /** 开打时间段（看玩家自己的时区，单位小时 0–24，可以跨午夜，如 22→2） */
+  hourFrom?: number;
+  hourTo?: number;
+  tz?: string;
   instance?: string;
   realm?: string;
   region?: string;
@@ -425,6 +429,11 @@ export async function listPublicEvents(db: Queryable, regionId: string | null, f
   if (f.loot) where.push(`e.loot_id = ${bind(f.loot)}`);
   if (f.from) where.push(`e.start_at >= ${bind(f.from)}::timestamptz`);
   if (f.to) where.push(`e.start_at < ${bind(f.to)}::timestamptz`);
+  if (f.hourFrom !== undefined && f.hourTo !== undefined && f.hourFrom !== f.hourTo && f.tz && isValidTz(f.tz)) {
+    const m = `(extract(hour from e.start_at at time zone ${bind(f.tz)}) * 60 + extract(minute from e.start_at at time zone ${bind(f.tz)}))`;
+    const a = f.hourFrom * 60, b = f.hourTo * 60;
+    where.push(a < b ? `(${m} >= ${bind(a)} and ${m} < ${bind(b)})` : `(${m} >= ${bind(a)} or ${m} < ${bind(b)})`);
+  }
   if (f.q?.trim()) {
     const p = bind(`%${f.q.trim().replace(/[%_\\]/g, (m) => "\\" + m)}%`);
     where.push(

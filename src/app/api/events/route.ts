@@ -3,6 +3,12 @@ import { createEvent, listPublicEvents } from "@/server/events";
 import { currentRegion } from "@/server/auth";
 import type { Role } from "@/lib/constants";
 
+const hour = (v: string | null) => {
+  if (v === null || v === "") return undefined;
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 && n <= 24 ? n : undefined;
+};
+
 /** 找团大厅：公开活动列表 */
 export const GET = publicRoute(async ({ req, pool, session }) => {
   const q = new URL(req.url).searchParams;
@@ -23,6 +29,9 @@ export const GET = publicRoute(async ({ req, pool, session }) => {
       loot: q.get("loot") ?? undefined,
       from: q.get("from") ?? undefined,
       to: q.get("to") ?? undefined,
+      hourFrom: hour(q.get("hour_from")),
+      hourTo: hour(q.get("hour_to")),
+      tz: q.get("tz") ?? undefined,
       roles,
       phase: phase === "open" || phase === "closed" || phase === "cancelled" ? phase : "upcoming",
       page: Number(q.get("page") ?? 1) || 1,

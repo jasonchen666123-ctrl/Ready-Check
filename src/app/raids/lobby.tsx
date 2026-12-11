@@ -41,12 +41,18 @@ export function characterRoles(ch: Character, dict: Dictionary | null): Role[] {
 type Filters = {
   q: string; instance: string; realm: string; faction: string; style: string; loot: string;
   date: string; roles: Role[]; phase: string;
+  /** 开打时间段（本地时间的小时），可跨午夜 */
+  hourFrom: string; hourTo: string;
   /** 团长信用 */
   minScore: string; minRaids: string; leaderTags: string[]; review: string; leaderPublic: string; sort: string;
 };
 /** 大区不在筛选里：它来自账号资料，后端强制，清空筛选也不会跨大区 */
 const EMPTY: Filters = { q: "", instance: "", realm: "", faction: "", style: "", loot: "", date: "", roles: [], phase: "upcoming",
-  minScore: "", minRaids: "", leaderTags: [], review: "", leaderPublic: "", sort: "" };
+  hourFrom: "", hourTo: "", minScore: "", minRaids: "", leaderTags: [], review: "", leaderPublic: "", sort: "" };
+const HOURS = Array.from({ length: 25 }, (_, i) => i);
+const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
+/** 开打时间段快捷选项（本地时间）：[从, 到, 名称]，到 < 从 表示跨午夜 */
+const TIME_PRESETS: [number, number, string][] = [[9, 12, "上午"], [12, 18, "下午"], [18, 22, "晚上"], [22, 2, "深夜"]];
 /** 团员挑团时常用的团长标签（标签名来自后端字典） */
 const LEADER_FILTER_TAGS = ["l_excellent", "l_fair", "l_newbie", "l_efficient"];
 
@@ -121,6 +127,11 @@ export function Lobby() {
     if (faction) p.set("faction", faction);
     const roles = quick.myRole && active ? myRoles : f.roles;
     if (roles.length) p.set("roles", roles.join(","));
+    if (tz && f.hourFrom !== "" && f.hourTo !== "" && f.hourFrom !== f.hourTo) {
+      p.set("hour_from", f.hourFrom);
+      p.set("hour_to", f.hourTo);
+      p.set("tz", tz);
+    }
     if (tz) {
       if (quick.tonight) {
         const r = tonightRange(new Date(), tz);
@@ -171,7 +182,7 @@ export function Lobby() {
 
   if (!regionId) return <RegionChooser required />;
 
-  const nMore = [f.q, f.realm, f.faction, f.instance, f.date, f.style, f.loot, f.minScore, f.minRaids, f.review, f.leaderPublic, f.sort].filter(Boolean).length
+  const nMore = [f.q, f.realm, f.faction, f.instance, f.date, f.hourFrom || f.hourTo, f.style, f.loot, f.minScore, f.minRaids, f.review, f.leaderPublic, f.sort].filter(Boolean).length
     + f.roles.length + f.leaderTags.length + (f.phase !== "upcoming" ? 1 : 0);
   const tzName = tz ? tzAbbr(new Date(), tz) : "";
   const list = (
@@ -252,6 +263,23 @@ export function Lobby() {
               <label className="field"><span>{tt("日期")}</span>
                 <input className="input" type="date" value={f.date} disabled={quick.tonight} onChange={(e) => set("date", e.target.value)} />
               </label>
+              <Select label={tt("开打时间（从）")} allLabel={tt("不限")} value={f.hourFrom}
+                onChange={(v) => setF((x) => ({ ...x, hourFrom: v, hourTo: v && !x.hourTo ? String(Math.min(24, Number(v) + 3)) : x.hourTo }))}
+                options={HOURS.slice(0, 24).map((h) => [String(h), hh(h)])} />
+              <Select label={tt("到")} allLabel={tt("不限")} value={f.hourTo}
+                onChange={(v) => setF((x) => ({ ...x, hourTo: v, hourFrom: v && !x.hourFrom ? String(Math.max(0, Number(v) - 3)) : x.hourFrom }))}
+                options={HOURS.slice(1).map((h) => [String(h), h === 24 ? tt("24:00（午夜）") : hh(h)])} />
+            </div>
+            <div className="row small">
+              <span className="muted">{tt("常用时段")}</span>
+              <div className="chips">
+                {TIME_PRESETS.map(([a, b, label]) => (
+                  <button key={label} className="chip" aria-pressed={f.hourFrom === String(a) && f.hourTo === String(b)}
+                    onClick={() => setF((x) => (x.hourFrom === String(a) && x.hourTo === String(b) ? { ...x, hourFrom: "", hourTo: "" } : { ...x, hourFrom: String(a), hourTo: String(b) }))}>
+                    {tt(label)}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="row small">
               <span className="muted">{tt("需要的职责")}</span>

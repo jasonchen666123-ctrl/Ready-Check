@@ -1558,5 +1558,12 @@
   "订阅地址已复制": "Subscription address copied",
   "订阅地址已更换": "Subscription address replaced",
   "语音": "Voice",
-  "设备令牌无效": "Invalid device token"
+  "设备令牌无效": "Invalid device token",
+  "24:00（午夜）": "24:00 (midnight)",
+  "上午": "Morning",
+  "下午": "Afternoon",
+  "常用时段": "Common times",
+  "开打时间（从）": "Pull time (from)",
+  "晚上": "Evening",
+  "深夜": "Late night"
 }
