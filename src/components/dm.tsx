@@ -65,14 +65,19 @@ export function PeoplePicker({ multi, exclude = [], onDone, onClose, title, conf
   );
 }
 
+/* 切换会话时页面会重新挂载：把会话列表、每个会话的详情和消息记在内存里，
+   再打开时先立刻显示上次的内容，同时在后台刷新，就不会每次都「加载中…」卡一下 */
+let listCache: Conv[] | null = null;
+const convCache = new Map<string, { d: Detail; msgs: Msg[]; older: string | null }>();
+
 /* ═════════ 会话列表 ═════════ */
 export function ChatList() {
   const session = useSession();
   const router = useRouter();
   const path = usePathname();
-  const [list, setList] = useState<Conv[] | null>(null);
+  const [list, setList] = useState<Conv[] | null>(listCache);
   const [picker, setPicker] = useState<null | "direct" | "group">(null);
-  const load = useCallback(() => api<{ items: Conv[] }>("/api/dm/conversations").then((r) => setList(r.items)).catch(() => setList([])), []);
+  const load = useCallback(() => api<{ items: Conv[] }>("/api/dm/conversations").then((r) => { listCache = r.items; setList(r.items); }).catch(() => setList((l) => l ?? [])), []);
   useEffect(() => { if (session) load(); }, [session, load]);
   useEffect(() => { const on = () => load(); window.addEventListener("rc:dm", on); window.addEventListener("rc:dm-local", on); return () => { window.removeEventListener("rc:dm", on); window.removeEventListener("rc:dm-local", on); }; }, [load]);
   if (!session) return <div className="empty"><p>{tt("登录后就能和其他玩家私聊、建群。")}</p><Link className="btn btn-primary" href="/login?next=/chats">{tt("登录")}</Link></div>;
@@ -119,9 +124,10 @@ export function Conversation({ id }: { id: string }) {
   const session = useSession();
   const router = useRouter();
   const { refreshDm } = useNotify();
-  const [d, setD] = useState<Detail | null>(null);
-  const [msgs, setMsgs] = useState<Msg[]>([]);
-  const [older, setOlder] = useState<string | null>(null);
+  const cached = convCache.get(id);
+  const [d, setD] = useState<Detail | null>(cached?.d ?? null);
+  const [msgs, setMsgs] = useState<Msg[]>(cached?.msgs ?? []);
+  const [older, setOlder] = useState<string | null>(cached?.older ?? null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -154,7 +160,9 @@ export function Conversation({ id }: { id: string }) {
     window.addEventListener("rc:dm", on);
     return () => window.removeEventListener("rc:dm", on);
   }, [id, read, loadDetail, router]);
-  useEffect(() => { const el = box.current; if (el && stick.current) el.scrollTop = el.scrollHeight; }, [msgs.length]);
+  useEffect(() => { const el = box.current; if (el && stick.current) el.scrollTop = el.scrollHeight; }, [msgs.length, d === null]);
+  // 记下最新内容，下次打开先显示
+  useEffect(() => { if (d) convCache.set(id, { d, msgs, older }); }, [id, d, msgs, older]);
 
   if (err && !d) return <div className="empty"><p>{err}</p><Link className="btn" href="/chats">{tt("返回聊天")}</Link></div>;
   if (!d) return <p className="muted" style={{ padding: 16 }}>{tt("加载中…")}</p>;

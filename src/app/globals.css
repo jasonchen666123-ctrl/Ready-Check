@@ -988,3 +988,5 @@ input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: le
 /* 「我的」列表里的按钮行，长得和链接行一样 */
 .list .link-row { width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 12px 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .linklike { background: none; border: 0; padding: 0; color: var(--accent, #6aa7ff); text-decoration: underline; cursor: pointer; font: inherit; }
+/* 聊天里切换会话不播放进场动画，点开就是聊天框 */
+.page-view:has(.dm-shell) { animation: none; }
