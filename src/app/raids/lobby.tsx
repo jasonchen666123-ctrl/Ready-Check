@@ -263,12 +263,9 @@ export function Lobby() {
               <label className="field"><span>{tt("日期")}</span>
                 <input className="input" type="date" value={f.date} disabled={quick.tonight} onChange={(e) => set("date", e.target.value)} />
               </label>
-              <Select label={tt("开打时间（从）")} allLabel={tt("不限")} value={f.hourFrom}
-                onChange={(v) => setF((x) => ({ ...x, hourFrom: v, hourTo: v && !x.hourTo ? String(Math.min(24, Number(v) + 3)) : x.hourTo }))}
-                options={HOURS.slice(0, 24).map((h) => [String(h), hh(h)])} />
-              <Select label={tt("到")} allLabel={tt("不限")} value={f.hourTo}
-                onChange={(v) => setF((x) => ({ ...x, hourTo: v, hourFrom: v && !x.hourFrom ? String(Math.max(0, Number(v) - 3)) : x.hourFrom }))}
-                options={HOURS.slice(1).map((h) => [String(h), h === 24 ? tt("24:00（午夜）") : hh(h)])} />
+              <Select label={tt("几点以后开打")} allLabel={tt("不限")} value={f.hourTo === "24" || f.hourTo === "" ? f.hourFrom : ""}
+                onChange={(v) => setF((x) => ({ ...x, hourFrom: v, hourTo: v ? "24" : "" }))}
+                options={HOURS.slice(1, 24).map((h) => [String(h), tt("{0} 以后", hh(h))])} />
             </div>
             <div className="row small">
               <span className="muted">{tt("常用时段")}</span>

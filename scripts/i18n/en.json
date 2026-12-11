@@ -1565,5 +1565,7 @@
   "常用时段": "Common times",
   "开打时间（从）": "Pull time (from)",
   "晚上": "Evening",
-  "深夜": "Late night"
+  "深夜": "Late night",
+  "{0} 以后": "After {0}",
+  "几点以后开打": "Pulls after"
 }
