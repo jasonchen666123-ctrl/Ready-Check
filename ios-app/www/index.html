@@ -34,6 +34,10 @@ function attempt() {
 }
 btn.onclick = function () { tries = 0; attempt(); };
 window.addEventListener("online", function () { tries = 0; attempt(); });
+// App 刚打开那一刻网页可能被系统暂停：回到前台、页面重新显示、或者摸一下屏幕都会立刻重试
+document.addEventListener("visibilitychange", function () { if (!document.hidden) { tries = 0; attempt(); } });
+window.addEventListener("pageshow", function () { attempt(); });
+document.addEventListener("touchstart", function () { if (!busy) attempt(); }, { passive: true });
 st.textContent = "…";
 setTimeout(attempt, 1500);
 </script>
