@@ -1567,5 +1567,14 @@
   "晚上": "Evening",
   "深夜": "Late night",
   "{0} 以后": "After {0}",
-  "几点以后开打": "Pulls after"
+  "几点以后开打": "Pulls after",
+  "已注销玩家": "Deleted player",
+  "永久注销": "Delete permanently",
+  "注销后会删除你的登录账号、邮箱或手机号、角色、战网绑定、通知设置和推送设备，无法恢复。你以前参加过的团和收到的评价会保留，但名字会显示为「已注销玩家」，不再和任何人关联。": "Deleting removes your sign-in account, email or phone, characters, Battle.net link, notification settings and push devices. This can't be undone. Raids you joined and reviews you received are kept, but your name will show as \"Deleted player\" and won't be linked to anyone.",
+  "注销账号": "Delete account",
+  "请输入 DELETE 确认注销。": "Type DELETE to confirm.",
+  "账号不存在": "Account not found",
+  "账号已注销": "Account deleted",
+  "输入 DELETE 确认": "Type DELETE to confirm",
+  "隐私政策": "Privacy Policy"
 }

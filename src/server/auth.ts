@@ -85,13 +85,13 @@ async function ensureProfile(id: string, displayName: string, regionId?: unknown
   const pool = getPool();
   // 绝大多数请求是老用户：先查，查不到才建档（少一次写库）
   const hit = await pool.query(
-    "select display_name, is_admin, region_id, last_seen_at > now() - interval '1 hour' as fresh from profiles where id=$1",
+    "select display_name, is_admin, region_id, deleted_at, last_seen_at > now() - interval '1 hour' as fresh from profiles where id=$1",
     [id],
   );
   if (hit.rows[0]) {
     // 最近活跃时间：每小时最多写一次
-    if (!hit.rows[0].fresh) await pool.query("update profiles set last_seen_at = now() where id=$1", [id]).catch(() => {});
-    return hit.rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
+    if (!hit.rows[0].fresh && !hit.rows[0].deleted_at) await pool.query("update profiles set last_seen_at = now() where id=$1", [id]).catch(() => {});
+    return hit.rows[0] as { display_name: string; is_admin: boolean; region_id: string | null; deleted_at: Date | null };
   }
   await pool.query(
     `insert into profiles (id, display_name, region_id, referred_by_code, referred_at, last_seen_at)
@@ -100,8 +100,8 @@ async function ensureProfile(id: string, displayName: string, regionId?: unknown
      on conflict (id) do nothing`,
     [id, displayName, typeof regionId === "string" ? regionId : null, promo ?? null],
   );
-  const { rows } = await pool.query("select display_name, is_admin, region_id from profiles where id=$1", [id]);
-  return rows[0] as { display_name: string; is_admin: boolean; region_id: string | null };
+  const { rows } = await pool.query("select display_name, is_admin, region_id, deleted_at from profiles where id=$1", [id]);
+  return rows[0] as { display_name: string; is_admin: boolean; region_id: string | null; deleted_at: Date | null };
 }
 
 /** 当前登录用户；未登录返回 null。手机和电脑可同时登录，各自持有独立会话。同一个请求里只查一次。 */
@@ -111,7 +111,7 @@ export const getSession = cache(async function getSession(): Promise<Session | n
     const store = await cookies();
     const uid = verifyDemoToken(store.get(DEMO_COOKIE)?.value);
     if (!uid) return null;
-    const { rows } = await getPool().query("select display_name, is_admin, region_id from profiles where id=$1", [uid]);
+    const { rows } = await getPool().query("select display_name, is_admin, region_id from profiles where id=$1 and deleted_at is null", [uid]);
     if (!rows[0]) return null;
     await getPool().query("update profiles set last_seen_at = now() where id=$1 and (last_seen_at is null or last_seen_at < now() - interval '1 hour')", [uid]).catch(() => {});
     return { id: uid, displayName: rows[0].display_name, emailVerified: true, isAdmin: rows[0].is_admin, email: null, mode, regionId: rows[0].region_id };
@@ -129,6 +129,8 @@ export const getSession = cache(async function getSession(): Promise<Session | n
     (c.email ? c.email.split("@")[0] : c.phone ? tt("玩家{0}", c.phone.slice(-4)) : tt("玩家"));
   const promo = normalizePromo(meta.promo_code) ?? normalizePromo((await cookies()).get(REF_COOKIE)?.value);
   const p = await ensureProfile(c.sub, fallback.slice(0, 40), meta.region_id, promo);
+  // 已注销的账号：登录令牌在过期前也不再认
+  if (p.deleted_at) return null;
   return {
     id: c.sub,
     displayName: p.display_name,

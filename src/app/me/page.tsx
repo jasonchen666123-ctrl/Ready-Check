@@ -8,6 +8,7 @@ import { useAuthMode, useSession } from "@/components/session";
 import { RegionChooser } from "@/components/region";
 import { PromoBind } from "@/components/promo-bind";
 import { WebLink } from "@/components/web-link";
+import { DeleteAccount } from "@/components/delete-account";
 import { CalendarSubscribe } from "@/components/calendar";
 import { ReputationPrivacy, ReviewTasks } from "@/components/reputation-settings";
 import { NotificationSettings } from "@/components/notification-settings";
@@ -77,6 +78,10 @@ export default function MePage() {
         <DmSettings />
         <ReputationPrivacy />
         <p className="small faint">{tt("退出登录只会退出这台设备，其他设备上的登录保持不变。")}</p>
+        <div className="row" style={{ justifyContent: "space-between" }}>
+          <Link className="small muted" href="/privacy">{tt("隐私政策")}</Link>
+          <DeleteAccount />
+        </div>
       </div>
       {APP_VERSION && <p className="small faint" style={{ textAlign: "center", marginTop: 24 }}>Ready Check {APP_VERSION}</p>}
     </>
