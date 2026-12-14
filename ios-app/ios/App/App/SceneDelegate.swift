@@ -5,6 +5,11 @@ import Capacitor
 /// App 外壳的网页控制器：网页准备好后再调整滚动和手势（不要提前加载，否则 App 一打开就连不上）
 class AppViewController: CAPBridgeViewController {
     private var loadingView: UIView?
+    static let taglines: [String: String] = [
+        "zh": "魔兽无限组团助手", "zh-TW": "魔獸無限組團助手", "en": "WoW Forever raid helper",
+        "ko": "WoW 포에버 공격대 도우미", "de": "Schlachtzugshelfer für WoW Forever",
+        "fr": "Assistant de raid WoW Forever", "es": "Ayudante de bandas de WoW Forever",
+    ]
     private var progressObserver: NSKeyValueObservation?
     private var loadingObserver: NSKeyValueObservation?
 
@@ -48,7 +53,12 @@ class AppViewController: CAPBridgeViewController {
         title.font = .systemFont(ofSize: 22, weight: .bold)
         title.textColor = .white
         let sub = UILabel()
-        sub.text = Locale.preferredLanguages.first?.hasPrefix("zh") == true ? "魔兽无限组团助手" : "Raid sign-ups made easy"
+        // 副标题跟网站选的语言走（网站把语言记在 rc_lang cookie 里）；没选过就用中文
+        sub.text = AppViewController.taglines["zh"]
+        web.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
+            let l = cookies.first { $0.name == "rc_lang" && $0.domain.contains("readycheckraids.com") }?.value ?? "zh"
+            if let text = AppViewController.taglines[l] { DispatchQueue.main.async { sub.text = text } }
+        }
         sub.font = .systemFont(ofSize: 14, weight: .regular)
         sub.textColor = UIColor(white: 1, alpha: 0.6)
         let spin = UIActivityIndicatorView(style: .medium)
