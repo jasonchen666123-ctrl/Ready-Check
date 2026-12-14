@@ -997,3 +997,4 @@ input.input[type="datetime-local"]::-webkit-date-and-time-value { text-align: le
 .prose h2 { font-size: 1.05rem; margin: 12px 0 0; }
 .prose ul, .prose ol { padding-left: 1.3em; margin: 0; display: grid; gap: 6px; }
 .prose p { margin: 0; }
+.region-note { margin: 4px 0 8px; padding: 6px 10px; border-radius: var(--radius-s); background: rgba(90, 150, 255, .1); color: #a9c6ff; font-size: 13px; display: inline-block; }

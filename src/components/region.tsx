@@ -47,6 +47,7 @@ export function RegionChooser({ required = false, onDone }: { required?: boolean
   return (
     <section className="region-chooser" aria-labelledby="region-title">
       <h1 id="region-title">{required ? tt("先选择你的大区") : tt("切换大区")}</h1>
+      <p className="region-note">{tt("这里是《魔兽世界》无限（World of Warcraft Forever）的大区，不是正式服或怀旧服。")}</p>
       <p className="muted">
         {required
           ? tt("找团大厅只显示这个大区的区服和活动。选择会保存在账号里，换手机或电脑登录也不用重选。")

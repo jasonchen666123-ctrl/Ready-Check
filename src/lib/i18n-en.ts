@@ -1464,6 +1464,7 @@ export const EN: Record<string, string> = {
  "这是内部测试版本，请输入发给你的访问码。": "This is an internal beta. Enter the access code you were given.",
  "这是草稿，只有你能看到。在「活动设置」里发布。": "This is a draft only you can see. Publish it under \"Event settings\".",
  "这段时间不推送、不弹窗、不响铃（按你的时区）。": "No pushes, pop-ups or sounds during this time (in your time zone).",
+ "这里是《魔兽世界》无限（World of Warcraft Forever）的大区，不是正式服或怀旧服。": "These are World of Warcraft Forever regions, not retail or Classic.",
  "这里没有反馈。": "No feedback here.",
  "这里还没有人。": "No one here yet.",
  "这里还没有消息。": "No messages here yet.",
