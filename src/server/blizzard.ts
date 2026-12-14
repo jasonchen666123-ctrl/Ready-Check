@@ -258,6 +258,52 @@ export function parseRaids(j: any): ArmoryRaid[] {
   return out.sort((a, b) => (b.last_kill ?? "").localeCompare(a.last_kill ?? ""));
 }
 
+/** 经典旧世各团本首领（统计条目按英文名匹配） */
+const CLASSIC_RAIDS: { name: string; bosses: string[][] }[] = [
+  { name: "Molten Core", bosses: [["Lucifron"], ["Magmadar"], ["Gehennas"], ["Garr"], ["Shazzrah"], ["Baron Geddon"], ["Golemagg"], ["Sulfuron"], ["Majordomo"], ["Ragnaros"]] },
+  { name: "Onyxia's Lair", bosses: [["Onyxia"]] },
+  { name: "Blackwing Lair", bosses: [["Razorgore"], ["Vaelastrasz"], ["Broodlord"], ["Firemaw"], ["Ebonroc"], ["Flamegor"], ["Chromaggus"], ["Nefarian"]] },
+  { name: "Zul'Gurub", bosses: [["Jeklik"], ["Venoxis"], ["Mar'li"], ["Mandokir"], ["Thekal"], ["Arlokk"], ["Jin'do"], ["Hakkar"]] },
+  { name: "Ruins of Ahn'Qiraj", bosses: [["Kurinnaxx"], ["Rajaxx"], ["Moam"], ["Buru"], ["Ayamiss"], ["Ossirian"]] },
+  { name: "Temple of Ahn'Qiraj", bosses: [["Skeram"], ["Bug Trio", "Yauj"], ["Sartura"], ["Fankriss"], ["Viscidus"], ["Huhuran"], ["Twin Emperors", "Vek'lor", "Vek'nilash"], ["Ouro"], ["C'Thun"]] },
+  { name: "Naxxramas", bosses: [["Anub'Rekhan"], ["Faerlina"], ["Maexxna"], ["Noth"], ["Heigan"], ["Loatheb"], ["Razuvious"], ["Gothik"], ["Four Horsemen", "Horsemen"], ["Patchwerk"], ["Grobbulus"], ["Gluth"], ["Thaddius"], ["Sapphiron"], ["Kel'Thuzad"]] },
+];
+
+/** 从角色统计（/statistics）里找首领击杀次数，按团本汇总 */
+export function parseRaidStats(j: any): ArmoryRaid[] {
+  const stats: { name: string; n: number; at: number }[] = [];
+  const walk = (node: any) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) { node.forEach(walk); return; }
+    if (node.name != null && node.quantity != null) {
+      stats.push({ name: pickName(node.name, "en").replace(/[\u2019`]/g, "'").toLowerCase(), n: Number(node.quantity) || 0, at: Number(node.last_updated_timestamp ?? 0) });
+    }
+    for (const v of Object.values(node)) if (v && typeof v === "object") walk(v);
+  };
+  walk(j);
+  const kills = stats.filter((s) => s.n > 0 && !/(death|died|killed by)/.test(s.name));
+  const out: ArmoryRaid[] = [];
+  for (const raid of CLASSIC_RAIDS) {
+    const counts: number[] = [];
+    let last = 0;
+    for (const names of raid.bosses) {
+      let best = 0;
+      for (const s of kills) {
+        if (names.some((b) => s.name.includes(b.toLowerCase()))) { best = Math.max(best, s.n); last = Math.max(last, s.at); }
+      }
+      counts.push(best);
+    }
+    const killed = counts.filter((c) => c > 0).length;
+    if (!killed) continue;
+    out.push({
+      name: raid.name, bosses_killed: killed, bosses_total: raid.bosses.length,
+      full_clears: Math.min(...counts), boss_kills: counts.reduce((a, b) => a + b, 0),
+      last_kill: last ? new Date(last).toISOString() : null,
+    });
+  }
+  return out.sort((a, b) => b.boss_kills - a.boss_kills);
+}
+
 /** 多语言名字（不带 locale 请求时是对象）取当前界面语言；没有就退到相近语言，再没有用英文 */
 export function pickName(v: unknown, lang: Lang): string {
   if (v == null) return "";
@@ -425,13 +471,18 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
       it.icon = icons.get(it.id) ?? null;
     }
   }));
-  const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
-  // 排查：暴雪返回了副本记录但一条都没解析出来时，记一次原始数据的结构（不含个人信息之外的内容）
-  if (enc && !raids.length && rawRaidLogs < 5) {
-    rawRaidLogs++;
-    console.log(`[blizzard] raids empty for ${region}:${slug}`, JSON.stringify(enc).slice(0, 2500));
+  let raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
+  // 经典服（周年服/永久服）暴雪多半不给 /encounters/raids，改从角色统计里的首领击杀数推算
+  if (!raids.length) {
+    const st = await get("/statistics");
+    if (st) raids = parseRaidStats(st);
+    if (rawRaidLogs < 5) {
+      rawRaidLogs++;
+      console.log(`[blizzard] raids fallback ${region}:${slug} enc=${enc ? "yes" : "none"} stats=${st ? "yes" : "none"} parsed=${raids.length}`,
+        st ? JSON.stringify(st).slice(0, 3000) : "");
+    }
   }
-  const data: Armory = { raids, equipment, ...averageItemLevel(equipment), fetched_at: new Date().toISOString(), partial: !enc || !eq };
+  const data: Armory = { raids, equipment, ...averageItemLevel(equipment), fetched_at: new Date().toISOString(), partial: !eq };
   armoryCache.set(key, { at: Date.now(), data });
   if (armoryCache.size > 3000) armoryCache.delete(armoryCache.keys().next().value!);
   return data;
