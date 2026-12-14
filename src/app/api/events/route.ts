@@ -32,6 +32,7 @@ export const GET = publicRoute(async ({ req, pool, session }) => {
       hourFrom: hour(q.get("hour_from")),
       hourTo: hour(q.get("hour_to")),
       tz: q.get("tz") ?? undefined,
+      voiceLang: q.get("voice") ?? undefined,
       roles,
       phase: phase === "open" || phase === "closed" || phase === "cancelled" ? phase : "upcoming",
       page: Number(q.get("page") ?? 1) || 1,

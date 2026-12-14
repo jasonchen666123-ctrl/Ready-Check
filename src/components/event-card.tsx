@@ -13,6 +13,7 @@ import { nm, tt } from "@/lib/i18n";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { openRaid, warmRaid, warmWhenSeen } from "@/lib/raid-transition";
+import { voiceLabel } from "@/lib/voice";
 import { alt } from "@/lib/i18n";
 
 export type EventRow = {
@@ -22,7 +23,7 @@ export type EventRow = {
   accepted_tank: number; accepted_healer: number; accepted_dps: number; candidate_count: number;
   my_status?: SignupStatus | null; cancel_reason?: string; visibility?: string;
   leader_id?: string; commander_id?: string; commander_name?: string; review_enabled?: boolean; started_at?: string | null;
-  leader_rep?: RepSummary | null;
+  leader_rep?: RepSummary | null; voice_lang?: string | null;
 };
 
 type GapEv = {
@@ -93,6 +94,7 @@ export function EventCard({ ev, dict, showSignup = true, tags = {}, onOpen, sele
             <small>{tz ? `${formatDate(ev.start_at, tz)} (${tzAbbr(new Date(ev.start_at), tz)})` : ""}</small>
           </div>
           <div className="meta">
+            {ev.voice_lang && <span className={`vlang ${ev.voice_lang === "any" ? "any" : ""}`} title={tt("语音语言")}>🎙 {voiceLabel(ev.voice_lang)}</span>}
             <RealmTag dict={dict} realmId={ev.realm_id} />
             <FactionTag faction={ev.faction} />
             <span>{tt("团风格")}{" "}<b>{nm(L.style[ev.style_id])}</b></span>

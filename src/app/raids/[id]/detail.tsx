@@ -1,4 +1,5 @@
 "use client";
+import { voiceLabel } from "@/lib/voice";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -90,6 +91,7 @@ export function EventDetail({ initial }: { initial: Data }) {
     [tt("团风格"), nm(L.style[ev.style_id]) ?? ""],
     [tt("战利品分配"), [nm(L.loot[ev.loot_id]), ev.loot_note].filter(Boolean).join(tt("："))],
     [tt("集合地点"), ev.gather_location],
+    [tt("语音语言"), voiceLabel(ev.voice_lang)],
     [tt("语音要求"), ev.voice_requirement],
     [tt("开门说明"), ev.progress_note],
     [tt("装备与消耗品"), ev.gear_requirements],

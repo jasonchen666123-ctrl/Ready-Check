@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { VOICE_LANGS } from "@/lib/voice";
 import type { Pool } from "pg";
 import { AppError } from "./errors";
 import { withTx, type Queryable } from "./db";
@@ -43,6 +44,7 @@ export const eventInput = z.object({
   class_preferences: text(300),
   gather_location: text(120),
   voice_requirement: text(200),
+  voice_lang: z.preprocess((x) => (x === "" || x === undefined ? null : x), z.enum(VOICE_LANGS).nullable()),
   progress_note: text(300),
   gear_requirements: text(1000),
   discord_invite: z
@@ -74,7 +76,7 @@ export const PUBLIC_EVENT_COLUMNS = `
   e.id, e.leader_id, p.display_name as leader_name, e.title, e.description, e.instance_id, e.realm_id,
   e.faction, e.visibility, e.style_id, e.loot_id, e.loot_note, e.timezone, e.gather_at, e.start_at,
   e.signup_deadline, e.max_size, e.quota_tank, e.quota_healer, e.quota_dps, e.group_size, e.min_level,
-  e.class_preferences, e.gather_location, e.voice_requirement, e.progress_note, e.gear_requirements,
+  e.class_preferences, e.gather_location, e.voice_requirement, e.voice_lang, e.progress_note, e.gear_requirements,
   e.discord_invite, e.rules, e.status, e.cancel_reason, e.published_at, e.updated_at,
   e.review_enabled, e.signups_visible, e.started_at, e.ended_at, e.review_deadline,
   e.commander_id, (select display_name from profiles x where x.id = e.commander_id) as commander_name,
@@ -211,6 +213,7 @@ export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: 
         ev.rules, opts.publish ? "published" : "draft",
       ],
     );
+    await c.query("update events set voice_lang = $2 where id = $1", [rows[0].id, ev.voice_lang]);
     await c.query(
       `update events set leader_character_id = $2, commander_id = $3, commander_character_id = $2, review_enabled = $4,
               signups_visible = $5
@@ -270,6 +273,7 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
         ev.gather_location, ev.voice_requirement, ev.progress_note, ev.gear_requirements, ev.discord_invite, ev.rules,
       ],
     );
+    await c.query("update events set voice_lang = $2 where id = $1", [eventId, ev.voice_lang]);
     await c.query(
       `update events set leader_character_id = $2, review_enabled = $3, signups_visible = $4,
               commander_character_id = case when commander_id = leader_id then $2 else commander_character_id end
@@ -378,6 +382,8 @@ export type EventFilters = {
   hourFrom?: number;
   hourTo?: number;
   tz?: string;
+  /** 语音语言：选了某种语言时，「不限语言」的团也算 */
+  voiceLang?: string;
   instance?: string;
   realm?: string;
   region?: string;
@@ -433,6 +439,9 @@ export async function listPublicEvents(db: Queryable, regionId: string | null, f
     const m = `(extract(hour from e.start_at at time zone ${bind(f.tz)}) * 60 + extract(minute from e.start_at at time zone ${bind(f.tz)}))`;
     const a = f.hourFrom * 60, b = f.hourTo * 60;
     where.push(a < b ? `(${m} >= ${bind(a)} and ${m} < ${bind(b)})` : `(${m} >= ${bind(a)} or ${m} < ${bind(b)})`);
+  }
+  if (f.voiceLang && (VOICE_LANGS as readonly string[]).includes(f.voiceLang)) {
+    where.push(f.voiceLang === "any" ? "e.voice_lang = 'any'" : `e.voice_lang in (${bind(f.voiceLang)}, 'any')`);
   }
   if (f.q?.trim()) {
     const p = bind(`%${f.q.trim().replace(/[%_\\]/g, (m) => "\\" + m)}%`);

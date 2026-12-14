@@ -23,3 +23,18 @@ describe("找团：按开打时间段筛选", () => {
     expect(await pick({})).toEqual([day.id, late.id]);
   });
 });
+
+describe("找团：按语音语言筛选", () => {
+  it("选了语言时，不限语言的团也显示", async () => {
+    const dl = new Date(Date.now() + 86400_000).toISOString();
+    const zh = await smallEvent(pool, { title: "中文团", signup_deadline: dl });
+    const en = await smallEvent(pool, { title: "英文团", signup_deadline: dl });
+    const any = await smallEvent(pool, { title: "不限", signup_deadline: dl });
+    await pool.query("update events set voice_lang = case id when $1 then 'zh' when $2 then 'en' else 'any' end where id in ($1,$2,$3)", [zh.id, en.id, any.id]);
+    const mine = [zh.id, en.id, any.id];
+    const pick = async (v?: string) => (await listPublicEvents(pool, "cn", { voiceLang: v })).items.map((e: { id: string }) => e.id).filter((id: string) => mine.includes(id)).sort();
+    expect(await pick("zh")).toEqual([zh.id, any.id].sort());
+    expect(await pick("en")).toEqual([en.id, any.id].sort());
+    expect(await pick()).toEqual(mine.slice().sort());
+  });
+});

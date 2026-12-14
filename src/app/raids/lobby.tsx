@@ -5,6 +5,7 @@ import { api, getActiveCharacterId, lookup, setActiveCharacterId, useDictionary,
 import { localDayRange, tonightRange, tzAbbr } from "@/lib/time";
 import { FACTION_LABEL, ROLE_LABEL, type Dictionary, type Role } from "@/lib/constants";
 import { EventCard, type EventRow } from "@/components/event-card";
+import { VOICE_LANGS, voiceLabel } from "@/lib/voice";
 import { useReviewTags } from "@/components/reputation";
 import { Empty, ErrorBox } from "@/components/ui";
 import { SpecIcon } from "@/components/art";
@@ -89,6 +90,10 @@ export function Lobby() {
   const [quick, setQuick] = useState({ tonight: false, sameRealm: false, myRole: false });
   const [f, setF] = useState<Filters>(EMPTY);
   const [showMore, setShowMore] = useState(false);
+  // 语音语言：玩家长期的偏好，记在这台设备上；清除筛选不清它
+  const [voice, setVoiceState] = useState("");
+  useEffect(() => { try { setVoiceState(localStorage.getItem("rc_voice") ?? ""); } catch {} }, []);
+  const setVoice = (v: string) => { setVoiceState(v); try { localStorage.setItem("rc_voice", v); } catch {} };
   const [items, setItems] = useState<EventRow[]>([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -120,6 +125,7 @@ export function Lobby() {
     if (f.review) p.set("review", f.review);
     if (f.leaderPublic) p.set("leader_public", f.leaderPublic);
     if (f.sort) p.set("sort", f.sort);
+    if (voice) p.set("voice", voice);
     // 快捷筛选与手动筛选叠加；快捷筛选以当前角色为准
     const realm = quick.sameRealm && active ? active.realm_id : f.realm;
     const faction = quick.sameRealm && active ? active.faction : f.faction;
@@ -145,7 +151,7 @@ export function Lobby() {
     }
     return p.toString();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f, quick, activeId, tz, dict, chars]);
+  }, [f, quick, activeId, tz, dict, chars, voice]);
 
   const load = useCallback(async (pg: number) => {
     setLoading(true);
@@ -224,6 +230,16 @@ export function Lobby() {
             </div>
           </>
         )}
+
+        <div className="voice-filter" role="group" aria-label={tt("语音语言")}>
+          <span className="vf-label">🎙 {tt("语音语言")}</span>
+          <div className="chips hs">
+            <button className="chip" aria-pressed={voice === ""} onClick={() => setVoice("")}>{tt("全部")}</button>
+            {VOICE_LANGS.filter((l) => l !== "any").map((l) => (
+              <button key={l} className="chip" aria-pressed={voice === l} onClick={() => setVoice(voice === l ? "" : l)}>{voiceLabel(l)}</button>
+            ))}
+          </div>
+        </div>
 
         <div className="spread" style={{ alignItems: "flex-start" }}>
           <div className="chips" role="group" aria-label={tt("快捷筛选")}>

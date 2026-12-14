@@ -7,7 +7,15 @@ import { fromLocalInput, toLocalInput, tzAbbr } from "@/lib/time";
 import { ClassName, ErrorBox } from "./ui";
 import { EventCard } from "./event-card";
 import { nm, tt } from "@/lib/i18n";
-import { alt } from "@/lib/i18n";
+import { alt, lang } from "@/lib/i18n";
+import { VOICE_LANGS, voiceLabel } from "@/lib/voice";
+
+/** 新建团默认用界面语言当语音语言 */
+function defaultVoice(): string {
+  const l = lang();
+  if (l === "zh" || l === "zh-TW") return "zh";
+  return (VOICE_LANGS as readonly string[]).includes(l) ? l : "";
+}
 
 export type EventFormValue = Record<string, any>;
 
@@ -15,7 +23,7 @@ const blank = (): EventFormValue => ({
   title: "", description: "", instance_id: "", leader_character_id: "", realm_id: "", faction: "", visibility: "public",
   style_id: "", loot_id: "", loot_note: "", gather_at: "", start_at: "", signup_deadline: "",
   max_size: 0, quota_tank: 0, quota_healer: 0, quota_dps: 0, group_size: 5, min_level: 60,
-  class_preferences: "", gather_location: "", voice_requirement: "", progress_note: "", gear_requirements: "",
+  class_preferences: "", gather_location: "", voice_requirement: "", voice_lang: defaultVoice(), progress_note: "", gear_requirements: "",
   discord_invite: "", rules: "", review_enabled: true, leader_joins: true, signups_visible: false,
 });
 
@@ -282,6 +290,12 @@ export function EventForm({
           <Msg f="roles" />
         </div>
         {field("class_preferences", tt("职业偏好（可选）"), { maxLength: 300, placeholder: tt("例：缺圣骑士和德鲁伊") })}
+        <label className="field" data-f="voice_lang"><span>{tt("语音语言")}</span>
+          <select className="input" value={v.voice_lang ?? ""} onChange={(e) => set("voice_lang", e.target.value)}>
+            <option value="">{tt("未填")}</option>
+            {VOICE_LANGS.map((l) => <option key={l} value={l}>{voiceLabel(l)}</option>)}
+          </select>
+        </label>
         {field("voice_requirement", tt("语音要求"), { maxLength: 200 })}
         {field("progress_note", tt("开门说明（如适用）"), { maxLength: 300 })}
       </section>
