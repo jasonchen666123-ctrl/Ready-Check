@@ -36,5 +36,8 @@ describe("找团：按语音语言筛选", () => {
     expect(await pick("zh")).toEqual([zh.id, any.id].sort());
     expect(await pick("en")).toEqual([en.id, any.id].sort());
     expect(await pick()).toEqual(mine.slice().sort());
+    await pool.query("update events set voice_lang = 'none' where id = $1", [en.id]);
+    expect(await pick("none")).toEqual([en.id]);
+    expect(await pick("en")).toEqual([any.id]);
   });
 });

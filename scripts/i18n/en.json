@@ -1578,7 +1578,8 @@
   "输入 DELETE 确认": "Type DELETE to confirm",
   "隐私政策": "Privacy Policy",
   "这里是《魔兽世界》无限（World of Warcraft Forever）的大区，不是正式服或怀旧服。": "These are World of Warcraft Forever regions, not retail or Classic.",
-  "不限语言/不开语音": "Any language / no voice",
   "未填": "Not set",
-  "语音语言": "Voice language"
+  "语音语言": "Voice language",
+  "语言不限": "Any language",
+  "无语音": "No voice"
 }

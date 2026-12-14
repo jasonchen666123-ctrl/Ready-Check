@@ -382,7 +382,7 @@ export type EventFilters = {
   hourFrom?: number;
   hourTo?: number;
   tz?: string;
-  /** 语音语言：选了某种语言时，「不限语言」的团也算 */
+  /** 语音语言：选了某种语言时，「语言不限」的团也算；「无语音」只看不开语音的团 */
   voiceLang?: string;
   instance?: string;
   realm?: string;
@@ -441,7 +441,8 @@ export async function listPublicEvents(db: Queryable, regionId: string | null, f
     where.push(a < b ? `(${m} >= ${bind(a)} and ${m} < ${bind(b)})` : `(${m} >= ${bind(a)} or ${m} < ${bind(b)})`);
   }
   if (f.voiceLang && (VOICE_LANGS as readonly string[]).includes(f.voiceLang)) {
-    where.push(f.voiceLang === "any" ? "e.voice_lang = 'any'" : `e.voice_lang in (${bind(f.voiceLang)}, 'any')`);
+    // 无语音 / 语言不限：只看这一种；选了具体语言：这种语言 + 语言不限
+    where.push(f.voiceLang === "any" || f.voiceLang === "none" ? `e.voice_lang = ${bind(f.voiceLang)}` : `e.voice_lang in (${bind(f.voiceLang)}, 'any')`);
   }
   if (f.q?.trim()) {
     const p = bind(`%${f.q.trim().replace(/[%_\\]/g, (m) => "\\" + m)}%`);

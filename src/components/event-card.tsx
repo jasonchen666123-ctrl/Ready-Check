@@ -94,7 +94,7 @@ export function EventCard({ ev, dict, showSignup = true, tags = {}, onOpen, sele
             <small>{tz ? `${formatDate(ev.start_at, tz)} (${tzAbbr(new Date(ev.start_at), tz)})` : ""}</small>
           </div>
           <div className="meta">
-            {ev.voice_lang && <span className={`vlang ${ev.voice_lang === "any" ? "any" : ""}`} title={tt("语音语言")}>🎙 {voiceLabel(ev.voice_lang)}</span>}
+            {ev.voice_lang && <span className={`vlang ${ev.voice_lang === "any" || ev.voice_lang === "none" ? "any" : ""}`} title={tt("语音语言")}>{ev.voice_lang === "none" ? "🔇" : "🎙"} {voiceLabel(ev.voice_lang)}</span>}
             <RealmTag dict={dict} realmId={ev.realm_id} />
             <FactionTag faction={ev.faction} />
             <span>{tt("团风格")}{" "}<b>{nm(L.style[ev.style_id])}</b></span>
