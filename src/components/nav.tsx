@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { RegionBadge } from "./region";
 import { NotificationBell, useNotify } from "./notifications";
-import { BetaBadge, FeedbackButton } from "./beta";
+import { FeedbackButton } from "./beta";
 import { useSession } from "./session";
 import { startNativePush } from "@/lib/native-push";
 import { LOGO_URI } from "@/lib/art-data";
@@ -100,7 +100,7 @@ export function Nav() {
         <BackButton className="top-back" />
         <Link href="/raids" className="logo" aria-label={tt("Ready Check 首页")}>
           <Logo />
-          <span><b>Ready Check <BetaBadge /></b><small>{tt("魔兽无限组团助手")}</small></span>
+          <span><b>Ready Check</b><small>{tt("魔兽无限组团助手")}</small></span>
         </Link>
         <nav className="tnav" aria-label={tt("主导航")}>
           {ITEMS.filter((it) => it.icon).map((it) => (

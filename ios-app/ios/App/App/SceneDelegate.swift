@@ -4,9 +4,14 @@ import Capacitor
 
 /// App 外壳的网页控制器：网页准备好后再调整滚动和手势（不要提前加载，否则 App 一打开就连不上）
 class AppViewController: CAPBridgeViewController {
+    private var loadingView: UIView?
+    private var progressObserver: NSKeyValueObservation?
+    private var loadingObserver: NSKeyValueObservation?
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         guard let web = webView else { return }
+        showLoading(over: web)
         let sv = web.scrollView
         // 关掉整页回弹：不然往下拉/往上推到头时，固定的导航栏会跟着页面一起被拖动
         sv.bounces = false
@@ -19,6 +24,74 @@ class AppViewController: CAPBridgeViewController {
         sv.pinchGestureRecognizer?.isEnabled = false
         // 从屏幕左边缘向右滑：返回上一页
         web.allowsBackForwardNavigationGestures = true
+    }
+
+    /// 启动加载画面：和系统启动图一模一样（无缝衔接），下面加转圈和文字；网页第一次加载完淡出
+    private func showLoading(over web: WKWebView) {
+        let bg = UIColor(red: 20/255, green: 26/255, blue: 36/255, alpha: 1)
+        web.isOpaque = false
+        web.backgroundColor = bg
+        web.scrollView.backgroundColor = bg
+
+        let cover = UIView(frame: view.bounds)
+        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.backgroundColor = bg
+
+        let art = UIImageView(image: UIImage(named: "Splash"))
+        art.contentMode = .scaleAspectFill
+        art.frame = cover.bounds
+        art.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        cover.addSubview(art)
+
+        let title = UILabel()
+        title.text = "Ready Check"
+        title.font = .systemFont(ofSize: 22, weight: .bold)
+        title.textColor = .white
+        let sub = UILabel()
+        sub.text = Locale.preferredLanguages.first?.hasPrefix("zh") == true ? "魔兽无限组团助手" : "Raid sign-ups made easy"
+        sub.font = .systemFont(ofSize: 14, weight: .regular)
+        sub.textColor = UIColor(white: 1, alpha: 0.6)
+        let spin = UIActivityIndicatorView(style: .medium)
+        spin.color = UIColor(red: 0.45, green: 0.66, blue: 1, alpha: 1)
+        spin.startAnimating()
+
+        let stack = UIStackView(arrangedSubviews: [title, sub, spin])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 8
+        stack.setCustomSpacing(22, after: sub)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        cover.addSubview(stack)
+        // 启动图按高度铺满，图标约占图高的 1/6、在正中间；文字放在图标下方
+        let iconHalf = max(view.bounds.width, view.bounds.height) * 0.084 + 20
+        NSLayoutConstraint.activate([
+            stack.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
+            stack.topAnchor.constraint(equalTo: cover.centerYAnchor, constant: iconHalf),
+        ])
+
+        view.addSubview(cover)
+        loadingView = cover
+
+        // 加载完成（进度到 100% 且不再加载）就收起；本地「连不上」页面也一样收起
+        let check: (WKWebView) -> Void = { [weak self] w in
+            if !w.isLoading && w.estimatedProgress >= 1 && w.url != nil { self?.hideLoading() }
+        }
+        progressObserver = web.observe(\.estimatedProgress, options: [.new]) { w, _ in check(w) }
+        loadingObserver = web.observe(\.isLoading, options: [.new]) { w, _ in check(w) }
+        // 保底：最多显示 20 秒，避免网络异常时一直挡住
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in self?.hideLoading() }
+    }
+
+    private func hideLoading() {
+        guard let cover = loadingView else { return }
+        loadingView = nil
+        progressObserver = nil
+        loadingObserver = nil
+        DispatchQueue.main.async {
+            UIView.animate(withDuration: 0.3, delay: 0.1, options: [.curveEaseOut], animations: { cover.alpha = 0 }) { _ in
+                cover.removeFromSuperview()
+            }
+        }
     }
 }
 
