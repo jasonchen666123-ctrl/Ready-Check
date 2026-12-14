@@ -228,6 +228,7 @@ export type Armory = { raids: ArmoryRaid[]; equipment: ArmoryItem[]; item_level:
 const armoryCache = new Map<string, { at: number; data: Armory }>();
 const ARMORY_TTL = 30 * 60_000;
 let loggedArmory = false;
+let rawRaidLogs = 0;
 
 /** 把副本击杀记录整理成「每个副本：首领进度、全通次数、首领击杀总数、最近一次击杀」 */
 export function parseRaids(j: any): ArmoryRaid[] {
@@ -425,6 +426,11 @@ export async function fetchArmory(regionId: string, name: string, surname: strin
     }
   }));
   const raids = enc ? parseRaids(enc).map((r) => ({ ...r, name: typeof r.name === "string" ? r.name : pickName(r.name, lang) })) : [];
+  // 排查：暴雪返回了副本记录但一条都没解析出来时，记一次原始数据的结构（不含个人信息之外的内容）
+  if (enc && !raids.length && rawRaidLogs < 5) {
+    rawRaidLogs++;
+    console.log(`[blizzard] raids empty for ${region}:${slug}`, JSON.stringify(enc).slice(0, 2500));
+  }
   const data: Armory = { raids, equipment, ...averageItemLevel(equipment), fetched_at: new Date().toISOString(), partial: !enc || !eq };
   armoryCache.set(key, { at: Date.now(), data });
   if (armoryCache.size > 3000) armoryCache.delete(armoryCache.keys().next().value!);
