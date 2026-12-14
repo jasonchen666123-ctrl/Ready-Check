@@ -5,6 +5,7 @@ import Capacitor
 /// App 外壳的网页控制器：网页准备好后再调整滚动和手势（不要提前加载，否则 App 一打开就连不上）
 class AppViewController: CAPBridgeViewController {
     private var loadingView: UIView?
+    private var loadingStart = Date()
     static let taglines: [String: String] = [
         "zh": "魔兽无限组团助手", "zh-TW": "魔獸無限組團助手", "en": "WoW Forever raid helper",
         "ko": "WoW 포에버 공격대 도우미", "de": "Schlachtzugshelfer für WoW Forever",
@@ -31,7 +32,7 @@ class AppViewController: CAPBridgeViewController {
         web.allowsBackForwardNavigationGestures = true
     }
 
-    /// 启动加载画面：和系统启动图一模一样（无缝衔接），下面加转圈和文字；网页第一次加载完淡出
+    /// 启动加载画面：每次随机一张副本原画铺满，底部渐暗，上面是图标、名字、副标题和转圈；网页第一次加载完淡出
     private func showLoading(over web: WKWebView) {
         let bg = UIColor(red: 20/255, green: 26/255, blue: 36/255, alpha: 1)
         web.isOpaque = false
@@ -41,46 +42,68 @@ class AppViewController: CAPBridgeViewController {
         let cover = UIView(frame: view.bounds)
         cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         cover.backgroundColor = bg
+        cover.clipsToBounds = true
 
-        let art = UIImageView(image: UIImage(named: "Splash"))
+        // 副本原画（奥妮克希亚、海加尔、古墓、黑石塔上层），随机一张
+        let art = UIImageView(image: UIImage(named: "LoadingArt\(Int.random(in: 1...4))"))
         art.contentMode = .scaleAspectFill
         art.frame = cover.bounds
         art.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        art.alpha = 0
         cover.addSubview(art)
+
+        // 从上到下渐暗，让底部的文字看得清
+        let shade = GradientView(frame: cover.bounds)
+        shade.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        shade.colors = [bg.withAlphaComponent(0.2), bg.withAlphaComponent(0.35), bg]
+        shade.locations = [0, 0.45, 0.78]
+        cover.addSubview(shade)
+
+        let icon = UIImageView(image: UIImage(named: "LoadingIcon"))
+        icon.layer.cornerRadius = 18
+        icon.layer.cornerCurve = .continuous
+        icon.clipsToBounds = true
+        icon.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([icon.widthAnchor.constraint(equalToConstant: 76), icon.heightAnchor.constraint(equalToConstant: 76)])
 
         let title = UILabel()
         title.text = "Ready Check"
-        title.font = .systemFont(ofSize: 22, weight: .bold)
+        title.font = .systemFont(ofSize: 26, weight: .heavy)
         title.textColor = .white
         let sub = UILabel()
+        sub.font = .systemFont(ofSize: 15, weight: .regular)
+        sub.textColor = UIColor(red: 0.71, green: 0.75, blue: 0.81, alpha: 1)
         // 副标题跟网站选的语言走（网站把语言记在 rc_lang cookie 里）；没选过就用中文
         sub.text = AppViewController.taglines["zh"]
         web.configuration.websiteDataStore.httpCookieStore.getAllCookies { cookies in
             let l = cookies.first { $0.name == "rc_lang" && $0.domain.contains("readycheckraids.com") }?.value ?? "zh"
             if let text = AppViewController.taglines[l] { DispatchQueue.main.async { sub.text = text } }
         }
-        sub.font = .systemFont(ofSize: 14, weight: .regular)
-        sub.textColor = UIColor(white: 1, alpha: 0.6)
         let spin = UIActivityIndicatorView(style: .medium)
-        spin.color = UIColor(red: 0.45, green: 0.66, blue: 1, alpha: 1)
+        spin.color = UIColor(red: 1, green: 0.6, blue: 0.3, alpha: 1)
         spin.startAnimating()
 
-        let stack = UIStackView(arrangedSubviews: [title, sub, spin])
+        let stack = UIStackView(arrangedSubviews: [icon, title, sub, spin])
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 8
-        stack.setCustomSpacing(22, after: sub)
+        stack.spacing = 6
+        stack.setCustomSpacing(20, after: icon)
+        stack.setCustomSpacing(30, after: sub)
         stack.translatesAutoresizingMaskIntoConstraints = false
         cover.addSubview(stack)
-        // 启动图按高度铺满，图标约占图高的 1/6、在正中间；文字放在图标下方
-        let iconHalf = max(view.bounds.width, view.bounds.height) * 0.084 + 20
         NSLayoutConstraint.activate([
             stack.centerXAnchor.constraint(equalTo: cover.centerXAnchor),
-            stack.topAnchor.constraint(equalTo: cover.centerYAnchor, constant: iconHalf),
+            stack.bottomAnchor.constraint(equalTo: cover.safeAreaLayoutGuide.bottomAnchor, constant: -64),
         ])
+
+        // 原画淡入并缓慢拉近，像进本的过场
+        art.transform = CGAffineTransform(scaleX: 1.08, y: 1.08)
+        UIView.animate(withDuration: 0.5) { art.alpha = 1 }
+        UIView.animate(withDuration: 6, delay: 0, options: [.curveEaseOut]) { art.transform = .identity }
 
         view.addSubview(cover)
         loadingView = cover
+        loadingStart = Date()
 
         // 加载完成（进度到 100% 且不再加载）就收起；本地「连不上」页面也一样收起
         let check: (WKWebView) -> Void = { [weak self] w in
@@ -97,12 +120,21 @@ class AppViewController: CAPBridgeViewController {
         loadingView = nil
         progressObserver = nil
         loadingObserver = nil
+        // 至少停留 1.2 秒，让人看清这次的副本原画
+        let wait = max(0, 1.2 - Date().timeIntervalSince(loadingStart))
         DispatchQueue.main.async {
-            UIView.animate(withDuration: 0.3, delay: 0.1, options: [.curveEaseOut], animations: { cover.alpha = 0 }) { _ in
+            UIView.animate(withDuration: 0.35, delay: wait, options: [.curveEaseOut], animations: { cover.alpha = 0 }) { _ in
                 cover.removeFromSuperview()
             }
         }
     }
+}
+
+/// 竖向渐变（加载画面的遮罩）
+final class GradientView: UIView {
+    override class var layerClass: AnyClass { CAGradientLayer.self }
+    var colors: [UIColor] = [] { didSet { (layer as! CAGradientLayer).colors = colors.map(\.cgColor) } }
+    var locations: [NSNumber] = [] { didSet { (layer as! CAGradientLayer).locations = locations } }
 }
 
 // Xcode 27（iOS 27 SDK）要求用场景生命周期：窗口在这里创建，不然 App 一打开就闪退
