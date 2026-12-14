@@ -1581,5 +1581,9 @@
   "未填": "Not set",
   "语音语言": "Voice language",
   "语言不限": "Any language",
-  "无语音": "No voice"
+  "无语音": "No voice",
+  "筛选条件": "Filters",
+  "已选 {0} 项": "{0} selected",
+  "清空筛选": "Clear filters",
+  "查看结果": "Show results"
 }

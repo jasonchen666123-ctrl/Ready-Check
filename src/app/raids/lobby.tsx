@@ -265,6 +265,10 @@ export function Lobby() {
 
         {showMore && (
           <div className="panel stack filters-panel">
+            <div className="spread">
+              <b className="small">{tt("筛选条件")}{nMore > 0 && <span className="muted">{" · "}{tt("已选 {0} 项", nMore)}</span>}</b>
+              <button type="button" className="btn btn-sm" disabled={!anyFilter} onClick={clearAll}>{tt("清空筛选")}</button>
+            </div>
             <input
               className="input" type="search" placeholder={tt("搜索副本或标题，中英文都可以（如 海加尔、Hyjal、深穴）")}
               value={f.q} onChange={(e) => set("q", e.target.value)} aria-label={tt("搜索")}
@@ -331,6 +335,10 @@ export function Lobby() {
               ))}
             </div>
             <p className="small faint">{tt("评分未公开的团长不参与评分、次数和标签筛选。")}</p>
+            <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+              <button type="button" className="btn btn-sm" disabled={!anyFilter} onClick={clearAll}>{tt("清空筛选")}</button>
+              <button type="button" className="btn btn-sm btn-primary" onClick={() => setShowMore(false)}>{tt("查看结果")}{!loading && <span className="num">{" "}({total})</span>}</button>
+            </div>
           </div>
         )}
         {!loading && items.length > 0 && <div className="small muted">{f.phase === "upcoming" ? tt("{0} 个未开打活动", total) : tt("{0} 个活动", total)}</div>}
