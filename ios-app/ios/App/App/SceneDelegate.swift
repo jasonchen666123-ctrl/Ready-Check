@@ -45,7 +45,10 @@ class AppViewController: CAPBridgeViewController {
         cover.clipsToBounds = true
 
         // 副本原画（奥妮克希亚、海加尔、古墓、黑石塔上层），随机一张
-        let art = UIImageView(image: UIImage(named: "LoadingArt\(Int.random(in: 1...4))"))
+        // 竖屏用竖版原画，横屏（iPad 横放）用横版原画，同一个副本
+        let pick = Int.random(in: 1...4)
+        let wide = view.bounds.width > view.bounds.height
+        let art = UIImageView(image: UIImage(named: wide ? "LoadingArtWide\(pick)" : "LoadingArt\(pick)"))
         art.contentMode = .scaleAspectFill
         art.frame = cover.bounds
         art.autoresizingMask = [.flexibleWidth, .flexibleHeight]
