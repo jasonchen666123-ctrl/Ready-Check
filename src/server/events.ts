@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { VOICE_LANGS } from "@/lib/voice";
+import { normalizeWebhook } from "./discord-webhook";
 import type { Pool } from "pg";
 import { AppError } from "./errors";
 import { withTx, type Queryable } from "./db";
@@ -52,6 +53,12 @@ export const eventInput = z.object({
     .trim()
     .default("")
     .refine((v) => v === "" || /^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(v), "Discord 邀请链接格式应为 https://discord.gg/xxxx"),
+  /** Discord 频道 Webhook（只有团长看得到）：发布名单时自动发到频道 */
+  discord_webhook: z
+    .string()
+    .trim()
+    .default("")
+    .refine((v) => normalizeWebhook(v) !== "", "Discord Webhook 地址格式不对，应为 https://discord.com/api/webhooks/…"),
   rules: text(4000),
   /** 本次活动是否开启评价；活动开始后锁定 */
   review_enabled: z.boolean().default(true),
@@ -213,7 +220,7 @@ export async function createEvent(pool: Pool, actor: Actor, raw: unknown, opts: 
         ev.rules, opts.publish ? "published" : "draft",
       ],
     );
-    await c.query("update events set voice_lang = $2 where id = $1", [rows[0].id, ev.voice_lang]);
+    await c.query("update events set voice_lang = $2, discord_webhook = $3 where id = $1", [rows[0].id, ev.voice_lang, normalizeWebhook(ev.discord_webhook)]);
     await c.query(
       `update events set leader_character_id = $2, commander_id = $3, commander_character_id = $2, review_enabled = $4,
               signups_visible = $5
@@ -273,7 +280,10 @@ export async function updateEvent(pool: Pool, userId: string, eventId: string, r
         ev.gather_location, ev.voice_requirement, ev.progress_note, ev.gear_requirements, ev.discord_invite, ev.rules,
       ],
     );
-    await c.query("update events set voice_lang = $2 where id = $1", [eventId, ev.voice_lang]);
+    await c.query(
+      "update events set voice_lang = $2, discord_webhook = $3, discord_error = case when discord_webhook is distinct from $3 then null else discord_error end where id = $1",
+      [eventId, ev.voice_lang, normalizeWebhook(ev.discord_webhook)],
+    );
     await c.query(
       `update events set leader_character_id = $2, review_enabled = $3, signups_visible = $4,
               commander_character_id = case when commander_id = leader_id then $2 else commander_character_id end
@@ -528,8 +538,15 @@ export async function getEventForViewer(db: Queryable, eventId: string, viewer: 
     mySignup = s[0] ?? null;
   }
   if (isLeader) {
-    const { rows: lc } = await db.query("select leader_character_id from events where id=$1", [eventId]);
+    const { rows: lc } = await db.query(
+      "select leader_character_id, discord_webhook, discord_posted_at, discord_error from events where id=$1",
+      [eventId],
+    );
     ev.leader_character_id = lc[0]?.leader_character_id ?? null;
+    // Webhook 地址等于频道的发帖权限，只给团长自己
+    ev.discord_webhook = lc[0]?.discord_webhook ?? "";
+    ev.discord_posted_at = lc[0]?.discord_posted_at ?? null;
+    ev.discord_error = lc[0]?.discord_error ?? null;
   }
   const { rows: rr } = await db.query("select region_id from realms where id=$1", [ev.realm_id]);
   ev.region_id = rr[0]?.region_id ?? null;

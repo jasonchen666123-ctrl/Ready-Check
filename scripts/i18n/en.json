@@ -1585,5 +1585,19 @@
   "筛选条件": "Filters",
   "已选 {0} 项": "{0} selected",
   "清空筛选": "Clear filters",
-  "查看结果": "Show results"
+  "查看结果": "Show results",
+  "Discord Webhook 地址格式不对，应为 https://discord.com/api/webhooks/…": "Discord webhook URL looks wrong. It should start with https://discord.com/api/webhooks/…",
+  "Webhook 地址已失效，请在 Discord 里重新生成": "This webhook no longer works. Create a new one in Discord.",
+  "✅ Ready Check 已连上这个频道。「{0}」发布名单时会自动发到这里。": "✅ Ready Check is connected to this channel. The roster for \"{0}\" will be posted here when it's published.",
+  "上次发到 Discord：{0}": "Last posted to Discord: {0}",
+  "上次发送失败：{0}": "Last post failed: {0}",
+  "发送测试消息": "Send test message",
+  "只有该活动的团长可以操作": "Only this raid's leader can do this",
+  "名单已发布，但发到 Discord 失败：{0}": "Roster published, but posting to Discord failed: {0}",
+  "名单已同步发到 Discord 频道": "Roster also posted to your Discord channel",
+  "在 Discord 频道设置 → 整合 → Webhook 里新建一个，复制网址粘贴到这里。每次发布名单都会自动发到这个频道。这个网址只有你能看到，别发给别人。": "In Discord, open Channel settings → Integrations → Webhooks, create one, and paste its URL here. Every time you publish the roster it's posted to that channel. Only you can see this URL — don't share it.",
+  "帮助与支持": "Help & Support",
+  "测试消息已发到频道，去 Discord 看看。": "Test message sent. Check your Discord channel.",
+  "自动发名单到 Discord 频道（可选）": "Auto-post roster to a Discord channel (optional)",
+  "连不上 Discord，请稍后再试": "Couldn't reach Discord. Try again later."
 }

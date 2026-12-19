@@ -109,7 +109,12 @@ function Workbench() {
       {tab === "arrange" && <Arrange ev={ev} signups={signups} dict={dict} act={act} busy={busy} />}
       {tab === "publish" && draft && (
         <PublishTab ev={ev} draft={draft} published={published} dict={dict} busy={busy}
-          onPublish={() => act("publish", () => api(`/api/events/${id}/roster/publish`, { method: "POST" }), published ? tt("名单新版本已发布") : tt("名单已发布"))} />
+          onPublish={() => act("publish", async () => {
+            const r = await api<{ discord?: { ok: boolean; error?: string } | null }>(`/api/events/${id}/roster/publish`, { method: "POST" });
+            if (r?.discord?.ok) toast(tt("名单已同步发到 Discord 频道"));
+            else if (r?.discord && !r.discord.ok) toast(tt("名单已发布，但发到 Discord 失败：{0}", r.discord.error ?? ""));
+            return r;
+          }, published ? tt("名单新版本已发布") : tt("名单已发布"))} />
       )}
       {tab === "run" && <RaidLifecycle ev={ev} signups={signups} dict={dict} act={act} busy={busy} />}
       {tab === "settings" && <Settings ev={ev} act={act} reload={reload} />}

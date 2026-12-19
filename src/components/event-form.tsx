@@ -24,7 +24,7 @@ const blank = (): EventFormValue => ({
   style_id: "", loot_id: "", loot_note: "", gather_at: "", start_at: "", signup_deadline: "",
   max_size: 0, quota_tank: 0, quota_healer: 0, quota_dps: 0, group_size: 5, min_level: 60,
   class_preferences: "", gather_location: "", voice_requirement: "", voice_lang: defaultVoice(), progress_note: "", gear_requirements: "",
-  discord_invite: "", rules: "", review_enabled: true, leader_joins: true, signups_visible: false,
+  discord_invite: "", discord_webhook: "", rules: "", review_enabled: true, leader_joins: true, signups_visible: false,
 });
 
 /**
@@ -121,11 +121,13 @@ export function EventForm({
   need(sum !== Number(v.max_size), "roles", tt("坦克 + 治疗 + DPS（{0}）需要等于总容量（{1}）", sum, v.max_size));
   need(v.discord_invite && !/^https:\/\/(discord\.gg|discord\.com\/invite)\/[A-Za-z0-9-]+$/.test(String(v.discord_invite).trim()),
     "discord_invite", tt("Discord 邀请链接格式应为 https://discord.gg/xxxx"));
+  need(v.discord_webhook && !/^https:\/\/(ptb\.|canary\.)?discord(app)?\.com\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+$/.test(String(v.discord_webhook).trim()),
+    "discord_webhook", tt("Discord Webhook 地址格式不对，应为 https://discord.com/api/webhooks/…"));
   const [shown, setShown] = useState(false);
   // 服务器退回的错误：认得是哪一项就同样标出来
   const SERVER_FIELD: Record<string, string> = {
     "标题至少 2 个字": "title", "请选择副本": "instance_id", "请选择出团角色": "leader_character_id",
-    "Discord 邀请链接格式应为 https://discord.gg/xxxx": "discord_invite", "报名截止不能晚于开打时间": "signup_deadline",
+    "Discord 邀请链接格式应为 https://discord.gg/xxxx": "discord_invite", "Discord Webhook 地址格式不对，应为 https://discord.com/api/webhooks/…": "discord_webhook", "报名截止不能晚于开打时间": "signup_deadline",
     "集合时间不能晚于开打时间": "gather_at",
   };
   const serverField = error ? Object.entries(SERVER_FIELD).find(([zh]) => error === zh || error === tt(zh))?.[1] : undefined;
@@ -304,6 +306,8 @@ export function EventForm({
         <div className="section-title">{tt("说明")}</div>
         {field("gather_location", tt("集合地点"), { maxLength: 120 })}
         {field("discord_invite", tt("Discord 邀请链接（可选）"), { placeholder: "https://discord.gg/xxxx" })}
+        <DiscordWebhookField eventId={v.id} value={v.discord_webhook ?? ""} onChange={(x) => set("discord_webhook", x)}
+          postedAt={v.discord_posted_at} lastError={v.discord_error} />
         {area("gear_requirements", tt("装备与消耗品要求"))}
         {area("rules", tt("团规"))}
         {area("description", tt("其他说明"))}
@@ -332,5 +336,37 @@ export function EventForm({
         ))}
       </div>
     </div>
+  );
+}
+
+/** Discord 频道 Webhook：填了以后，每次发布名单自动发到频道；可以先发一条测试消息 */
+function DiscordWebhookField({ eventId, value, onChange, postedAt, lastError }: {
+  eventId?: string; value: string; onChange: (v: string) => void; postedAt?: string | null; lastError?: string | null;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  async function test() {
+    setBusy(true); setNote(null);
+    try {
+      await api(`/api/events/${eventId}/discord-test`, { body: { url: value.trim() } });
+      setNote({ ok: true, text: tt("测试消息已发到频道，去 Discord 看看。") });
+    } catch (e) {
+      setNote({ ok: false, text: (e as Error).message });
+    } finally { setBusy(false); }
+  }
+  return (
+    <label className="field" data-f="discord_webhook"><span>{tt("自动发名单到 Discord 频道（可选）")}</span>
+      <input className="input" type="url" value={value} onChange={(e) => onChange(e.target.value)} autoComplete="off" spellCheck={false}
+        placeholder="https://discord.com/api/webhooks/…" />
+      <small>{tt("在 Discord 频道设置 → 整合 → Webhook 里新建一个，复制网址粘贴到这里。每次发布名单都会自动发到这个频道。这个网址只有你能看到，别发给别人。")}</small>
+      {eventId && value.trim() && (
+        <div className="row" style={{ gap: 8, alignItems: "center" }}>
+          <button type="button" className="btn btn-sm" disabled={busy} onClick={test}>{busy ? tt("发送中…") : tt("发送测试消息")}</button>
+          {note && <small className={note.ok ? "ok-text" : "danger-text"}>{note.text}</small>}
+        </div>
+      )}
+      {!note && lastError && <small className="danger-text">{tt("上次发送失败：{0}", lastError)}</small>}
+      {!note && !lastError && postedAt && <small className="muted">{tt("上次发到 Discord：{0}", new Date(postedAt).toLocaleString())}</small>}
+    </label>
   );
 }
