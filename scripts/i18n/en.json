@@ -1599,5 +1599,7 @@
   "帮助与支持": "Help & Support",
   "测试消息已发到频道，去 Discord 看看。": "Test message sent. Check your Discord channel.",
   "自动发名单到 Discord 频道（可选）": "Auto-post roster to a Discord channel (optional)",
-  "连不上 Discord，请稍后再试": "Couldn't reach Discord. Try again later."
+  "连不上 Discord，请稍后再试": "Couldn't reach Discord. Try again later.",
+  "拖动成员到小队，或先点成员再点空位；拖到别人身上可以对调，拖回「未分队」移出。每队 {0} 人。": "Drag members into groups, or tap a member then an empty slot. Drop on someone to swap; drag back to Ungrouped to remove. {0} per group.",
+  "已对调": "Swapped"
 }
